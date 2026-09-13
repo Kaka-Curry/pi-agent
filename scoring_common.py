@@ -404,3 +404,22 @@ def breakout_component_score(elig: pd.DataFrame) -> pd.Series:
     ).clip(0.0, 1.0)
     return score
 
+def resolve_rank_eligible_col(df: pd.DataFrame) -> str:
+    if "score_eligible_rank" in df.columns:
+        col = df["score_eligible_rank"]
+        if col.notna().any() and _coerce_bool_column(col).any():
+            return "score_eligible_rank"
+    return PRIMARY_ELIGIBLE_COL
+
+def _rolling_self_pct_rank(series: pd.Series, window: int, min_periods: int) -> pd.Series:
+    """当前值在自身过去 window 日窗口内的分位（含当日），范围约 [1/window, 1]。"""
+
+    def _last_pct(win: pd.Series) -> float:
+        if len(win) < min_periods:
+            return np.nan
+        v = win.iloc[-1]
+        if pd.isna(v):
+            return np.nan
+        return float((win <= v).mean())
+
+    return series.rolling(window, min_periods=min_periods).apply(_last_pct, raw=False)
