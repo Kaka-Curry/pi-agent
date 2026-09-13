@@ -1,0 +1,37 @@
+# 密钥与令牌
+deepseek_api_key.txt
+tushare_token.txt
+.env
+.env.*
+
+# 运行态账本（根目录，含持仓敏感信息，每日变化）
+analyst_ledger.json
+signal_ledger.json
+
+# 数据与生成物（大、敏感、每日变化）
+# /data/ 锚定到根：pkg/data/ 是代码，不能误忽略
+/data/
+output/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.jsonl
+
+# 备份与运行态状态
+*.bak*
+cloud/state/
+*_state.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 系统 / IDE / agent 工具目录
+.DS_Store
+.hermes/
+.workbuddy/
+.claude/

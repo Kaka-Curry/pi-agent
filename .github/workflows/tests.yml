@@ -1,0 +1,27 @@
+name: 单元测试
+
+# 236 个测试 / 约 10 秒。安全网：改 scoring / 迁移 pkg / 重构前先让它绿。
+# 注意：本机 git 暂无 remote，此 workflow 在 push 到 GitHub 后才会生效。
+# 本地等价命令：/Users/kaka/miniconda3/bin/python3 -m pytest -q
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖
+        run: pip install numpy pandas pytest
+
+      - name: 跑测试
+        run: pytest -q

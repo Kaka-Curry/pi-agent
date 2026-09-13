@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stock-0518/schema/unified-lens-v1",
+  "title": "Unified Lens Output Schema v1",
+  "description": "5-Lens 统一输出标准。所有透镜的输出适配为此外层结构后，主链和 WorkBuddy 可统一消费。",
+  "type": "object",
+  "required": ["schema_version", "lens_meta", "signals"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Schema 版本号"
+    },
+    "lens_meta": {
+      "type": "object",
+      "required": ["lens_id", "lens_name", "generated_at"],
+      "properties": {
+        "lens_id": {
+          "type": "string",
+          "enum": [
+            "external_systems",
+            "kronos_forecast",
+            "a_stock_ml",
+            "trading_agents",
+            "ml_rank",
+            "github_ai_trader",
+            "limitup_t1",
+            "leop_stock"
+          ],
+          "description": "透镜唯一标识"
+        },
+        "lens_name": {
+          "type": "string",
+          "description": "透镜中文名"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "生成时间 ISO 8601"
+        },
+        "trade_date": {
+          "type": "string",
+          "format": "date",
+          "description": "交易日 YYYY-MM-DD"
+        },
+        "audit_only": {
+          "type": "boolean",
+          "description": "是否仅审计参考，不写回评分"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "partial", "error", "skipped"],
+          "description": "透镜运行状态"
+        },
+        "runtime_sec": {
+          "type": "number",
+          "description": "执行耗时（秒）"
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "description": "每只股票一个信号条目",
+      "items": {
+        "type": "object",
+        "required": ["ts_code"],
+        "properties": {
+          "ts_code": {
+            "type": "string",
+            "pattern": "^\\d{6}\\.(SZ|SH|BJ)$",
+            "description": "股票代码（标准 Tushare 格式）"
+          },
+          "name": {
+            "type": "string",
+            "description": "股票名称"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["top10", "holding", "satellite", "expanded", "ml_top", "all"],
+            "description": "信号来源池"
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["up", "down", "flat", "unknown"],
+            "description": "方向判断：涨/跌/平/未知"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "置信度 0-1"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["buy", "hold", "reduce", "watch", "discuss", "none"],
+            "description": "建议动作"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "决策理由"
+          },
+          "lens_signals": {
+            "type": "object",
+            "description": "透镜特有信号字段（各透镜不同）",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "description": "透镜级汇总（各透镜不同，但包含通用聚合字段）",
+      "properties": {
+        "n_total": {"type": "integer", "description": "总股票数"},
+        "n_valid": {"type": "integer", "description": "有效信号数"},
+        "direction_up": {"type": "integer", "description": "上涨信号数"},
+        "direction_down": {"type": "integer", "description": "下跌信号数"},
+        "top_actions": {
+          "type": "object",
+          "description": "Top 建议动作计数",
+          "properties": {
+            "buy": {"type": "integer"},
+            "hold": {"type": "integer"},
+            "reduce": {"type": "integer"},
+            "watch": {"type": "integer"}
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "cross_lens": {
+      "type": "object",
+      "description": "跨透镜交叉信号（聚合器填充）",
+      "properties": {
+        "consensus_stocks": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "多透镜一致看好的股票代码"
+        },
+        "divergence_stocks": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "多透镜分歧的股票代码"
+        },
+        "lens_overlap_matrix": {
+          "type": "object",
+          "description": "透镜间重叠矩阵",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "integer"}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "case_id": "deshi_trilogy_202607",
+  "name": "主力三部曲",
+  "ts_code": "301158.SZ",
+  "symbol_name": "德石股份",
+  "status": "confirmed",
+  "created": "2026-07-27",
+  "thesis": "缩量阴跌吸筹 → 放量涨停突破 → 深V洗盘回接 → 二波主升（待确认）",
+  "account": "stable",
+  "entry_ref": {
+    "cost_price": 15.12,
+    "shares": 1700,
+    "note": "用户稳健户实盘；跟踪目的是手法验证，不自动改仓"
+  },
+  "phases": {
+    "accumulate": {
+      "label": "建仓/吸筹",
+      "start": "2026-07-13",
+      "end": "2026-07-22",
+      "low": 11.57,
+      "note": "7/21 低点附近放量，7/22 缩量企稳"
+    },
+    "launch": {
+      "label": "放量突破",
+      "start": "2026-07-23",
+      "end": "2026-07-24",
+      "limit_up_close": 15.13,
+      "swing_high": 16.33,
+      "vol_vs_20d": 3.59,
+      "note": "7/23 +20% 涨停；7/24 冲高 16.33"
+    },
+    "shakeout": {
+      "label": "深V回接",
+      "date": "2026-07-27",
+      "prev_close": 15.72,
+      "open": 14.17,
+      "low": 13.6,
+      "close": 15.23,
+      "day_ret": -0.0312,
+      "close_at_day_high": true,
+      "note": "低开约-10%，收日最高，未收回前收"
+    },
+    "wave2": {
+      "label": "第二波拉升",
+      "status": "confirmed",
+      "confirm_close_above": 16.33,
+      "target_hint": null,
+      "triggered_on": "2026-08-17",
+      "peak_after": 17.2,
+      "peak_ret_from_shakeout_low": 26.47
+    }
+  },
+  "rules": {
+    "confirm": {
+      "type": "close_above",
+      "price": 16.33,
+      "desc": "收盘突破 7/24 高点 16.33 → confirmed"
+    },
+    "fail": {
+      "type": "close_below",
+      "price": 13.6,
+      "desc": "收盘跌破 7/27 洗盘低点 13.60 → failed（结构破坏）"
+    },
+    "warn": {
+      "type": "close_below",
+      "price": 14.0,
+      "desc": "收盘跌破 14.0 → 预警，仍可观察"
+    }
+  },
+  "screening_checklist_draft": [
+    "30日内有明显阴跌/磨底，且出现≥2次放量涨+缩量跌",
+    "突破日前 10 日附近出现极端低位放量（量≥20日均量 1.5x）",
+    "突破日涨幅≥15% 或涨停，且量≥20日均量 2.5x",
+    "突破后 1–3 日内出现深回撤（回撤≥突破涨幅 40%）且收盘回到日振幅上沿",
+    "回接后收盘再破突破后高点 → 记为二波确认（本案例闸门=16.33）"
+  ],
+  "promote_to_engine": true,
+  "logs": [
+    {
+      "asof": "2026-07-27",
+      "close": 15.23,
+      "ret_1d": -0.0312,
+      "score_v3": 0.39079665907197664,
+      "rank_today_v3": 79.0,
+      "rh_score": 7,
+      "vs_swing_high_pct": -6.74,
+      "vs_shakeout_low_pct": 11.99,
+      "flag": "watching",
+      "note": "观察中；距确认闸 -6.74%"
+    },
+    {
+      "asof": "2026-07-28",
+      "close": 15.28,
+      "ret_1d": 0.0033,
+      "flag": "watching",
+      "note": "二波未确认；小阳"
+    },
+    {
+      "asof": "2026-07-29",
+      "close": 14.74,
+      "ret_1d": -0.0353,
+      "score_v3": 0.40911607630908603,
+      "rank_today_v3": 48.0,
+      "rh_score": 4,
+      "vs_swing_high_pct": -9.74,
+      "vs_shakeout_low_pct": 8.38,
+      "flag": "watching",
+      "note": "观察中；距确认闸 -9.74%"
+    },
+    {
+      "asof": "2026-07-31",
+      "close": 14.79,
+      "ret_1d": -0.0231,
+      "score_v3": 0.3949509742425335,
+      "rank_today_v3": 74.0,
+      "rh_score": 5,
+      "vs_swing_high_pct": -9.43,
+      "vs_shakeout_low_pct": 8.75,
+      "flag": "watching",
+      "note": "观察中；距确认闸 -9.43%"
+    },
+    {
+      "asof": "2026-08-17",
+      "close": 16.8,
+      "ret_1d": 0.0487,
+      "score_v3": 0.3358819154599799,
+      "rank_today_v3": 135.0,
+      "rh_score": 7,
+      "vs_swing_high_pct": 2.88,
+      "vs_shakeout_low_pct": 23.53,
+      "flag": "confirm_wave2",
+      "note": "收盘 16.8 > 确认闸 16.33 → 升格 confirmed；正式文档 德石股份_主力三部曲_正式_20260817.md"
+    }
+  ],
+  "doc": "案例库/德石股份_主力三部曲_草稿.md",
+  "updated": "2026-08-17 22:10",
+  "doc_formal": "案例库/德石股份_主力三部曲_正式_20260817.md"
+}
