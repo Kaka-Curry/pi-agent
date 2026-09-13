@@ -11,7 +11,8 @@
   - 全链 `run_v2_signal_daily.command` = A + CTA + B + 慢透镜 + Hermes
   - 一句话 `run_daily_all.py` = A+B + 计划 + 双账户 + Hermes 简报
 - `universe.py`, `scoring_config.py`（`PRIMARY_* = score_v3`）
-- `scoring.py` → `apply_score_v3_columns` + `apply_live_primary_overlays`
+- `scoring.py` → 薄 shim（实现已拆分：`scoring_common/v2weights/v3/v2build/v1/panel/cpo/validate/live`）
+  - 主入口 `score_cross_section`（scoring_v1.py）→ `apply_score_v3_columns`（scoring_v3.py）+ `apply_live_primary_overlays`（scoring_live.py）
 - `generate_position_action_plan.py`, `web/app.py`
 - `feedback/hermes_*.py`（提案闸门，不直接改主分）
 

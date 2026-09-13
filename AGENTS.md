@@ -9,7 +9,7 @@
 
 ## 禁止
 
-- 再改 `scoring.py` 数学、`scoring_config.py` 四通道权重、因子公式、`SELECTION_ENGINE.md` 闸门、universe 权重（v3.7 已落地 0.45/0.15/0.40/0；再动须确认并升到 v3.8）
+- 再改打分数学（已拆散到 `scoring_v3.py`/`scoring_v2weights.py`/`scoring_v2build.py`/`scoring_v1.py`/`scoring_cpo.py`；`scoring.py` 只是 shim）、`scoring_config.py` 四通道权重、因子公式、`SELECTION_ENGINE.md` 闸门、universe 权重（v3.7 已落地 0.45/0.15/0.40/0；再动须确认并升到 v3.8）
 - 把 ML Top、板后嗅探、口头加权写回主分
 - 未经 `feedback/hermes_apply_proposal.py` 闸门改 `score_v2_weights.json` / `active_experiment_arm.json`（写回只许 reco_memory 日更或本闸；复盘先读 `output/analyst_ledger_scoreboard.md`）
 - 在建议里写「减半」；卖出股数必须先过 `lot_guard.py`
@@ -32,7 +32,11 @@
 
 ## 测试纪律
 
-改 `scoring.py` / 迁移 `pkg/` / 拆大文件前，先跑 `/Users/kaka/miniconda3/bin/python3 -m pytest -q`（236 个测试，约 10 秒）。全绿再动。测试读归档快照（如 `monday_e_overrides_20260907.json`），不要读实时 `monday_e_overrides.json`，否则断言会随周更新过期。
+改打分数学 / 迁移 `pkg/` / 拆大文件前，先跑 `/Users/kaka/miniconda3/bin/python3 -m pytest -q`（239 个测试，约 4 秒）。全绿再动。测试读归档快照（如 `monday_e_overrides_20260907.json`），不要读实时 `monday_e_overrides.json`，否则断言会随周更新过期。
+
+## scoring 模块结构（2026-09-13 拆分后）
+
+`scoring.py` 是 18 行薄 shim，实现分散在：`scoring_common.py`（常量/状态/纯函数）→ `scoring_v2weights.py` → `scoring_v3.py` → `scoring_v2build.py` → `scoring_v1.py` → `scoring_panel.py` → `scoring_cpo.py` → `scoring_validate.py` + `scoring_live.py`。改数学前先定位在哪个模块，并跑黄金测试 `test_scoring_golden.py` 验证哈希不变。
 
 ## 数字纪律
 
