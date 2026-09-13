@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import warnings
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -44,6 +45,7 @@ TECH_FEATURE_COLS = ["macd_trend", "ao", "aroon_osc"]
 MID_FEATURE_COLS = ["ret_120d", "ma60_slope", "close_to_ma120", "ma20_to_ma60"]
 SHAPE_FEATURE_COLS = ["lower_shadow", "amplitude", "max_ret20"]
 FORECAST_FEATURE_COLS = ["fc_surprise", "fc_recent"]
+INTRADAY_FEATURE_COLS = ["tail_ret", "tail_vol_share", "pm_ret"]
 
 FEATURE_COLS = [
     "ret_1d",
@@ -80,6 +82,7 @@ FEATURE_COLS = [
     *MID_FEATURE_COLS,
     *SHAPE_FEATURE_COLS,
     *FORECAST_FEATURE_COLS,
+    *INTRADAY_FEATURE_COLS,
     "amihud",
     "amount_ratio",
     "turnover_rate",
@@ -158,6 +161,39 @@ def _derive_mid_features(df: pd.DataFrame) -> pd.DataFrame:
     else:
         out["ma20_to_ma60"] = np.nan
     return out
+
+
+def _derive_intraday_features(df: pd.DataFrame) -> pd.DataFrame:
+    """15分钟线日内因子：尾盘动量/尾盘量占比/下午收益。
+
+    仅覆盖有 15min 数据的日期（2026-03 起）；其他日期为 NaN，
+    由 prepare_feature_matrix 填中性值 0.5。
+    """
+    db = ROOT / "data" / "minute_db" / "pool_min15.sqlite"
+    if not db.is_file():
+        return df
+    con = sqlite3.connect(str(db))
+    m15 = pd.read_sql_query(
+        "SELECT ts_code, trade_time, trade_date, open, high, low, close, vol, amount FROM bars_min",
+        con)
+    con.close()
+    m15["trade_time"] = pd.to_datetime(m15["trade_time"])
+    m15["hhmm"] = m15["trade_time"].dt.hour * 100 + m15["trade_time"].dt.minute
+    rows = []
+    for (code, date), g in m15.sort_values("trade_time").groupby(["ts_code", "trade_date"]):
+        g = g.sort_values("trade_time")
+        tot = g["vol"].sum()
+        tail = g[g["hhmm"] >= 1430]
+        pm = g[g["hhmm"] > 1130]
+        rows.append({
+            "ts_code": code,
+            "trade_date": pd.to_datetime(date),
+            "tail_ret": tail["close"].iloc[-1] / tail["open"].iloc[0] - 1 if not tail.empty else np.nan,
+            "tail_vol_share": tail["vol"].sum() / tot if tot else np.nan,
+            "pm_ret": pm["close"].iloc[-1] / pm["open"].iloc[0] - 1 if not pm.empty else np.nan,
+        })
+    intra = pd.DataFrame(rows)
+    return df.merge(intra, on=["ts_code", "trade_date"], how="left")
 
 
 def _derive_forecast_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -252,6 +288,7 @@ def load_factor_panel(path: Path | None = None) -> pd.DataFrame:
     df = _derive_liquidity_features(df)
     df = _derive_shape_features(df)
     df = _derive_forecast_features(df)
+    df = _derive_intraday_features(df)
     df = _merge_tech_features(df)
     df = fill_sector_momentum(df)
     return df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
