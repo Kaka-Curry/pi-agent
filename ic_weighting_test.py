@@ -61,6 +61,10 @@ def main() -> None:
     w_pos_sum = w_pos.sum(axis=1).replace(0, np.nan)
     icw = (z.values * w_pos.reindex(z.index).values).sum(axis=1) / w_pos_sum.reindex(z.index).values
 
+    # 带符号 IC 加权（负 IC = 反转，不截断）
+    w_sign_sum = w.abs().sum(axis=1).replace(0, np.nan)
+    icw_sign = (z.values * w.reindex(z.index).values).sum(axis=1) / w_sign_sum.reindex(z.index).values
+
     # 评价：复合分的横截面 IC（预测 fwd_5d）
     def eval_ic(score: pd.Series) -> tuple[float, float]:
         m = pd.DataFrame({"s": score, "fwd": df.set_index("trade_date")["fwd_5d"]}).dropna()
@@ -73,13 +77,15 @@ def main() -> None:
 
     eq_ic, eq_ir = eval_ic(equal)
     icw_ic, icw_ir = eval_ic(pd.Series(icw, index=z.index))
+    icws_ic, icws_ir = eval_ic(pd.Series(icw_sign, index=z.index))
 
     print("=" * 60)
     print("因子组合方式对比（预测 fwd_5d）")
     print("=" * 60)
-    print(f"  等权组合        IC={eq_ic:+.4f}  ICIR={eq_ir:+.3f}")
-    print(f"  IC 加权(滚动60d) IC={icw_ic:+.4f}  ICIR={icw_ir:+.3f}")
-    print(f"  增量            ΔIC={icw_ic-eq_ic:+.4f}  ΔICIR={icw_ir-eq_ir:+.3f}")
+    print(f"  等权组合          IC={eq_ic:+.4f}  ICIR={eq_ir:+.3f}")
+    print(f"  IC 加权(截断负值)  IC={icw_ic:+.4f}  ICIR={icw_ir:+.3f}")
+    print(f"  带符号IC加权(反转) IC={icws_ic:+.4f}  ICIR={icws_ir:+.3f}")
+    print(f"  带符号 vs 截断     ΔIC={icws_ic-icw_ic:+.4f}  ΔICIR={icws_ir-icw_ir:+.3f}")
 
     # 最近一日的权重（看看 IC 加权实际给谁高权重）
     print("\n最近一日各因子滚动 IC 及权重:")
