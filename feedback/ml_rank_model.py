@@ -164,32 +164,32 @@ def _derive_mid_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _derive_intraday_features(df: pd.DataFrame) -> pd.DataFrame:
-    """15分钟线日内因子：尾盘动量/尾盘量占比/下午收益。
+    """30分钟线日内因子：尾盘动量/尾盘量占比/下午收益。
 
-    仅覆盖有 15min 数据的日期（2026-03 起）；其他日期为 NaN，
-    由 prepare_feature_matrix 填中性值 0.5。
+    30min 最后一根柱(15:00)=14:30-15:00，正好是尾盘30分钟最强信号。
+    数据 2025-08 起（~257 交易日）；更早日期为 NaN，由 prepare 填中性 0.5。
     """
-    db = ROOT / "data" / "minute_db" / "pool_min15.sqlite"
+    db = ROOT / "data" / "minute_db" / "pool_min30.sqlite"
     if not db.is_file():
         return df
     con = sqlite3.connect(str(db))
-    m15 = pd.read_sql_query(
+    m30 = pd.read_sql_query(
         "SELECT ts_code, trade_time, trade_date, open, high, low, close, vol, amount FROM bars_min",
         con)
     con.close()
-    m15["trade_time"] = pd.to_datetime(m15["trade_time"])
-    m15["hhmm"] = m15["trade_time"].dt.hour * 100 + m15["trade_time"].dt.minute
+    m30["trade_time"] = pd.to_datetime(m30["trade_time"])
+    m30["hhmm"] = m30["trade_time"].dt.hour * 100 + m30["trade_time"].dt.minute
     rows = []
-    for (code, date), g in m15.sort_values("trade_time").groupby(["ts_code", "trade_date"]):
+    for (code, date), g in m30.sort_values("trade_time").groupby(["ts_code", "trade_date"]):
         g = g.sort_values("trade_time")
         tot = g["vol"].sum()
-        tail = g[g["hhmm"] >= 1430]
-        pm = g[g["hhmm"] > 1130]
+        last = g.iloc[-1]  # 15:00 柱 = 14:30-15:00
+        pm = g[g["hhmm"] > 1130]  # 下午 13:00-15:00
         rows.append({
             "ts_code": code,
             "trade_date": pd.to_datetime(date),
-            "tail_ret": tail["close"].iloc[-1] / tail["open"].iloc[0] - 1 if not tail.empty else np.nan,
-            "tail_vol_share": tail["vol"].sum() / tot if tot else np.nan,
+            "tail_ret": last["close"] / last["open"] - 1 if last["open"] else np.nan,
+            "tail_vol_share": last["vol"] / tot if tot else np.nan,
             "pm_ret": pm["close"].iloc[-1] / pm["open"].iloc[0] - 1 if not pm.empty else np.nan,
         })
     intra = pd.DataFrame(rows)
