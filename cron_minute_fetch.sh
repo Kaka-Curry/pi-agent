@@ -14,6 +14,8 @@ echo "[cron_minute $(date '+%F %T')] start"
   || echo "  [warn] 1分钟线拉取失败，已入库数据保留"
 "$PY" script_fetch_pool_minute_sina.py --period 15 --sleep 0.8 \
   || echo "  [warn] 15分钟线拉取失败，已入库数据保留"
+"$PY" script_fetch_pool_minute_sina.py --period 30 --sleep 0.8 \
+  || echo "  [warn] 30分钟线拉取失败，已入库数据保留"
 "$PY" build_vipdoc.py --no-verify \
   || echo "  [warn] build_vipdoc 失败"
 echo "[cron_minute $(date '+%F %T')] done"
