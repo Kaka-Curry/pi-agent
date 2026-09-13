@@ -43,6 +43,7 @@ V3_ML_W_ML = 0.25
 TECH_FEATURE_COLS = ["macd_trend", "ao", "aroon_osc"]
 MID_FEATURE_COLS = ["ret_120d", "ma60_slope", "close_to_ma120", "ma20_to_ma60"]
 SHAPE_FEATURE_COLS = ["lower_shadow", "amplitude", "max_ret20"]
+FORECAST_FEATURE_COLS = ["fc_surprise", "fc_recent"]
 
 FEATURE_COLS = [
     "ret_1d",
@@ -78,6 +79,7 @@ FEATURE_COLS = [
     *TECH_FEATURE_COLS,
     *MID_FEATURE_COLS,
     *SHAPE_FEATURE_COLS,
+    *FORECAST_FEATURE_COLS,
     "amihud",
     "amount_ratio",
     "turnover_rate",
@@ -158,6 +160,44 @@ def _derive_mid_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _derive_forecast_features(df: pd.DataFrame) -> pd.DataFrame:
+    """业绩预告事件特征：fc_surprise(方向×幅度，60天) / fc_recent(近期有预告)。"""
+    fc_path = ROOT / "data" / "forecast_pool.csv"
+    if not fc_path.is_file():
+        return df
+    fc = pd.read_csv(fc_path, dtype={"ts_code": str})
+    if fc.empty or "ann_date" not in fc.columns or "type" not in fc.columns:
+        return df
+    fc["ann_date"] = pd.to_datetime(fc["ann_date"].astype(str), format="%Y%m%d")
+    pos = {"预增", "扭亏", "续盈", "略增"}
+    neg = {"预减", "首亏", "续亏", "略减", "增亏"}
+    fc["sign"] = fc["type"].map(lambda t: 1 if t in pos else (-1 if t in neg else 0))
+    fc = fc[fc["sign"] != 0].copy()
+    mag = pd.to_numeric(fc["p_change_min"], errors="coerce").fillna(0)
+    fc["surprise"] = fc["sign"] * (mag.clip(-300, 300) / 300)
+    fc = fc[["ts_code", "ann_date", "surprise"]].sort_values("ann_date")
+
+    out = df.copy()
+    out["trade_date"] = pd.to_datetime(out["trade_date"])
+
+    results = []
+    for code, grp in out.groupby("ts_code", sort=False):
+        events = fc[fc["ts_code"] == code].sort_values("ann_date")
+        if events.empty:
+            results.append(grp.assign(fc_surprise=0.0, fc_recent=0.0))
+            continue
+        grp = grp.sort_values("trade_date").reset_index(drop=True)
+        m = pd.merge_asof(
+            grp[["trade_date"]], events[["ann_date", "surprise"]],
+            left_on="trade_date", right_on="ann_date", direction="backward",
+        )
+        days = (grp["trade_date"] - m["ann_date"]).dt.days
+        surprise = m["surprise"].where((days >= 0) & (days <= 60), 0.0).fillna(0.0)
+        recent = ((days >= 0) & (days <= 60)).astype(float)
+        results.append(grp.assign(fc_surprise=surprise.values, fc_recent=recent.values))
+    return pd.concat(results, ignore_index=True)
+
+
 def _derive_shape_features(df: pd.DataFrame) -> pd.DataFrame:
     """日内形态特征：下影线/振幅/MAX效应（2026-09-13 研究新增）。"""
     out = df.sort_values(["ts_code", "trade_date"]).copy()
@@ -211,6 +251,7 @@ def load_factor_panel(path: Path | None = None) -> pd.DataFrame:
     df = _derive_mid_features(df)
     df = _derive_liquidity_features(df)
     df = _derive_shape_features(df)
+    df = _derive_forecast_features(df)
     df = _merge_tech_features(df)
     df = fill_sector_momentum(df)
     return df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
