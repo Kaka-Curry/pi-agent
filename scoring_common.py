@@ -384,3 +384,23 @@ def mark_factor_eligibility_v2(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+
+def breakout_component_score(elig: pd.DataFrame) -> pd.Series:
+    """突破轨合成分（与 EXPERIMENT_MODE_BREAKOUT 一致，用于板块内对比）。"""
+    wf = float(BREAKOUT_W_FACTOR)
+    ws = float(BREAKOUT_W_SHORT)
+    wv = float(BREAKOUT_W_VOL)
+    factor = pd.to_numeric(elig["score_v2_factor"], errors="coerce")
+    r_short = _experiment_short_momentum_rank(elig)
+    if "vol_ratio_5_20" in elig.columns:
+        volr = pct_rank(pd.to_numeric(elig["vol_ratio_5_20"], errors="coerce"))
+    else:
+        volr = r_short * 0.0
+        wf, ws, wv = wf, ws + wv, 0.0
+    has = factor.notna() & r_short.notna()
+    score = pd.Series(np.nan, index=elig.index, dtype=float)
+    score.loc[has] = (
+        wf * factor.loc[has] + ws * r_short.loc[has] + wv * volr.loc[has]
+    ).clip(0.0, 1.0)
+    return score
+
