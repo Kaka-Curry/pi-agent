@@ -105,6 +105,27 @@ def main() -> None:
     for q, grp in g:
         print(f"  Q{q+1:<3}{grp.mean():>+12.4%}{len(grp):>10}")
 
+    print()
+    print("=" * 70)
+    print("4. Walk-forward 年度稳定性：分年看 IC 是否符号稳定")
+    print("=" * 70)
+    df["year"] = pd.to_datetime(df["trade_date"]).dt.year
+    print(f"  {'年份':<6}{'shape_weak IC':>16}{'残差IC(剔ret_1d)':>18}{'n天':>8}")
+    for yr, sub in df.groupby("year"):
+        ics, rics = [], []
+        for _, s in sub.dropna(subset=["shape_weak", "fwd_1d"]).groupby("trade_date"):
+            if len(s) >= 30 and s["shape_weak"].nunique() >= 3:
+                ics.append(s["shape_weak"].corr(s["fwd_1d"], method="spearman"))
+        for _, s in sub.dropna(subset=["shape_weak", "ret_1d", "fwd_1d"]).groupby("trade_date"):
+            if len(s) >= 30:
+                z = (s["shape_weak"] - s["shape_weak"].mean()) / s["shape_weak"].std()
+                w = (s["ret_1d"] - s["ret_1d"].mean()) / s["ret_1d"].std()
+                beta = np.cov(z, w)[0, 1]
+                resid = pd.Series(z - beta * w, index=s.index)
+                rics.append(resid.corr(s["fwd_1d"], method="spearman"))
+        ics, rics = pd.Series(ics), pd.Series(rics)
+        print(f"  {yr:<6}{ics.mean():>+16.4f}{rics.mean():>+18.4f}{len(ics):>8}")
+
 
 if __name__ == "__main__":
     main()
