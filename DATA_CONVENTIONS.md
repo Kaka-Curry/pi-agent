@@ -19,6 +19,7 @@
 | `input_data_with_factors.csv` | data/ | 日 | `YYYY-MM-DD` | **手** | **千元** | raw | 上表派生，大文件 |
 | `bars_daily` | data/minute_db/pool_daily.sqlite | 日 | `YYYYMMDD` | 股 | 元 | raw | 新规范化池（193 只，2020~今） |
 | `bars_1min` | data/minute_db/pool_1min.sqlite | 1min | `YYYY-MM-DD` | 股 | 元 | raw | 193 池分钟线（近端为主） |
+| `bars_min` | data/minute_db/pool_min15.sqlite | 15min(period=15) | `YYYY-MM-DD` | 股 | 元 | raw | 193 池 15 分钟线（滚动累积，喂 ML 日内因子） |
 
 ⚠️ 关键坑：
 1. **同一只股票、同一天**：`input_data.csv.vol` = `bars_daily.vol / 100`；`input_data.csv.amount` = `bars_daily.amount / 1000`。跨表比量能必须先统一单位，否则错 100 倍且不报错。
@@ -31,9 +32,11 @@
 |---|---|---|---|
 | tushare `daily` | 日 | ✅ 可用（~2次/分，sleep 31s） | 深（2020~今） |
 | akshare 新浪 `stock_zh_a_minute` | 1min | ✅ 可用 | 近 5–10 交易日 |
+| 新浪 minute `script_fetch_pool_minute_sina.py` | 15min | ✅ 可用（cron 每日） | 滚动 ~121 交易日（upsert 累积） |
+| tushare `stk_mins` freq=15min | 15min | ✅ 可用（1次/分钟，193只≈3.2h） | 深（可补 2025-09 前） |
 | tushare `stk_mins` | 1min | ❌ 限频 2次/天 | 不可行 |
 | TDX/mootdx `get_security_bars` | 1min/日 | ❌ 匿名行情已关停 | 不可用 |
-| 通达信客户端本地 `.lc1` | 1min | 未安装 | 装客户端+盘后下载才有 |
+| 通达信客户端本地 `.lc1` | 1min | ❌ Mac版不落地 vipdoc | 不可用 |
 
 ## 四、复权约定
 
@@ -43,5 +46,5 @@
 ## 五、落地约定
 
 1. 新脚本读 OHLCV 一律按"股/元 + raw"处理；读 `input_data.csv` 时显式 `vol*100 / amount*1000`。
-2. 分钟线深历史当前无免费自动化路径，近端滚动窗口（akshare 每日例行）够用。
+2. 分钟线：1min 只有近 5-10 天（akshare 滚动）；**15min 是新主用（新浪滚动~121天每日累积 + tushare 补深历史），日内因子 tail_ret 用它**。
 3. 任何新数据落盘，先在本文件补一行口径，再写代码。
