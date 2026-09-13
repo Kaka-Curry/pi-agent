@@ -42,6 +42,7 @@ V3_ML_W_ML = 0.25
 
 TECH_FEATURE_COLS = ["macd_trend", "ao", "aroon_osc"]
 MID_FEATURE_COLS = ["ret_120d", "ma60_slope", "close_to_ma120", "ma20_to_ma60"]
+SHAPE_FEATURE_COLS = ["lower_shadow", "amplitude", "max_ret20"]
 
 FEATURE_COLS = [
     "ret_1d",
@@ -76,6 +77,7 @@ FEATURE_COLS = [
     "minute_mom_open30",
     *TECH_FEATURE_COLS,
     *MID_FEATURE_COLS,
+    *SHAPE_FEATURE_COLS,
     "amihud",
     "amount_ratio",
     "turnover_rate",
@@ -156,6 +158,19 @@ def _derive_mid_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _derive_shape_features(df: pd.DataFrame) -> pd.DataFrame:
+    """日内形态特征：下影线/振幅/MAX效应（2026-09-13 研究新增）。"""
+    out = df.sort_values(["ts_code", "trade_date"]).copy()
+    g = out.groupby("ts_code", sort=False)
+    pc = g["close"].shift(1)
+    rng = (out["high"] - out["low"]).replace(0, np.nan)
+    out["lower_shadow"] = (out[["open", "close"]].min(axis=1) - out["low"]) / pc
+    out["amplitude"] = rng / pc
+    out["max_ret20"] = g["close"].transform(
+        lambda s: s.pct_change().rolling(20).max())
+    return out
+
+
 def _derive_liquidity_features(df: pd.DataFrame) -> pd.DataFrame:
     """Amihud / 成交额比。单日也能算 amihud；amount_ratio 需要多日。"""
     out = df.sort_values(["ts_code", "trade_date"]).copy()
@@ -195,6 +210,7 @@ def load_factor_panel(path: Path | None = None) -> pd.DataFrame:
     df = filter_candidate_pool(df)
     df = _derive_mid_features(df)
     df = _derive_liquidity_features(df)
+    df = _derive_shape_features(df)
     df = _merge_tech_features(df)
     df = fill_sector_momentum(df)
     return df.sort_values(["ts_code", "trade_date"]).reset_index(drop=True)
