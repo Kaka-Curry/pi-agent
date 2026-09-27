@@ -1,0 +1,25 @@
+# Queue Item
+
+- Task ID: EXAMPLE-INTAKE
+- Status: INBOX
+- Requested by: Kaka
+- Objective: Demonstrate the standard path from a user goal to routed execution under the control plane.
+- Scope: control_plane/ governance artifacts only.
+- Non-goals: no business-code changes; no output refresh; no holdings/trades/scoring/scheduling writes.
+- Approval class: A
+- Assigned agent: Central controller
+- Priority: reference
+- Inputs:
+  - control_plane/CONTROL_PLANE_CHARTER.md
+  - control_plane/templates/*
+- Expected outputs:
+  - queue card
+  - active card
+  - route record
+  - workflow document
+- Dependencies:
+  - control_plane skeleton and templates must exist
+- Stop conditions:
+  - any proposal touches files outside control_plane/
+  - workflow claims automation authority beyond the charter
+- Next action: Normalize into a reference READY task after review.

@@ -1,0 +1,771 @@
+{
+  "snapshot_generated_at": "2026-09-26T12:00:31.093260+00:00",
+  "source_script": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/check_task_archive_consistency.py",
+  "checker_exit_code": 0,
+  "payload": {
+    "summary": {
+      "tasks_root": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks",
+      "receipts_root": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts",
+      "dispatcher_receipts_scanned": 12,
+      "scanned_cards": 12,
+      "issue_count": 15,
+      "consistent_task_count": 7,
+      "inconsistent_task_count": 5,
+      "manual_review_task_count": 4,
+      "auto_resolvable_task_count": 1,
+      "suggested_authority_source_counts": {
+        "agent_receipt.status": 4
+      },
+      "auto_resolution_hint_counts": {
+        "move card to pending directory to match authoritative card status": 1
+      },
+      "severity_counts": {
+        "warn": 15
+      },
+      "issue_type_counts": {
+        "directory_status_mismatch": 5,
+        "terminal_directory_nonterminal_card_status": 5,
+        "card_receipt_status_mismatch": 5
+      }
+    },
+    "tasks": [
+      {
+        "task_id": "20260923_control_plane_consistency_gate_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_control_plane_consistency_gate_review_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_control_plane_runtime_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "completed",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": "agent_receipt.status",
+        "latest_history": {
+          "status": "completed",
+          "previous_status": "running",
+          "authority": "agent_receipt.status",
+          "at": "2026-09-23T11:20:18+08:00",
+          "reason": "Agent receipt declares status: completed and the agent exited 0."
+        },
+        "receipts": [
+          "20260923_control_plane_runtime_acceptance_review_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "20260923_control_plane_state_machine_implementation",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json",
+        "directory_state": "completed",
+        "card_status": "completed",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": "agent_receipt.status",
+        "latest_history": {
+          "status": "completed",
+          "previous_status": "pending",
+          "authority": "agent_receipt.status",
+          "at": "2026-09-25T06:59:00+08:00",
+          "reason": "One-time legacy-card closeout explicitly approved by Kaka on 2026-09-25; agent receipt declares completed and required offline state-machine tests passed with exit code 0. This administrative closeout does not change future dispatcher validation rules."
+        },
+        "receipts": [
+          "20260923_control_plane_state_machine_implementation_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "20260923_fix_c13_b_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_acceptance_review_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_hermes_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_hermes_proposal_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_proposal_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260925_polaris_dynamic_control_plane_v1a",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260925_polaris_dynamic_control_plane_v1a.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "awaiting_approval",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "agent_receipt.status",
+        "latest_history": {
+          "status": "awaiting_approval",
+          "previous_status": "running",
+          "authority": "agent_receipt.status",
+          "at": "2026-09-25T07:39:41+08:00",
+          "reason": "Agent receipt declares status: awaiting_approval (agent exit code 0)."
+        },
+        "receipts": [
+          "20260925_polaris_dynamic_control_plane_v1a_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "awaiting_approval",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "20260926_desktop_runtime_dependency_alignment",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_desktop_runtime_dependency_alignment.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "awaiting_approval",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "dispatcher.validation",
+        "latest_history": {
+          "status": "awaiting_approval",
+          "previous_status": "pending",
+          "authority": "dispatcher.validation",
+          "at": "2026-09-26T18:51:28+08:00",
+          "reason": "prohibited_domains must include all protected production domains"
+        },
+        "receipts": [
+          "20260926_desktop_runtime_dependency_alignment_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "awaiting_approval",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "kaka.authorization",
+        "latest_history": {
+          "status": "pending",
+          "previous_status": "awaiting_approval",
+          "authority": "kaka.authorization",
+          "at": "2026-09-26T18:55:24+08:00",
+          "reason": "Kaka authorized Perplexity to execute v1-C within allowed_paths; dispatcher bypassed by explicit authorization."
+        },
+        "receipts": [
+          "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "pending",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": "move card to pending directory to match authoritative card status",
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "awaiting_approval",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "dispatcher.validation",
+        "latest_history": {
+          "status": "awaiting_approval",
+          "previous_status": "pending",
+          "authority": "dispatcher.validation",
+          "at": "2026-09-26T19:43:36+08:00",
+          "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+        },
+        "receipts": [
+          "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "awaiting_approval",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "awaiting_approval",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "dispatcher.validation",
+        "latest_history": {
+          "status": "awaiting_approval",
+          "previous_status": "pending",
+          "authority": "dispatcher.validation",
+          "at": "2026-09-26T19:43:36+08:00",
+          "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+        },
+        "receipts": [
+          "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "awaiting_approval",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "awaiting_approval",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "dispatcher.validation",
+        "latest_history": {
+          "status": "awaiting_approval",
+          "previous_status": "pending",
+          "authority": "dispatcher.validation",
+          "at": "2026-09-26T19:43:36+08:00",
+          "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+        },
+        "receipts": [
+          "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "awaiting_approval",
+        "finding_types": [],
+        "severity_counts": {},
+        "is_consistent": true,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": null,
+        "suggested_authority_source": null
+      }
+    ],
+    "manual_review_tasks": [
+      {
+        "task_id": "20260923_control_plane_consistency_gate_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_control_plane_consistency_gate_review_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_acceptance_review_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_hermes_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_hermes_proposal_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "receipts": [
+          "20260923_fix_c13_b_proposal_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "completed",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": true,
+        "manual_review_reason": "directory=completed but card=pending; card status pending vs receipts ['completed']; terminal archive contains non-terminal card status; no status_authority",
+        "auto_resolution_hint": null,
+        "suggested_authority_source": "agent_receipt.status"
+      }
+    ],
+    "auto_resolvable_tasks": [
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "kaka.authorization",
+        "latest_history": {
+          "status": "pending",
+          "previous_status": "awaiting_approval",
+          "authority": "kaka.authorization",
+          "at": "2026-09-26T18:55:24+08:00",
+          "reason": "Kaka authorized Perplexity to execute v1-C within allowed_paths; dispatcher bypassed by explicit authorization."
+        },
+        "receipts": [
+          "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+        ],
+        "authoritative_state_guess": "pending",
+        "finding_types": [
+          "card_receipt_status_mismatch",
+          "directory_status_mismatch",
+          "terminal_directory_nonterminal_card_status"
+        ],
+        "severity_counts": {
+          "warn": 3
+        },
+        "is_consistent": false,
+        "needs_manual_review": false,
+        "manual_review_reason": null,
+        "auto_resolution_hint": "move card to pending directory to match authoritative card status",
+        "suggested_authority_source": null
+      }
+    ],
+    "findings": [
+      {
+        "task_id": "20260923_control_plane_consistency_gate_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "directory_status_mismatch",
+        "message": "directory=completed but card status=pending"
+      },
+      {
+        "task_id": "20260923_control_plane_consistency_gate_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "terminal_directory_nonterminal_card_status",
+        "message": "terminal archive directory completed contains non-terminal card status pending"
+      },
+      {
+        "task_id": "20260923_control_plane_consistency_gate_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "card_receipt_status_mismatch",
+        "receipts": [
+          "20260923_control_plane_consistency_gate_review_dispatcher_receipt.md"
+        ],
+        "message": "card status pending not found in matching dispatcher receipt statuses ['completed']"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "directory_status_mismatch",
+        "message": "directory=completed but card status=pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "terminal_directory_nonterminal_card_status",
+        "message": "terminal archive directory completed contains non-terminal card status pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_acceptance_review",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "card_receipt_status_mismatch",
+        "receipts": [
+          "20260923_fix_c13_b_acceptance_review_dispatcher_receipt.md"
+        ],
+        "message": "card status pending not found in matching dispatcher receipt statuses ['completed']"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_hermes_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "directory_status_mismatch",
+        "message": "directory=completed but card status=pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_hermes_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "terminal_directory_nonterminal_card_status",
+        "message": "terminal archive directory completed contains non-terminal card status pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_hermes_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "card_receipt_status_mismatch",
+        "receipts": [
+          "20260923_fix_c13_b_hermes_proposal_dispatcher_receipt.md"
+        ],
+        "message": "card status pending not found in matching dispatcher receipt statuses ['completed']"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "directory_status_mismatch",
+        "message": "directory=completed but card status=pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "terminal_directory_nonterminal_card_status",
+        "message": "terminal archive directory completed contains non-terminal card status pending"
+      },
+      {
+        "task_id": "20260923_fix_c13_b_proposal",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "directory_state": "completed",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "completed"
+        ],
+        "status_authority": null,
+        "latest_history": null,
+        "severity": "warn",
+        "type": "card_receipt_status_mismatch",
+        "receipts": [
+          "20260923_fix_c13_b_proposal_dispatcher_receipt.md"
+        ],
+        "message": "card status pending not found in matching dispatcher receipt statuses ['completed']"
+      },
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "kaka.authorization",
+        "latest_history": {
+          "status": "pending",
+          "previous_status": "awaiting_approval",
+          "authority": "kaka.authorization",
+          "at": "2026-09-26T18:55:24+08:00",
+          "reason": "Kaka authorized Perplexity to execute v1-C within allowed_paths; dispatcher bypassed by explicit authorization."
+        },
+        "severity": "warn",
+        "type": "directory_status_mismatch",
+        "message": "directory=awaiting_approval but card status=pending"
+      },
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "kaka.authorization",
+        "latest_history": {
+          "status": "pending",
+          "previous_status": "awaiting_approval",
+          "authority": "kaka.authorization",
+          "at": "2026-09-26T18:55:24+08:00",
+          "reason": "Kaka authorized Perplexity to execute v1-C within allowed_paths; dispatcher bypassed by explicit authorization."
+        },
+        "severity": "warn",
+        "type": "terminal_directory_nonterminal_card_status",
+        "message": "terminal archive directory awaiting_approval contains non-terminal card status pending"
+      },
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "directory_state": "awaiting_approval",
+        "card_status": "pending",
+        "receipt_statuses": [
+          "awaiting_approval"
+        ],
+        "status_authority": "kaka.authorization",
+        "latest_history": {
+          "status": "pending",
+          "previous_status": "awaiting_approval",
+          "authority": "kaka.authorization",
+          "at": "2026-09-26T18:55:24+08:00",
+          "reason": "Kaka authorized Perplexity to execute v1-C within allowed_paths; dispatcher bypassed by explicit authorization."
+        },
+        "severity": "warn",
+        "type": "card_receipt_status_mismatch",
+        "receipts": [
+          "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+        ],
+        "message": "card status pending not found in matching dispatcher receipt statuses ['awaiting_approval']"
+      }
+    ]
+  }
+}

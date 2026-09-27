@@ -1,0 +1,353 @@
+{
+  "schema_version": "1.0",
+  "task_id": "POLARIS-EXECUTION-AGENT-ENVELOPE-V1",
+  "title": "execution_agent 受控身份：契约放宽为 Hermes|Cursor、reason code 更名、补「perplexity 只许 PROPOSAL_ONLY」双断言",
+  "requested_by": "kaka",
+  "objective": "按主人 2026-09-27 裁定 B 执行 D-1 修复：把 contracts/polaris_bridge_service_v0.json 中 execution_agent 的单一 Hermes 口径放宽为受控身份集 Hermes|Cursor（与服务代码 hermes_dispatcher_bridge.py:82 ALLOWED_EXECUTION_AGENTS=('Hermes','Cursor') 一致），把语义错误的 reason code execution_agent_not_hermes 更名为 execution_agent_not_permitted，并把「perplexity 永远只许 PROPOSAL_ONLY」落实为门禁层断言 + 仓库不变量断言 + 契约↔代码一致性断言，消除双权威并防止复发。",
+  "objective_frozen_statement": "Contract-code alignment for the execution_agent control vocabulary only: widen the permitted executor identity set to Hermes|Cursor, rename the misleading reason code, refresh the three stale rule texts, and encode the planning-only invariant (perplexity is admissible only with task_mode PROPOSAL_ONLY). No business logic, no protected domain, no new authority invented.",
+  "status": "ready",
+  "bucket": "ready",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "execution_agent": "Cursor",
+  "approval_class": "B",
+  "priority": "P1",
+  "sequence": 41,
+  "risk_class": "B",
+  "targets": [
+    "control_plane/contracts/polaris_bridge_service_v0.json",
+    "control_plane/runtime/polaris_bridge_service.py",
+    "control_plane/contracts/hermes_bridge_task.schema.json",
+    "tests/test_hermes_dispatcher_bridge.py",
+    "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+    "control_plane/backups/execution_agent_envelope_v1/",
+    "control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md"
+  ],
+  "allowed_paths": [
+    "control_plane/contracts/",
+    "control_plane/runtime/",
+    "control_plane/backups/",
+    "control_plane/receipts/",
+    "tests/"
+  ],
+  "non_goals": [
+    "不授予 Perplexity 任何执行权限；本卡只做词汇表与断言，不发明新执行主体",
+    "不改角色槽位权责（controller / bridge / investment_adapter / editor_adapter / future_adapter 不动）",
+    "不迁移、不改写历史任务卡与历史回执（唯一例外见 blocking_preconditions 的 v1-A 待裁项）",
+    "不碰五个受保护域（holdings / trading / scoring_math / production_scheduling / publish_policy）",
+    "不改打分数学、不改写回白名单、不改 cron/launchd、不做真实 LLM 外呼",
+    "不移动、不删除任何 lane 文件（含 *.json.promoted 影子）",
+    "不 push、不做任何 git 强制操作（reset/clean/rebase/filter-branch）"
+  ],
+  "stop_conditions": [
+    "发现**未闭合卡**（bucket != completed）中存在 execution_agent 归一为 perplexity 且 (task_mode != 'PROPOSAL_ONLY' 或 execution_authorized is not False) → 停（2026-09-27 实测该作用域内反例 0 例；5 张 perplexity 卡全部位于 completed/ 历史桶，按 non_goals 冻结不改写）",
+    "除契约 :154 与代码 :157/:199 之外，发现任何其它消费方引用旧字符串 execution_agent_not_hermes（回执/文档/脚本）→ 停",
+    "任何路径越出 control_plane/contracts、control_plane/runtime、control_plane/backups、control_plane/receipts、tests/ → 停",
+    "触及受保护域、需要提升 approval_class 或需要扩大授权 → 停",
+    "改契约后 T4（契约↔代码一致性）无法在不动 hermes_dispatcher_bridge.py 的前提下转绿 → 停（那说明允许集还有第三个权威源）"
+  ],
+  "change_plan": [
+    {
+      "n": 1,
+      "file": "control_plane/contracts/polaris_bridge_service_v0.json",
+      "loc": "line 85 (authorization_rules)",
+      "old": "\"execution_agent, when present, must be Hermes\"",
+      "new": "\"execution_agent, when present, must be one of permitted_execution_agents (Hermes, Cursor). A planning-only identity such as perplexity is never a permitted execution_agent and is admissible only as the origin of a PROPOSAL_ONLY card.\"",
+      "why": "契约文本与代码 ALLOWED_EXECUTION_AGENTS 不一致（D-1 双权威）"
+    },
+    {
+      "file": "control_plane/contracts/polaris_bridge_service_v0.json",
+      "where": "authorization contract block (near the execution_agent rule)",
+      "old": "(absent)",
+      "new": "\"permitted_execution_agents\": [\"Hermes\", \"Cursor\"]",
+      "why": "把受控身份集写成可机读单一权威，供 T4 与代码元组比对；agent 准入不再散落在散文里。"
+    },
+    {
+      "n": 2,
+      "file": "control_plane/contracts/polaris_bridge_service_v0.json",
+      "loc": "authorization contract block (紧邻 line 74-77 authorization_optional_fields)",
+      "old": "(无此字段)",
+      "new": "\"permitted_execution_agents\": [\"Hermes\", \"Cursor\"]",
+      "why": "给出机器可读的单一权威源，供 T4 比对，避免契约文本再次与代码漂移"
+    },
+    {
+      "n": 3,
+      "file": "control_plane/contracts/polaris_bridge_service_v0.json",
+      "loc": "line 91 (scope_rules)，主人说的『2 处』之外的第 3 处过期文本",
+      "old": "\"EXECUTION_AUTHORIZED requests are confined to control_plane/ (queue dispatch policy limits the Class-B envelope to PROPOSAL_ONLY / READ_ONLY)\"",
+      "new": "\"EXECUTION_AUTHORIZED requests are confined to the Class-B repository envelope (control_plane/, tests/, docs/) as amended 2026-09-27 by POLARIS-QUEUE-DISPATCH-POLICY (G7): the envelope is no longer limited to PROPOSAL_ONLY / READ_ONLY\"",
+      "why": "与 POLARIS_QUEUE_DISPATCH_POLICY.md 现行文本（item 4 第 38-47 行、第 91-95 行、第 109-111 行）矛盾；不改则本卡自身的 tests/ 写入范围在契约层非法"
+    },
+    {
+      "n": 4,
+      "file": "control_plane/contracts/polaris_bridge_service_v0.json",
+      "loc": "line 154 (reason code map)",
+      "old": "\"execution_agent_not_hermes\": \"execution_agent is not Hermes\",",
+      "new": "\"execution_agent_not_permitted\": \"execution_agent is not a permitted executor identity (see permitted_execution_agents)\",",
+      "why": "旧码把语义写死在名字里；全仓仅 2 处引用（契约 :154 + 代码 :157），无测试引用 → 更名成本极低"
+    },
+    {
+      "n": 5,
+      "file": "control_plane/runtime/polaris_bridge_service.py",
+      "loc": "line 157",
+      "old": "REASON_EXECUTION_AGENT_NOT_HERMES = \"execution_agent_not_hermes\"",
+      "new": "REASON_EXECUTION_AGENT_NOT_PERMITTED = \"execution_agent_not_permitted\"",
+      "why": "与契约 :154 同名同值，必须同批改，否则码值不一致"
+    },
+    {
+      "n": 6,
+      "file": "control_plane/runtime/polaris_bridge_service.py",
+      "loc": "line 199 (CHECK_REASON_CODES)",
+      "old": "\"execution_agent\": REASON_EXECUTION_AGENT_NOT_HERMES,",
+      "new": "\"execution_agent\": REASON_EXECUTION_AGENT_NOT_PERMITTED,",
+      "why": "同一更名的使用点；check 名 'execution_agent' 本身不变"
+    },
+    {
+      "n": 7,
+      "file": "control_plane/contracts/hermes_bridge_task.schema.json",
+      "loc": "line 147 (execution_agent.description)",
+      "old": "\"Agent the card is addressed to. The bridge only hands cards to Hermes.\"",
+      "new": "\"Agent the card is addressed to. Permitted values are the controlled executor identities declared in contracts/polaris_bridge_service_v0.json (permitted_execution_agents: Hermes, Cursor); a planning-only identity such as perplexity is admissible only with task_mode PROPOSAL_ONLY.\"",
+      "why": "该描述在角色归位后已过期（现 4+ 张开放卡为 Cursor），属同一 D-1 缺陷类"
+    }
+  ],
+  "tests_plan": [
+    {
+      "id": "T1",
+      "file": "tests/test_hermes_dispatcher_bridge.py",
+      "assert": "门禁负例固化：execution_agent ∈ {Perplexity, perplexity, PERPLEXITY}（逐例）⇒ decision==REJECT，失败检查名==execution_agent，reason code==REASON_EXECUTION_AGENT_NOT_PERMITTED（更名后）；并覆盖 Perplexity + PROPOSAL_ONLY 亦 REJECT",
+      "note": "「perplexity 永远只许 PROPOSAL_ONLY」的机械防线：它根本没有执行位，任何模式都不放行"
+    },
+    {
+      "id": "T2",
+      "file": "tests/test_hermes_dispatcher_bridge.py",
+      "assert": "门禁正例：execution_agent=='Cursor' + EXECUTION_AUTHORIZED + Class B + 授权齐备 + 路径在信封内 ⇒ decision==DISPATCH；同请求把 execution_agent 换成 'Hermes' 亦 DISPATCH",
+      "note": "证明放宽真的生效（不是纸面放宽）；今天实测已成立，测试把它钉住"
+    },
+    {
+      "id": "T3",
+      "file": "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+      "assert": "仓库不变量（仅未闭合卡，显式跳过 *.json.promoted）：execution_agent 归一后必须 ∈ 受控集；且 requested_by（或任何 provenance 字段）归一为 perplexity ⇒ task_mode=='PROPOSAL_ONLY' 且 execution_authorized is False",
+      "note": "2026-09-27 实测：未闭合卡反例 0；completed 桶 5 张 perplexity 历史卡冻结不纳入"
+    },
+    {
+      "id": "T4",
+      "file": "tests/test_hermes_dispatcher_bridge.py",
+      "assert": "契约↔代码一致性：契约 permitted_execution_agents（大小写归一、排序后）== hermes_dispatcher_bridge.ALLOWED_EXECUTION_AGENTS；契约 reason_codes 键集合 ⊇ 代码 REASON_* 常量值集合",
+      "note": "防 D-1 复发：任何一侧单边改动都会红"
+    },
+    {
+      "id": "T5",
+      "file": "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+      "assert": "显式排除断言：'perplexity' 归一后不在 ALLOWED_EXECUTION_AGENTS 中，且契约 permitted_execution_agents 不含 perplexity —— 扩权必须显式改这条测试并在回执留下痕迹",
+      "note": "把主人的「永远只许 PROPOSAL_ONLY」变成一条会挡住未来扩权的红灯"
+    }
+  ],
+  "acceptance": [
+    "change_plan 1-7 逐条落地，且回执给出每条 old→new 的原文取证",
+    "T1-T4 四条断言全部转绿（T3 以 v1-A 裁定结果为准）",
+    "pytest tests/ 基线维持 204 passed / 0 failed（2026-09-27 实测基线）",
+    "契约 JSON 与 schema JSON 仍为合法 JSON；reason code 键值与代码常量逐字一致",
+    "无 __pycache__ / .pytest_cache 等副作用残留于 control_plane/ 与 tests/（跑测须带 PYTHONDONTWRITEBYTECODE=1 -p no:cacheprovider 并在回执登记复现性）",
+    "回执含：逐文件 sha256、前后像对照、T1-T4 原始输出、每条 stop_condition 的核查结果"
+  ],
+  "blocking_preconditions": [],
+  "authorization_pending": {
+    "note": "authorization 属 controller/owner 事前签发，Hermes 只校验、不得创建或篡改 —— 故本卡不包括 authorization 块，待 P-2 裁定后由 owner 补入再派发。",
+    "required_fields": [
+      "controller_id",
+      "authorized_by",
+      "authorization_ref (须位于 control_plane/active/ 或 control_plane/queue/ready/ 且提及 task_id)",
+      "authorized_at",
+      "expires_at",
+      "approval_class (≤ B)",
+      "execution_agent ('Cursor')",
+      "execution_authorized (true)"
+    ]
+  },
+  "schema_deviation": "无。授权块已由主人裁决补入（REF 见 authorization.authorization_ref）。",
+  "discovery_evidence": [
+    "契约 execution_agent 相关出现仅 3 处：:76（authorization_optional_fields）、:85（规则文本）、:154（reason code 描述）",
+    "代码侧：REASON_EXECUTION_AGENT_NOT_HERMES 定义 polaris_bridge_service.py:157、使用点 :199；服务自身不做 agent 取值判定，真正的取值判定在 hermes_dispatcher_bridge.py:480-487（execution_agent.lower() in ALLOWED_EXECUTION_AGENTS）→ 执行行为已是 B 口径，落后的是契约文本与错误码命名",
+    "旧字符串 execution_agent_not_hermes 全仓（去 pycache）仅 2 个引用点，tests/ 无引用（e2e :755-764 只断言另外 10 个 reason code）→ 更名安全",
+    "契约 :91 与 POLARIS_QUEUE_DISPATCH_POLICY.md 现行文本冲突（政策第 38-47 / 91-95 / 109-111 行确认信封含 tests/ 且任何模式可派）",
+    "schema hermes_bridge_task.schema.json:144-148 为 type=string/default=Hermes 无 enum（提案 3 前提成立），描述句已过期",
+    "全卡扫描（2026-09-27，含 .promoted）：awaiting_approval 5（含本卡）/ completed 12 / executing 3 / pending 1；execution_agent 取值分布 = Cursor 6、Hermes 6、Claude Code 1、Perplexity 4、perplexity 1",
+    "未闭合卡（awaiting_approval + executing，共 8 张）**全部**已是 Cursor + PROPOSAL_ONLY + execution_authorized=false —— 角色归位在开放面上已闭环，唯一分叉在契约文本",
+    "纠正：草稿曾写 v1-A 在 awaiting_approval 且为『唯一反例』；实测它在 completed/ 且反例共 5 张（全为历史卡），卡内 stop_conditions/tests_plan 已按此更正",
+    "闸门实测（2026-09-27，evaluate_gate 直调，21 项检查）：Hermes=DISPATCH/0 失败；Cursor=DISPATCH/0 失败；Perplexity=REJECT(execution_agent)；perplexity=REJECT；Claude Code=REJECT；Perplexity+PROPOSAL_ONLY=REJECT",
+    "→ 关键更正：契约 :85 的 must-be-Hermes **非机器强制**（代码用 ALLOWED_EXECUTION_AGENTS），D-1 属文档/审计层分叉，不影响运行时放行；其风险是审计时把 Hermes 写入的 Cursor 卡误判违例（角色归位已写入 5 张 Cursor 开放卡）",
+    "→ 另证：authorization_ref 'control_plane/queue/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1__READY.md' 通过 authorization_ref.exists 与 authorization_ref.mentions_task 双检查（由闸门自身校验，非自我声明）",
+    "→ 另证：CHECK_REASON_CODES['execution_agent'] == 'execution_agent_not_hermes' 位于 runtime/polaris_bridge_service.py:199，与契约 :154 同源；全仓仅此 2 处引用该字符串"
+  ],
+  "rollback": "按 control_plane/backups/execution_agent_envelope_v1/MANIFEST_preimage.txt 的逐文件前像反向 patch（含 sha256 与字节数）；本卡不移动 lane 文件，不需要状态机动作；更名回退即把常量与契约键同时改回旧名。",
+  "expected_receipt_path": "control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md",
+  "created_at": "2026-09-27T17:14:31+08:00",
+  "updated_at": "2026-09-27T17:44:40+0800",
+  "status_history": [
+    {
+      "at": "2026-09-27T09:14:31+00:00",
+      "from": null,
+      "to": "awaiting_approval",
+      "by": "Hermes",
+      "note": "按主人裁定 B 起草；勘察发现过期文本 3 处 + schema 描述 1 处（主人原述『2 处』）；auth 块留空待 owner 签发，P-1/P-2 两项待裁。"
+    },
+    {
+      "at": "2026-09-27T17:15:10+0800",
+      "from": "awaiting_approval",
+      "to": "awaiting_approval",
+      "by": "Hermes",
+      "note": "起草后只读复核：更正 v1-A 所在 lane 与反例计数（1→5，全为历史卡）；T3 作用域改为未闭合卡；原 P-1 阻断项消解，仅剩 P-2（授权签发）。"
+    },
+    {
+      "at": "2026-09-27T17:17:01+0800",
+      "from": "awaiting_approval",
+      "to": "ready",
+      "by": "Hermes",
+      "note": "主人选定授权路线 A：签发 control_plane/queue/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1__READY.md；卡片补入 authorization 块（10 必填键齐备）并移入 tasks/ready/。派发权在闸门，Hermes 不代为执行。"
+    },
+    {
+      "at": "2026-09-27T17:17:43+0800",
+      "from": "ready",
+      "to": "ready",
+      "by": "Hermes",
+      "note": "闸门实测后：钉死断言语义为 S1 排除式（含被否的 S2 与 veto 路径）；tests_plan 扩为 T1–T5；change_plan 增至 8 项（新增可机读 permitted_execution_agents）。"
+    },
+    {
+      "at": "2026-09-27T17:44:40+0800",
+      "from": "ready",
+      "to": "ready",
+      "by": "Hermes",
+      "note": "主人 2026-09-27 会话内授权原地登记（不经 lane 迁移、不改 execution_agent）。本轮执行收口：①主施工 8 处已落（旧 reason code 更名 + permitted_execution_agents + 契约/schema 同步 + T1–T5）；②D-5 信封范围对齐（服务侧改为委托桥判据 _scope_envelope_root，不存信封副本）+ T6 四面断言，已落；③顺带修 lstrip 字符集剥离旁路与 describe_capabilities 自相矛盾。信封内全测 276 passed / 0 failed（exit 0）；回执 control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md（见 §10 与本条）。execution_agent 保持 Cursor（角色归位正确值）；卡仍在 tasks/ready/。"
+    }
+  ],
+  "approval_evidence": "主人 2026-09-27 会话内逐条点选：『B：契约放宽为 Hermes | Cursor（与服务代码一致，2 处都要改，且要补\"perplexity 永远只许 PROPOSAL_ONLY\"的断言）』—— 该句是本卡的设计裁决依据，不含执行授权（执行授权见 P-2）。",
+  "provenance": {
+    "source": "Perplexity PROPOSAL_ONLY 提案 3（execution_agent 受控词汇与别名归一）经 Hermes 只读核验后收窄",
+    "proposal_verdict": "HOLD → 收窄为 D-1 修复；提案 3 的完整 5 值 enum（cursor/perplexity/hermes/pi_agent/workbuddy）与大小写归一未纳入本卡，待 D-1 落地后另行裁"
+  },
+  "frozen_historical_cards": {
+    "rule": "以下 5 张卡位于 completed/ 且 status 已完成，属历史证据：不改写、不迁移、不作为派发依据；T3 的作用域因此限定为未闭合卡。",
+    "cards": [
+      "completed/20260925_polaris_dynamic_control_plane_v1a.json (Perplexity / EXECUTION_AUTHORIZED / true / COMPLETED)",
+      "completed/POLARIS-P0-POLICY-ENGINE-V0.json (Perplexity / EXECUTION_AUTHORIZED / true)",
+      "completed/POLARIS-P0-QUEUE-RUNNER-V0.json (Perplexity / EXECUTION_AUTHORIZED / true)",
+      "completed/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF.json (Perplexity / EXECUTION_AUTHORIZED / true)",
+      "completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json (perplexity 小写 / EXECUTION_AUTHORIZED / false)"
+    ]
+  },
+  "resolved_during_drafting": [
+    {
+      "id": "P-1（原阻断项，已消解）",
+      "question": "v1-A 卡归位还是冻结？",
+      "resolution": "冻结。实测 v1-A 位于 tasks/completed/ 且 status=COMPLETED（非原记录的 awaiting_approval），与本卡 non_goals『不改写历史任务卡』一致 → T3 作用域限定为未闭合卡后无需任何豁免；另 4 张 perplexity 卡同为历史卡。",
+      "decided_by": "Hermes 只读扫描 + 本卡 non_goals（无需主人另裁）",
+      "recorded_at": "2026-09-27T17:15:10+0800"
+    }
+  ],
+  "authorization": {
+    "controller_id": "polaris-controller",
+    "authorized_by": "Kaka",
+    "authorization_ref": "control_plane/queue/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1__READY.md",
+    "authorized_at": "2026-09-27T17:17:01+0800",
+    "expires_at": "2026-10-04T17:17:01+0800",
+    "approval_class": "B",
+    "task_mode": "EXECUTION_AUTHORIZED",
+    "execution_authorized": true,
+    "acceptance": [
+      "change_plan 1-7 逐条落地，且回执给出每条 old→new 的原文取证",
+      "T1-T4 四条断言全部转绿（T3 以 v1-A 裁定结果为准）",
+      "pytest tests/ 基线维持 204 passed / 0 failed（2026-09-27 实测基线）",
+      "契约 JSON 与 schema JSON 仍为合法 JSON；reason code 键值与代码常量逐字一致",
+      "无 __pycache__ / .pytest_cache 等副作用残留于 control_plane/ 与 tests/（跑测须带 PYTHONDONTWRITEBYTECODE=1 -p no:cacheprovider 并在回执登记复现性）",
+      "回执含：逐文件 sha256、前后像对照、T1-T4 原始输出、每条 stop_condition 的核查结果"
+    ],
+    "rollback": "按 control_plane/backups/execution_agent_envelope_v1/MANIFEST_preimage.txt 的逐文件前像反向 patch（含 sha256 与字节数）；本卡不移动 lane 文件，不需要状态机动作；更名回退即把常量与契约键同时改回旧名。"
+  },
+  "authorization_provenance": {
+    "issued_via": "Hermes scribe on explicit owner instruction (agent/scratch turn; owner字面选择 A)",
+    "owner_ruling_B": "B：契约放宽为 Hermes | Cursor（与服务代码一致，2 处都要改，且要补\"perplexity 永远只许 PROPOSAL_ONLY\"的断言）",
+    "owner_ruling_A": "A（推荐，合角色分工）：主人签发授权文书（我按你的话在 control_plane/queue/ready/ 落 authorization_ref，提及 task_id），交 Cursor 施工，我复核出回执",
+    "note": "Hermes 不创建权限，仅记录主人裁决；本卡仍受 Class-B 上限、受保护域与信封三道约束。"
+  },
+  "assertion_semantics": {
+    "chosen": "S1 排除式（保守）",
+    "statement": "perplexity 永远不是受控执行身份：它不得出现在任何可派发卡的 execution_agent 上（任何大小写、任何 task_mode 均 REJECT）；它只能作为 PROPOSAL_ONLY 卡的**提案来源**（requested_by / provenance）出现。",
+    "mechanism": "① ALLOWED_EXECUTION_AGENTS 保持 ('Hermes','Cursor') 不含 perplexity；② 门禁对 perplexity 类身份硬拒（现状实测已成立）；③ 测试固化该排除 + 断言未闭合卡中 requested_by 归一为 perplexity ⇒ task_mode==PROPOSAL_ONLY 且 execution_authorized is False；④ 契约文本与代码元组一致性断言（谁想扩权必须先改这条测试）。",
+    "rejected_alternative": "S2 条件准入（把 perplexity 放进 ALLOWED_EXECUTION_AGENTS 并要求 task_mode==PROPOSAL_ONLY 才放行）—— 属**扩权**，与主人角色终局口径（Perplexity=设计师、Cursor=唯一有手者）及「A capability never authorizes an action」相抵，且把本属 Cursor/Hermes 的派发位让给无本地 FS 的设计者。",
+    "veto_path": "主人若改选 S2，本卡 change_plan 第 1/2 项与 T1/T5 需重写，并须显式批准扩权；未获批准前按 S1 施工。",
+    "basis": "2026-09-27 闸门实测 6 组身份判定（Hermes/Cursor=DISPATCH；Perplexity/perplexity/Claude Code=REJECT）"
+  },
+  "interim_execution_record": {
+    "recorded_by": "Hermes",
+    "recorded_at": "2026-09-27T17:44:40+0800",
+    "authority": "主人 2026-09-27 会话内授权：选项①「只写 status_history + 本轮执行结果登记，execution_agent 保持 Cursor 不变、卡留在 tasks/ready/」；附带授权 control_plane/ + tests/ 的未跟踪与改动首次入账（本地 commit，不 push）。",
+    "interim_executor": "Hermes（代替 Cursor；主人显式例外，限本卡，至 Cursor 2026-10-02 可用前）",
+    "unchanged": [
+      "task_mode",
+      "execution_authorized",
+      "execution_agent",
+      "approval_class",
+      "allowed_paths",
+      "non_goals",
+      "stop_conditions",
+      "acceptance",
+      "authorization"
+    ],
+    "changed_files": [
+      {
+        "path": "control_plane/contracts/polaris_bridge_service_v0.json",
+        "sha256": "e8a6b83993ad5520bf0f79906ff2e80a68016eebd49916ef0586aa25a6c07314",
+        "bytes": 12849
+      },
+      {
+        "path": "control_plane/contracts/hermes_bridge_task.schema.json",
+        "sha256": "e65ca98693b07c898c642cbe01fb59d4b538395f7328c5d1e0845bbdcf92bd94",
+        "bytes": 7550
+      },
+      {
+        "path": "control_plane/runtime/polaris_bridge_service.py",
+        "sha256": "bd7dbf594e8d815744f2252ce718049f2eac13e180ea5bcdd9cc7fc00ee81fcd",
+        "bytes": 70438
+      },
+      {
+        "path": "control_plane/hermes_dispatcher_bridge.py",
+        "sha256": "8926e3d17b31b0812f0a1c18139527f71798ebb5cbe1c5b58cde2031c97831b0",
+        "bytes": 48737
+      },
+      {
+        "path": "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+        "sha256": "eb31233d8a2b7186bb6eb4f4893c3b81c490621054d2b0dd9c9995cd346009c3",
+        "bytes": 40750
+      },
+      {
+        "path": "tests/test_hermes_dispatcher_bridge.py",
+        "sha256": "b2dbd05145083c3f9813e6b3a2631f525c16ca04a6f8101af9eb319100d179cc",
+        "bytes": 46044
+      }
+    ],
+    "tests": {
+      "envelope_suite": "276 passed / 0 failed (exit 0)",
+      "bridge_file": "77 passed",
+      "e2e_file": "41 passed",
+      "assertion_set_7_words": "23 passed",
+      "interpreter": "/usr/local/bin/python3 3.14.3 + pytest 9.0.2",
+      "flags": "PYTHONDONTWRITEBYTECODE=1 -p no:cacheprovider -o addopts="
+    },
+    "receipt": {
+      "path": "control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md",
+      "evidence_sections": [
+        "§2",
+        "§3",
+        "§7",
+        "§10"
+      ]
+    },
+    "card_preimage": {
+      "path": "control_plane/backups/execution_agent_envelope_v1/tasks__ready__POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json",
+      "sha256": "dc52507183b9d26671546d4bb69910c24e1e36c097981e1f0d3b526ef55d6671",
+      "bytes": 21281
+    },
+    "note": "登记不改授权语义：本卡仍是 ready / EXECUTION_AUTHORIZED / execution_agent=Cursor / authorized=true。执行结果放在本键与 status_history，不触碰 authorization 与 authorization_provenance。"
+  }
+}

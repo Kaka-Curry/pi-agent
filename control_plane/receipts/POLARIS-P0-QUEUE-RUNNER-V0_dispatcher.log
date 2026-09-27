@@ -1,0 +1,18 @@
+Done. Receipt written, and its status declaration was verified against the dispatcher's own parser grammar (`task_dispatcher.py:206-228, 271-325`) — line 4 is the only status declaration in the file and resolves to exactly one canonical token, so it parses as `declared` / `awaiting_approval` rather than conflict/missing.
+
+File written (the only write):
+/Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/POLARIS-P0-QUEUE-RUNNER-V0_agent_receipt.md
+
+Status: awaiting_approval, not completed. The reason is a hard instruction conflict, which the constraint block itself resolves by pointing at awaiting_approval:
+
+- The required deliverables (runner entrypoint, atomic lock, retry/recovery, dispatch receipt) can only be met by authoring new source files under `control_plane/runtime/` and `tests/`. The non-negotiable constraints say do not modify source code and "write only the receipt below."
+
+Two independent blockers point the same way, both from files actually read:
+- `depends_on` `POLARIS-P0-POLICY-ENGINE-V0` sits at `control_plane/tasks/executing/` with status `executing`, last history entry authored by `kaka.execution_authorization`, and no agent receipt — not a closed dependency. Its evaluator `control_plane/runtime/polaris_policy_engine.py` exists, but nothing freezes its interface.
+- This card's last mechanical verdict is still `awaiting_approval` / `dispatcher.validation` / `dispatch_status_sync: not_attempted` (`POLARIS-P0-QUEUE-RUNNER-V0_dispatcher_receipt.md`); pending was restored by manual authority without a fresh revalidation, and the disk card is `running` (`tasks/running/`) while the envelope supplied to me says `pending`.
+
+Other findings worth flagging: no queue-runner, claim, lease, or dispatch-registry code exists anywhere; `task_dispatcher.py` has no mutual-exclusion primitive (only an atomic `os.replace` status sync, L431-434) so acceptance criteria 2 and 3 need a new primitive, not a wiring change; `executing` is used by three cards but is not in the canonical status/bucket set of `task_lifecycle_contract.json` or `QUEUE_LIFECYCLE_GOVERNANCE.md`; and declared `control_plane/events/` does not exist on disk.
+
+The receipt includes a design-level proposal (lock via `O_CREAT|O_EXCL` + `os.replace` card transition, policy gate branching strictly on `executor_eligible`, append-only JSONL events, lease-based restart recovery, reuse of `decide_archive_status`, pytest coverage list) plus four open questions, and states explicitly that no protected domain was read, written, executed, or scheduled and that no trading/apply/deploy/publish/scheduling command ran. No task card, contract, policy, or other receipt was touched.
+
+--- STDERR ---

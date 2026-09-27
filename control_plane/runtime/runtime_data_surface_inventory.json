@@ -1,0 +1,104 @@
+{
+  "inventory_version": "2026-09-26",
+  "generated_at": "2026-09-26T20:17:20+08:00",
+  "scope": "Runtime dashboard card-3 data surface allowlist for local-static-first read-only summaries.",
+  "policy": {
+    "default_mode": "deny_by_default",
+    "goal": "Only authority-reviewed derived or metadata-safe sources may appear in dashboard data surfaces.",
+    "notes": [
+      "This inventory governs read-only dashboard exposure, not business ownership of the underlying files.",
+      "Production investment, holdings, trade, market, score, and raw-data fact sources remain excluded unless separately authority-mapped.",
+      "Metadata-only sources may contribute path, existence, freshness, parse status, and provenance, but not business facts."
+    ]
+  },
+  "sources": [
+    {
+      "path": "control_plane/runtime/polaris_dashboard.state.json",
+      "classification": "direct_read",
+      "authority": "runtime-derived dashboard state artifact",
+      "freshness_policy": "Use file modified_at and generated_at payload fields as primary freshness indicators.",
+      "allowed_in_dashboard": true,
+      "rationale": "Canonical local-static-first derived state for dashboard panes, slots, and runtime summaries."
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.health.json",
+      "classification": "direct_read",
+      "authority": "runtime-derived dashboard health artifact",
+      "freshness_policy": "Use file modified_at as artifact freshness and payload timestamps where present.",
+      "allowed_in_dashboard": true,
+      "rationale": "Health/readiness snapshot is suitable for read-only runtime status and source coverage panels."
+    },
+    {
+      "path": "control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md",
+      "classification": "metadata_only",
+      "authority": "runtime governance/model documentation",
+      "freshness_policy": "Track file modified_at only; treat contents as explanatory schema guidance, not operational facts.",
+      "allowed_in_dashboard": true,
+      "rationale": "Safe provenance source for source coverage and authority mapping descriptions."
+    },
+    {
+      "path": "control_plane/contracts/agent_slot_schema_contract.json",
+      "classification": "metadata_only",
+      "authority": "slot schema contract",
+      "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance.",
+      "allowed_in_dashboard": true,
+      "rationale": "Required for schema-aware slot empty states, coverage reporting, and contract validation exposure."
+    },
+    {
+      "path": "control_plane/contracts/task_lifecycle_contract.json",
+      "classification": "metadata_only",
+      "authority": "task lifecycle contract",
+      "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only.",
+      "allowed_in_dashboard": true,
+      "rationale": "Supports authority mapping and explains queue/task governance provenance without exposing business facts."
+    },
+    {
+      "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+      "classification": "metadata_only",
+      "authority": "P1 authority task-card source",
+      "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance.",
+      "allowed_in_dashboard": true,
+      "rationale": "Useful for showing source coverage and current authority-backed planning provenance for runtime panes."
+    },
+    {
+      "path": "control_plane/tasks/",
+      "classification": "metadata_only",
+      "authority": "authority-backed task registry",
+      "freshness_policy": "Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state.",
+      "allowed_in_dashboard": true,
+      "rationale": "Can contribute freshness and coverage metadata, but direct task facts should continue to flow through derived runtime state."
+    },
+    {
+      "path": "control_plane/receipts/",
+      "classification": "metadata_only",
+      "authority": "authority-backed execution receipt registry",
+      "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts.",
+      "allowed_in_dashboard": true,
+      "rationale": "Supports freshness and coverage summaries without expanding authority beyond existing derived read models."
+    },
+    {
+      "path": "data/",
+      "classification": "do_not_integrate",
+      "authority": "workspace production/raw investment data zone",
+      "freshness_policy": "Do not ingest into dashboard card-3 surfaces without explicit allowlist entries and authority mapping.",
+      "allowed_in_dashboard": false,
+      "rationale": "High-risk area containing holdings, targets, market, factor, raw, and other investment fact sources that must remain outside runtime dashboard read surfaces by default."
+    },
+    {
+      "path": "_sync_holdings_from_dual_20260923.py",
+      "classification": "do_not_integrate",
+      "authority": "workspace operational holdings sync script",
+      "freshness_policy": "Excluded from dashboard data surfaces.",
+      "allowed_in_dashboard": false,
+      "rationale": "Operational holdings sync logic should not be elevated into card-3 dashboard summaries."
+    },
+    {
+      "path": "calibrate_position_sizing.py",
+      "classification": "do_not_integrate",
+      "authority": "workspace investment calibration script",
+      "freshness_policy": "Excluded from dashboard data surfaces.",
+      "allowed_in_dashboard": false,
+      "rationale": "Position sizing and calibration are investment decision surfaces, not safe runtime dashboard inputs."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "schema_id": "polaris.executor_adapter.v0",
+  "operations": ["submit_task", "poll_status", "fetch_result", "cancel", "describe_capabilities"],
+  "status_values": ["submitted", "running", "completed", "blocked", "failed", "awaiting_approval", "unavailable"],
+  "required_result_fields": ["adapter", "operation", "ok", "status", "details"]
+}

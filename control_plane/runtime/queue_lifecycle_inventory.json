@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-09-27T04:11:17+00:00",
+  "scope": "control_plane/tasks/",
+  "mode": "inventory_only",
+  "summary": {
+    "task_count": 12,
+    "tasks_with_issues": 3,
+    "issue_counts": {
+      "error": 6
+    },
+    "normalized_status_counts": {
+      "AWAITING_APPROVAL": 1,
+      "COMPLETED": 9,
+      "IN_PROGRESS": 2
+    }
+  },
+  "tasks": [
+    {
+      "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+      "title": "补完 runtime dashboard 的剩余只读数据面",
+      "path": "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+      "bucket_from_path": "awaiting_approval",
+      "bucket_field": "pending",
+      "status": "awaiting_approval",
+      "normalized_status": "AWAITING_APPROVAL",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "bucket_field_mismatch",
+          "message": "Task card bucket field does not match canonical bucket for status.",
+          "expected_bucket": "awaiting_approval",
+          "actual_bucket": "pending"
+        },
+        {
+          "severity": "error",
+          "code": "awaiting_approval_with_execution_auth",
+          "message": "AWAITING_APPROVAL task cannot have execution_authorized=true."
+        }
+      ],
+      "max_severity": "error"
+    },
+    {
+      "id": "20260923_control_plane_consistency_gate_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_control_plane_runtime_acceptance_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "READ_ONLY",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_control_plane_state_machine_implementation",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_acceptance_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_hermes_proposal",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_proposal",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260925_polaris_dynamic_control_plane_v1a",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260926_desktop_runtime_dependency_alignment",
+      "title": "Desktop runtime dependency alignment",
+      "path": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+      "title": "正式化 queue / task lifecycle governance",
+      "path": "control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260926_polaris_control_panel_v1c_agent_slots",
+      "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+      "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+      "bucket_from_path": "executing",
+      "bucket_field": "executing",
+      "status": "executing",
+      "normalized_status": "IN_PROGRESS",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "status_bucket_path_mismatch",
+          "message": "Path bucket does not match canonical bucket for status.",
+          "expected_bucket": "running",
+          "actual_bucket": "executing",
+          "normalized_status": "IN_PROGRESS"
+        },
+        {
+          "severity": "error",
+          "code": "bucket_field_mismatch",
+          "message": "Task card bucket field does not match canonical bucket for status.",
+          "expected_bucket": "running",
+          "actual_bucket": "executing"
+        }
+      ],
+      "max_severity": "error"
+    },
+    {
+      "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+      "title": "收口 agent slot schema 并补最小校验",
+      "path": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+      "bucket_from_path": "executing",
+      "bucket_field": "executing",
+      "status": "executing",
+      "normalized_status": "IN_PROGRESS",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "status_bucket_path_mismatch",
+          "message": "Path bucket does not match canonical bucket for status.",
+          "expected_bucket": "running",
+          "actual_bucket": "executing",
+          "normalized_status": "IN_PROGRESS"
+        },
+        {
+          "severity": "error",
+          "code": "bucket_field_mismatch",
+          "message": "Task card bucket field does not match canonical bucket for status.",
+          "expected_bucket": "running",
+          "actual_bucket": "executing"
+        }
+      ],
+      "max_severity": "error"
+    }
+  ]
+}

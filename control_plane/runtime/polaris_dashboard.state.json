@@ -1,0 +1,2323 @@
+{
+  "generated_at": "2026-09-27T12:12:07+08:00",
+  "mode": "local-static-first",
+  "title": "Polaris Dynamic Control Plane",
+  "overview": {
+    "task_count": 12,
+    "receipt_count": 50,
+    "runtime_file_count": 57,
+    "awaiting_approval_count": 1,
+    "active_count": 2,
+    "ready_count": 0,
+    "completed_count": 9,
+    "blocked_count": 0,
+    "failed_count": 0
+  },
+  "tasks": {
+    "count": 12,
+    "status_counts": {
+      "AWAITING_APPROVAL": 1,
+      "COMPLETED": 9,
+      "ACTIVE": 2
+    },
+    "bucket_counts": {
+      "awaiting_approval": 1,
+      "completed": 9,
+      "executing": 2,
+      "failed": 0,
+      "pending": 0,
+      "ready": 0,
+      "running": 0
+    },
+    "buckets_present": {
+      "awaiting_approval": 1,
+      "completed": 9,
+      "executing": 2
+    },
+    "items": [
+      {
+        "id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+        "objective": "Define and implement the Polaris v1-C agent slot layer so the Workspace Shell can present structured multi-agent pane contracts without introducing live execution routing or authority drift.",
+        "status": "ACTIVE",
+        "bucket": "executing",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Perplexity",
+        "approval_class": "standard",
+        "updated_at": "2026-09-27T12:09:17+08:00",
+        "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "allowed_paths": [
+          "control_plane/runtime/",
+          "control_plane/receipts/",
+          "control_plane/tasks/",
+          "tests/"
+        ],
+        "required_deliverables": [
+          "v1-C task card approved for execution",
+          "Agent slot schema definition for Perplexity, Hermes, Pi Agent, Cursor, and future adapters",
+          "Static Workspace Shell update showing structured agent slot panes",
+          "Receipt documenting schema choices, contracts, and validation evidence"
+        ]
+      },
+      {
+        "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+        "title": "收口 agent slot schema 并补最小校验",
+        "objective": "为 Perplexity、Hermes、Pi Agent、Cursor 与 future adapters 固定统一 slot 契约，避免 capability/inspector/evidence 结构漂移。",
+        "status": "ACTIVE",
+        "bucket": "executing",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "perplexity",
+        "approval_class": "B",
+        "updated_at": "2026-09-27T12:11:17+08:00",
+        "path": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+        "allowed_paths": [
+          "control_plane/runtime/",
+          "control_plane/contracts/",
+          "control_plane/tasks/pending/"
+        ],
+        "required_deliverables": [
+          "slot 字段契约",
+          "future adapter 空值语义",
+          "最小 schema 校验逻辑",
+          "dashboard 降级显示规则"
+        ]
+      },
+      {
+        "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+        "title": "补完 runtime dashboard 的剩余只读数据面",
+        "objective": "将 future adapter、investment workspace、data freshness 等 placeholder 区域替换为真实只读摘要，使 Polaris dashboard 从可切换 pane 进一步升级为可读操作面。",
+        "status": "AWAITING_APPROVAL",
+        "bucket": "awaiting_approval",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Perplexity",
+        "approval_class": "B",
+        "updated_at": "2026-09-27T11:43:45+08:00",
+        "path": "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+        "allowed_paths": [
+          "control_plane/runtime/",
+          "control_plane/tasks/pending/"
+        ],
+        "required_deliverables": [
+          "investment workspace 只读摘要",
+          "data freshness 视图",
+          "future adapter 空态展示",
+          "source coverage / authority mapping 面板"
+        ]
+      },
+      {
+        "id": "20260923_control_plane_consistency_gate_review",
+        "title": "只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。",
+        "objective": "只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Hermes",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+        "allowed_paths": [
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "GATE-1",
+            "name": "状态权威源判定",
+            "acceptance": "明确任务目录、task JSON status、agent receipt status、dispatcher receipt status的优先级；列出已观测冲突及不可接受状态组合"
+          },
+          {
+            "id": "GATE-2",
+            "name": "状态机草案",
+            "acceptance": "给出 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、必须由谁写入及改派规则；全部标注为未应用建议"
+          },
+          {
+            "id": "GATE-3",
+            "name": "实施证据门槛",
+            "acceptance": "列出实施前必须真实执行并保存回执的哈希重算、时间窗口对账、静态检查、测试、diff审阅、回滚断言；区分可自动与必须Kaka确认项"
+          },
+          {
+            "id": "GATE-4",
+            "name": "Kaka最小决策表",
+            "acceptance": "列出 provenance schema形态、键名、KNOWN_WRITERS策略、无provenance回退、状态权威源、实施授权范围等必须由Kaka裁定的选项与推荐；不得自行裁定"
+          },
+          {
+            "id": "GATE-5",
+            "name": "下一张实施卡模板",
+            "acceptance": "只给出未写入的字段级模板，包含文件白名单、禁止域、测试命令、回滚条件、验收标准、execution_authorized显式值；不得创建实施卡"
+          }
+        ]
+      },
+      {
+        "id": "20260923_control_plane_runtime_acceptance_review",
+        "title": "只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。",
+        "objective": "只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "READ_ONLY",
+        "execution_authorized": false,
+        "execution_agent": "Hermes",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json",
+        "allowed_paths": [
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "RUN-1",
+            "name": "真实归档核验",
+            "acceptance": "核验本卡 agent receipt.status、任务最终目录、任务JSON终态字段是否一致；明确列出 status_authority/status_reason/status_updated_at/status_history 是否按实现生效"
+          },
+          {
+            "id": "RUN-2",
+            "name": "负面影响检查",
+            "acceptance": "确认本卡执行未触碰业务文件、未迁移历史任务、未改写历史回执、未影响 awaiting_approval 中的实现卡"
+          },
+          {
+            "id": "RUN-3",
+            "name": "剩余缺口清单",
+            "acceptance": "若仍存在运行时语义偏差，仅列出最小剩余缺口和修复建议；不得直接修改任何文件"
+          }
+        ]
+      },
+      {
+        "id": "20260923_control_plane_state_machine_implementation",
+        "title": "在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。",
+        "objective": "在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Hermes",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json",
+        "allowed_paths": [
+          "control_plane/task_dispatcher.py",
+          "control_plane/README.md",
+          "tests/test_control_plane_state_machine.py",
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "IMP-1",
+            "name": "状态权威实现",
+            "acceptance": "实现并文档化：agent receipt 明示 status 为一等输入；仅 completed 可归档 completed；awaiting_approval 归档 awaiting_approval；failed 归档 failed；未知/缺失/矛盾状态不得归档 completed，须进入 awaiting_approval 或 failed 并记录理由"
+          },
+          {
+            "id": "IMP-2",
+            "name": "任务状态同步",
+            "acceptance": "在未来任务归档时将 task JSON 的 status 原子地更新为与目标目录相同终态；不得对已有历史任务执行迁移或回填"
+          },
+          {
+            "id": "IMP-3",
+            "name": "文档一致性",
+            "acceptance": "README 记录五种状态、权威优先级、状态转换、receipt 状态语义与未知状态处置；不得承诺未实现的行为"
+          },
+          {
+            "id": "IMP-4",
+            "name": "离线测试",
+            "acceptance": "新增 tests/test_control_plane_state_machine.py，覆盖 completed、awaiting_approval、failed、未知/缺失 status、JSON status 同步和“历史文件不被扫描/迁移”断言；测试只使用临时目录与伪 agent 命令"
+          },
+          {
+            "id": "IMP-5",
+            "name": "验证与回滚",
+            "acceptance": "只运行新增离线测试及必要静态检查；回执列出精确命令、结果、改动文件、未触及历史文件和回滚命令"
+          }
+        ]
+      },
+      {
+        "id": "20260923_fix_c13_b_acceptance_review",
+        "title": "只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。",
+        "objective": "只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Hermes",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+        "allowed_paths": [
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "ACC-1",
+            "name": "交付物完整性核验",
+            "acceptance": "逐项核验 DEL-1..DEL-6 是否存在、是否标注 UNAPPLIED、是否未越出只读边界"
+          },
+          {
+            "id": "ACC-2",
+            "name": "Kaka 决策清单",
+            "acceptance": "仅列必须由 Kaka 裁定的 schema 形态、writer 命名、兼容/回退和验收门槛；每项给出选项与推荐，但不自行裁定"
+          },
+          {
+            "id": "ACC-3",
+            "name": "实施前条件",
+            "acceptance": "列出实施卡必须包含的文件白名单、禁止域、测试命令、回滚条件和不可自动执行项"
+          },
+          {
+            "id": "ACC-4",
+            "name": "授权建议",
+            "acceptance": "明确建议 awaiting_approval 或 ready_for_explicit_implementation_authorization；不得声称已获实施授权"
+          }
+        ]
+      },
+      {
+        "id": "20260923_fix_c13_b_hermes_proposal",
+        "title": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+        "objective": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Hermes",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+        "allowed_paths": [
+          "control_plane/tasks/pending/",
+          "control_plane/receipts/",
+          "output/audit/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "DEL-1",
+            "name": "只读工程方案",
+            "acceptance": "给出写入点清单（文件 + 函数 + 行号锚点）、每个写入点需注入的字段、以及不改变写出时机/内容语义的论证"
+          },
+          {
+            "id": "DEL-2",
+            "name": "provenance schema",
+            "acceptance": "字段级规格：written_by / written_at / writer_run_id / writers[]，含类型、时区要求、上限、缺失时行为；形态选择（嵌套 vs 扁平）必须标注为**待 Kaka 裁定**，不得当成既成事实"
+          },
+          {
+            "id": "DEL-3",
+            "name": "兼容策略",
+            "acceptance": "覆盖全部具名键消费者（至少 LATEST_WINS_SOURCES 4 项）与 C13 判定分支：新增字段对老消费者零影响；C13 用 provenance 区分合法写入者与 UNKNOWN_WRITER；保留无 provenance 时的兼容回退分支"
+          },
+          {
+            "id": "DEL-4",
+            "name": "unified diff 草案",
+            "acceptance": "逐文件 diff（含文件路径与上下文），**明确标注 UNAPPLIED**；diff 必须不改变写出时机、不改变既有键语义、不改打分数学"
+          },
+          {
+            "id": "DEL-5",
+            "name": "测试计划",
+            "acceptance": "至少覆盖：正常 provenance 写入、早退分支写入、模拟未知写入者（UNKNOWN_WRITER 判定）、老产物无 provenance 的回退分支；逐条给出可执行命令与预期输出"
+          },
+          {
+            "id": "DEL-6",
+            "name": "回滚方案",
+            "acceptance": "回滚点（备份清单或 git 回退范围）、回滚命令、产物侧是否需要回滚的判定与理由、写前/写后哈希基线"
+          }
+        ]
+      },
+      {
+        "id": "20260923_fix_c13_b_proposal",
+        "title": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+        "objective": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Claude Code",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+        "allowed_paths": [
+          "control_plane/tasks/pending/",
+          "control_plane/receipts/",
+          "output/audit/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "DEL-1",
+            "name": "只读工程方案",
+            "acceptance": "给出写入点清单（文件 + 函数 + 行号锚点）、每个写入点需注入的字段、以及不改变写出时机/内容语义的论证"
+          },
+          {
+            "id": "DEL-2",
+            "name": "provenance schema",
+            "acceptance": "字段级规格：written_by / written_at / writer_run_id / writers[]，含类型、时区要求、上限、缺失时行为；形态选择（嵌套 vs 扁平）必须标注为**待 Kaka 裁定**，不得当成既成事实"
+          },
+          {
+            "id": "DEL-3",
+            "name": "兼容策略",
+            "acceptance": "覆盖全部具名键消费者（至少 LATEST_WINS_SOURCES 4 项）与 C13 判定分支：新增字段对老消费者零影响；C13 用 provenance 区分合法写入者与 UNKNOWN_WRITER；保留无 provenance 时的兼容回退分支"
+          },
+          {
+            "id": "DEL-4",
+            "name": "unified diff 草案",
+            "acceptance": "逐文件 diff（含文件路径与上下文），**明确标注 UNAPPLIED**；diff 必须不改变写出时机、不改变既有键语义、不改打分数学"
+          },
+          {
+            "id": "DEL-5",
+            "name": "测试计划",
+            "acceptance": "至少覆盖：正常 provenance 写入、早退分支写入、模拟未知写入者（UNKNOWN_WRITER 判定）、老产物无 provenance 的回退分支；逐条给出可执行命令与预期输出"
+          },
+          {
+            "id": "DEL-6",
+            "name": "回滚方案",
+            "acceptance": "回滚点（备份清单或 git 回退范围）、回滚命令、产物侧是否需要回滚的判定与理由、写前/写后哈希基线"
+          }
+        ]
+      },
+      {
+        "id": "20260925_polaris_dynamic_control_plane_v1a",
+        "title": "按 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md 实现 v1-A Dynamic Read Model：将 Polaris 从 HTTP-first 健康检查面板升级为 local-static-first 的动态只读控制面，聚合 control_plane 任务、receipt、runtime 状态，并通过现有 polaris_desktop.py 展示。",
+        "objective": "按 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md 实现 v1-A Dynamic Read Model：将 Polaris 从 HTTP-first 健康检查面板升级为 local-static-first 的动态只读控制面，聚合 control_plane 任务、receipt、runtime 状态，并通过现有 polaris_desktop.py 展示。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true,
+        "execution_agent": "Perplexity",
+        "approval_class": "",
+        "updated_at": "2026-09-27T11:36:12+08:00",
+        "path": "control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json",
+        "allowed_paths": [
+          "control_plane/runtime/polaris_dashboard.py",
+          "control_plane/runtime/polaris_desktop.py",
+          "control_plane/runtime/polaris_dashboard.static.html",
+          "control_plane/runtime/polaris_dashboard.health.json",
+          "control_plane/runtime/POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md",
+          "control_plane/runtime/",
+          "tests/test_polaris_dynamic_read_model.py",
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          {
+            "id": "DRM-1",
+            "name": "文件权威动态读模型",
+            "acceptance": "实现可重复构建的聚合逻辑，从 control_plane/tasks/、control_plane/receipts/、control_plane/runtime/ 读取状态；至少输出任务状态计数、任务摘要、最近 receipt、agent 活动摘要、runtime 健康与已知环境限制。"
+          },
+          {
+            "id": "DRM-2",
+            "name": "local-static-first 健康模型",
+            "acceptance": "替换或隔离 HTTP-first 诊断逻辑；不因 socket bind 受限而将 Polaris 核心状态错误标记为失败。health 输出必须区分 static artifact、desktop launcher、metadata freshness、optional live service 与环境限制。"
+          },
+          {
+            "id": "DRM-3",
+            "name": "动态静态桌面呈现",
+            "acceptance": "现有 polaris_desktop.py 可打开更新后的静态 Dashboard；Dashboard 至少包含 Overview、Task Board、Agent Activity、Runtime Operations 四个可用区域，并可从聚合数据查看任务与关联工件。"
+          },
+          {
+            "id": "DRM-4",
+            "name": "无 HTTP 核心依赖",
+            "acceptance": "核心渲染与测试不要求启动 HTTP server、不要求绑定端口；在受限环境中可通过本地文件生成并检查静态页面与派生 JSON。"
+          },
+          {
+            "id": "DRM-5",
+            "name": "离线测试与证据",
+            "acceptance": "新增 tests/test_polaris_dynamic_read_model.py，使用临时目录或只读 fixture 覆盖任务计数、receipt 聚合、静态优先健康状态、端口受限降级与页面/数据生成；回执列出精确命令、结果、改动文件、未触及范围和回滚方式。"
+          }
+        ]
+      },
+      {
+        "id": "20260926_desktop_runtime_dependency_alignment",
+        "title": "Desktop runtime dependency alignment",
+        "objective": "Align Polaris desktop launcher runtime dependencies so the native desktop shell starts reproducibly from the project-supported Python environment without interpreter ambiguity.",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": false,
+        "execution_agent": "Hermes",
+        "approval_class": "standard",
+        "updated_at": "2026-09-27T11:41:25+08:00",
+        "path": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json",
+        "allowed_paths": [
+          "control_plane/runtime/",
+          ".venv/",
+          "requirements.txt",
+          "pyproject.toml",
+          "control_plane/tasks/",
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          "Interpreter policy recommendation for Polaris desktop launcher",
+          "Project-supported dependency declaration for pywebview and any minimal desktop-only requirements",
+          "Validated startup path for control_plane/runtime/polaris_desktop.py from the agreed project Python environment",
+          "Receipt documenting dependency changes, validation commands, and resulting runtime behavior"
+        ]
+      },
+      {
+        "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+        "title": "正式化 queue / task lifecycle governance",
+        "objective": "把 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、谁可写入与改派规则写成正式控制面治理规范。",
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": false,
+        "execution_agent": "perplexity",
+        "approval_class": "B",
+        "updated_at": "2026-09-27T11:32:45+08:00",
+        "path": "control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json",
+        "allowed_paths": [
+          "control_plane/governance/",
+          "control_plane/queue/",
+          "control_plane/tasks/pending/",
+          "control_plane/tasks/ready/",
+          "control_plane/tasks/completed/",
+          "control_plane/receipts/"
+        ],
+        "required_deliverables": [
+          "状态映射表",
+          "状态迁移矩阵",
+          "写入主体与改派规则",
+          "审批闸门边界说明"
+        ]
+      }
+    ]
+  },
+  "receipts": {
+    "count": 50,
+    "recent_items": [
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt",
+        "name": "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md",
+        "path": "control_plane/receipts/20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md",
+        "updated_at": "2026-09-27T12:07:49+08:00",
+        "size": 514,
+        "type": "md"
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt",
+        "name": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md",
+        "path": "control_plane/receipts/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md",
+        "updated_at": "2026-09-27T11:43:45+08:00",
+        "size": 502,
+        "type": "md"
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt",
+        "name": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md",
+        "path": "control_plane/receipts/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md",
+        "updated_at": "2026-09-27T11:43:45+08:00",
+        "size": 516,
+        "type": "md"
+      },
+      {
+        "task_id": "IMPLEMENTATION_RECEIPT",
+        "name": "20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md",
+        "path": "control_plane/receipts/20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md",
+        "updated_at": "2026-09-27T11:41:25+08:00",
+        "size": 1366,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1575,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_control_plane_runtime_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_control_plane_runtime_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1585,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_control_plane_state_machine_implementation__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_control_plane_state_machine_implementation__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1507,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_fix_c13_b_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_fix_c13_b_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1525,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_fix_c13_b_hermes_proposal__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_fix_c13_b_hermes_proposal__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1515,
+        "type": "md"
+      },
+      {
+        "task_id": "HISTORICAL_METADATA_CLOSEOUT",
+        "name": "20260923_fix_c13_b_proposal__HISTORICAL_METADATA_CLOSEOUT.md",
+        "path": "control_plane/receipts/20260923_fix_c13_b_proposal__HISTORICAL_METADATA_CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 1545,
+        "type": "md"
+      },
+      {
+        "task_id": "CLOSEOUT",
+        "name": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE__CLOSEOUT.md",
+        "path": "control_plane/receipts/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE__CLOSEOUT.md",
+        "updated_at": "2026-09-27T11:32:45+08:00",
+        "size": 2007,
+        "type": "md"
+      },
+      {
+        "task_id": "CLOSEOUT",
+        "name": "POLARIS-V1A-DYNAMIC-READ-MODEL__CLOSEOUT.md",
+        "path": "control_plane/receipts/POLARIS-V1A-DYNAMIC-READ-MODEL__CLOSEOUT.md",
+        "updated_at": "2026-09-26T21:13:24+08:00",
+        "size": 4592,
+        "type": "md"
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt",
+        "name": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt.md",
+        "path": "control_plane/receipts/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt.md",
+        "updated_at": "2026-09-26T19:43:36+08:00",
+        "size": 491,
+        "type": "md"
+      },
+      {
+        "task_id": "20260926_desktop_runtime_dependency_alignment_dispatcher_receipt",
+        "name": "20260926_desktop_runtime_dependency_alignment_dispatcher_receipt.md",
+        "path": "control_plane/receipts/20260926_desktop_runtime_dependency_alignment_dispatcher_receipt.md",
+        "updated_at": "2026-09-26T18:51:28+08:00",
+        "size": 513,
+        "type": "md"
+      },
+      {
+        "task_id": "20260925_polaris_dynamic_control_plane_v1a",
+        "name": "20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md",
+        "path": "control_plane/receipts/20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md",
+        "updated_at": "2026-09-26T18:24:18+08:00",
+        "size": 3538,
+        "type": "md"
+      },
+      {
+        "task_id": "20260925_polaris_dynamic_control_plane_v1a_dispatcher",
+        "name": "20260925_polaris_dynamic_control_plane_v1a_dispatcher.log",
+        "path": "control_plane/receipts/20260925_polaris_dynamic_control_plane_v1a_dispatcher.log",
+        "updated_at": "2026-09-25T07:39:41+08:00",
+        "size": 3113,
+        "type": "log"
+      },
+      {
+        "task_id": "20260925_polaris_dynamic_control_plane_v1a_dispatcher_receipt",
+        "name": "20260925_polaris_dynamic_control_plane_v1a_dispatcher_receipt.md",
+        "path": "control_plane/receipts/20260925_polaris_dynamic_control_plane_v1a_dispatcher_receipt.md",
+        "updated_at": "2026-09-25T07:39:41+08:00",
+        "size": 511,
+        "type": "md"
+      },
+      {
+        "task_id": "20260925_polaris_dynamic_control_plane_v1a_agent_receipt",
+        "name": "20260925_polaris_dynamic_control_plane_v1a_agent_receipt.md",
+        "path": "control_plane/receipts/20260925_polaris_dynamic_control_plane_v1a_agent_receipt.md",
+        "updated_at": "2026-09-25T07:39:36+08:00",
+        "size": 23979,
+        "type": "md"
+      },
+      {
+        "task_id": "20260923_control_plane_state_machine_implementation_dispatcher_receipt",
+        "name": "20260923_control_plane_state_machine_implementation_dispatcher_receipt.md",
+        "path": "control_plane/receipts/20260923_control_plane_state_machine_implementation_dispatcher_receipt.md",
+        "updated_at": "2026-09-25T06:59:00+08:00",
+        "size": 717,
+        "type": "md"
+      },
+      {
+        "task_id": "20260923_control_plane_state_machine_implementation_agent_receipt",
+        "name": "20260923_control_plane_state_machine_implementation_agent_receipt.md",
+        "path": "control_plane/receipts/20260923_control_plane_state_machine_implementation_agent_receipt.md",
+        "updated_at": "2026-09-25T06:57:49+08:00",
+        "size": 2805,
+        "type": "md"
+      }
+    ],
+    "by_task_counts": {
+      "HISTORICAL_METADATA_CLOSEOUT": 6,
+      "20260923_control_plane_consistency_gate_review_agent_receipt": 1,
+      "20260923_control_plane_consistency_gate_review_dispatcher": 1,
+      "20260923_control_plane_consistency_gate_review_dispatcher_receipt": 1,
+      "20260923_control_plane_runtime_acceptance_review_agent_receipt": 1,
+      "20260923_control_plane_runtime_acceptance_review_dispatcher": 1,
+      "20260923_control_plane_runtime_acceptance_review_dispatcher_receipt": 1,
+      "20260923_control_plane_state_machine_implementation_agent_receipt": 1,
+      "20260923_control_plane_state_machine_implementation_dispatcher_receipt": 1,
+      "20260923_fix_c13_b_acceptance_review_agent_receipt": 1,
+      "20260923_fix_c13_b_acceptance_review_dispatcher": 1,
+      "20260923_fix_c13_b_acceptance_review_dispatcher_receipt": 1,
+      "20260923_fix_c13_b_hermes_proposal_agent_receipt": 1,
+      "20260923_fix_c13_b_hermes_proposal_dispatcher": 1,
+      "20260923_fix_c13_b_hermes_proposal_dispatcher_receipt": 1,
+      "20260923_fix_c13_b_proposal_agent_receipt": 1,
+      "20260923_fix_c13_b_proposal_dispatcher": 1,
+      "20260923_fix_c13_b_proposal_dispatcher_receipt": 1,
+      "20260923_fix_c13_b_proposal_receipt": 1,
+      "20260925_polaris_dynamic_control_plane_v1a_agent_receipt": 1,
+      "20260925_polaris_dynamic_control_plane_v1a_dispatcher": 1,
+      "20260925_polaris_dynamic_control_plane_v1a_dispatcher_receipt": 1,
+      "20260925_polaris_dynamic_control_plane_v1a": 1,
+      "IMPLEMENTATION_RECEIPT": 1,
+      "20260926_desktop_runtime_dependency_alignment_dispatcher_receipt": 1,
+      "20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt": 1,
+      "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt": 1,
+      "CLOSEOUT": 2,
+      "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt": 1,
+      "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt": 1,
+      "B-CLOSEOUT": 1,
+      "RECEIPT": 6,
+      "C-CLOSEOUT": 1,
+      "D-CLOSEOUT": 1,
+      "E-CLOSEOUT": 1,
+      "SUMMARY": 1,
+      "A-CLOSEOUT": 1,
+      "fix_c13_b_receipt": 1,
+      "polaris_naming_registry_receipt": 1
+    }
+  },
+  "runtime": {
+    "count": 57,
+    "recent_files": [
+      {
+        "path": "control_plane/runtime/polaris_dashboard.validation_report.json",
+        "updated_at": "2026-09-27T12:11:36+08:00",
+        "size": 2744
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.static.html",
+        "updated_at": "2026-09-27T12:11:36+08:00",
+        "size": 69544
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.health.json",
+        "updated_at": "2026-09-27T12:11:36+08:00",
+        "size": 2022
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.state.json",
+        "updated_at": "2026-09-27T12:11:36+08:00",
+        "size": 108982
+      },
+      {
+        "path": "control_plane/runtime/queue_lifecycle_inventory.json",
+        "updated_at": "2026-09-27T12:11:17+08:00",
+        "size": 7724
+      },
+      {
+        "path": "control_plane/runtime/polaris_agent_slots.v1c.json",
+        "updated_at": "2026-09-27T12:10:26+08:00",
+        "size": 9448
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.py",
+        "updated_at": "2026-09-27T12:04:02+08:00",
+        "size": 107929
+      },
+      {
+        "path": "control_plane/runtime/__pycache__/polaris_dashboard.cpython-313.pyc",
+        "updated_at": "2026-09-27T11:47:18+08:00",
+        "size": 131721
+      },
+      {
+        "path": "control_plane/runtime/__pycache__/polaris_desktop.cpython-313.pyc",
+        "updated_at": "2026-09-27T11:41:25+08:00",
+        "size": 3994
+      },
+      {
+        "path": "control_plane/runtime/polaris_desktop.py",
+        "updated_at": "2026-09-27T11:41:25+08:00",
+        "size": 2793
+      },
+      {
+        "path": "control_plane/runtime/queue_lifecycle_inventory.py",
+        "updated_at": "2026-09-27T11:35:48+08:00",
+        "size": 6522
+      },
+      {
+        "path": "control_plane/runtime/__pycache__/polaris_dashboard.cpython-314.pyc",
+        "updated_at": "2026-09-26T21:27:34+08:00",
+        "size": 141383
+      },
+      {
+        "path": "control_plane/runtime/__pycache__/test_validation_gate_probe.cpython-314-pytest-9.0.2.pyc",
+        "updated_at": "2026-09-26T21:27:30+08:00",
+        "size": 9707
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md",
+        "updated_at": "2026-09-26T21:21:38+08:00",
+        "size": 5934
+      },
+      {
+        "path": "control_plane/runtime/queue_lifecycle_metadata_correction.report.json",
+        "updated_at": "2026-09-26T21:19:43+08:00",
+        "size": 4075
+      },
+      {
+        "path": "control_plane/runtime/queue_lifecycle_metadata_correction.py",
+        "updated_at": "2026-09-26T21:19:22+08:00",
+        "size": 5360
+      },
+      {
+        "path": "control_plane/runtime/logs/cascade_recovery_probe.restore.log",
+        "updated_at": "2026-09-26T21:06:46+08:00",
+        "size": 144
+      },
+      {
+        "path": "control_plane/runtime/logs/cascade_recovery_probe.fail.log",
+        "updated_at": "2026-09-26T21:06:46+08:00",
+        "size": 859
+      },
+      {
+        "path": "control_plane/runtime/README.md",
+        "updated_at": "2026-09-26T21:05:06+08:00",
+        "size": 1899
+      },
+      {
+        "path": "control_plane/runtime/logs/validation_gate_probe.restore.log",
+        "updated_at": "2026-09-26T21:04:33+08:00",
+        "size": 144
+      },
+      {
+        "path": "control_plane/runtime/logs/validation_gate_probe.fail.log",
+        "updated_at": "2026-09-26T21:04:33+08:00",
+        "size": 757
+      },
+      {
+        "path": "control_plane/runtime/test_validation_gate_probe.py",
+        "updated_at": "2026-09-26T21:04:33+08:00",
+        "size": 5844
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.validation_probe.py",
+        "updated_at": "2026-09-26T21:00:29+08:00",
+        "size": 103671
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.py.validation_probe.backup",
+        "updated_at": "2026-09-26T20:59:20+08:00",
+        "size": 103636
+      },
+      {
+        "path": "control_plane/runtime/runtime_data_surface_inventory.json",
+        "updated_at": "2026-09-26T20:17:20+08:00",
+        "size": 5786
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/__pycache__/polaris_desktop.cpython-313.pyc",
+        "updated_at": "2026-09-26T19:29:00+08:00",
+        "size": 3905
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/__pycache__/polaris_dashboard.cpython-313.pyc",
+        "updated_at": "2026-09-26T19:29:00+08:00",
+        "size": 53281
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C_DRAFT.md",
+        "updated_at": "2026-09-26T18:52:04+08:00",
+        "size": 5862
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_CONTROL_PANEL_VISION_IA_DELTA.md",
+        "updated_at": "2026-09-25T08:00:47+08:00",
+        "size": 12150
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/MANIFEST.sha256",
+        "updated_at": "2026-09-25T07:43:20+08:00",
+        "size": 452
+      },
+      {
+        "path": "control_plane/runtime/task_card_visibility_20260925_polaris_dynamic_control_plane_v1a.json",
+        "updated_at": "2026-09-25T07:40:16+08:00",
+        "size": 2947
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/polaris_dashboard.health.json",
+        "updated_at": "2026-09-25T07:22:36+08:00",
+        "size": 609
+      },
+      {
+        "path": "control_plane/runtime/poll_dashboard_health.log",
+        "updated_at": "2026-09-25T07:22:36+08:00",
+        "size": 20777942
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.log",
+        "updated_at": "2026-09-25T07:22:36+08:00",
+        "size": 1531400
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md",
+        "updated_at": "2026-09-25T07:20:24+08:00",
+        "size": 14998
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/polaris_dashboard.py",
+        "updated_at": "2026-09-25T07:07:46+08:00",
+        "size": 41560
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/polaris_dashboard.static.html",
+        "updated_at": "2026-09-25T07:04:48+08:00",
+        "size": 143112
+      },
+      {
+        "path": "control_plane/runtime/__pycache__/polaris_dashboard.cpython-311.pyc",
+        "updated_at": "2026-09-25T07:04:45+08:00",
+        "size": 58958
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_GLOBAL_HANDOFF.md",
+        "updated_at": "2026-09-25T06:53:50+08:00",
+        "size": 6507
+      },
+      {
+        "path": "control_plane/runtime/backups/20260925_polaris_dynamic_control_plane_v1a_perplexity_preimage/polaris_desktop.py",
+        "updated_at": "2026-09-25T06:39:59+08:00",
+        "size": 2567
+      }
+    ]
+  },
+  "task_board": {
+    "lane_order": [
+      "PENDING",
+      "READY",
+      "AWAITING_APPROVAL",
+      "ACTIVE",
+      "COMPLETED",
+      "BLOCKED",
+      "FAILED",
+      "ARCHIVED"
+    ],
+    "lanes": {
+      "ACTIVE": [
+        {
+          "id": "20260926_polaris_control_panel_v1c_agent_slots",
+          "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+          "objective": "Define and implement the Polaris v1-C agent slot layer so the Workspace Shell can present structured multi-agent pane contracts without introducing live execution routing or authority drift.",
+          "status": "ACTIVE",
+          "bucket": "executing",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Perplexity",
+          "approval_class": "standard",
+          "updated_at": "2026-09-27T12:09:17+08:00",
+          "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+          "allowed_paths": [
+            "control_plane/runtime/",
+            "control_plane/receipts/",
+            "control_plane/tasks/",
+            "tests/"
+          ],
+          "required_deliverables": [
+            "v1-C task card approved for execution",
+            "Agent slot schema definition for Perplexity, Hermes, Pi Agent, Cursor, and future adapters",
+            "Static Workspace Shell update showing structured agent slot panes",
+            "Receipt documenting schema choices, contracts, and validation evidence"
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+          "title": "收口 agent slot schema 并补最小校验",
+          "objective": "为 Perplexity、Hermes、Pi Agent、Cursor 与 future adapters 固定统一 slot 契约，避免 capability/inspector/evidence 结构漂移。",
+          "status": "ACTIVE",
+          "bucket": "executing",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "perplexity",
+          "approval_class": "B",
+          "updated_at": "2026-09-27T12:11:17+08:00",
+          "path": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+          "allowed_paths": [
+            "control_plane/runtime/",
+            "control_plane/contracts/",
+            "control_plane/tasks/pending/"
+          ],
+          "required_deliverables": [
+            "slot 字段契约",
+            "future adapter 空值语义",
+            "最小 schema 校验逻辑",
+            "dashboard 降级显示规则"
+          ],
+          "receipt_count": 0
+        }
+      ],
+      "ARCHIVED": [],
+      "AWAITING_APPROVAL": [
+        {
+          "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+          "title": "补完 runtime dashboard 的剩余只读数据面",
+          "objective": "将 future adapter、investment workspace、data freshness 等 placeholder 区域替换为真实只读摘要，使 Polaris dashboard 从可切换 pane 进一步升级为可读操作面。",
+          "status": "AWAITING_APPROVAL",
+          "bucket": "awaiting_approval",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Perplexity",
+          "approval_class": "B",
+          "updated_at": "2026-09-27T11:43:45+08:00",
+          "path": "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+          "allowed_paths": [
+            "control_plane/runtime/",
+            "control_plane/tasks/pending/"
+          ],
+          "required_deliverables": [
+            "investment workspace 只读摘要",
+            "data freshness 视图",
+            "future adapter 空态展示",
+            "source coverage / authority mapping 面板"
+          ],
+          "receipt_count": 0
+        }
+      ],
+      "BLOCKED": [],
+      "COMPLETED": [
+        {
+          "id": "20260923_control_plane_consistency_gate_review",
+          "title": "只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。",
+          "objective": "只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Hermes",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+          "allowed_paths": [
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "GATE-1",
+              "name": "状态权威源判定",
+              "acceptance": "明确任务目录、task JSON status、agent receipt status、dispatcher receipt status的优先级；列出已观测冲突及不可接受状态组合"
+            },
+            {
+              "id": "GATE-2",
+              "name": "状态机草案",
+              "acceptance": "给出 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、必须由谁写入及改派规则；全部标注为未应用建议"
+            },
+            {
+              "id": "GATE-3",
+              "name": "实施证据门槛",
+              "acceptance": "列出实施前必须真实执行并保存回执的哈希重算、时间窗口对账、静态检查、测试、diff审阅、回滚断言；区分可自动与必须Kaka确认项"
+            },
+            {
+              "id": "GATE-4",
+              "name": "Kaka最小决策表",
+              "acceptance": "列出 provenance schema形态、键名、KNOWN_WRITERS策略、无provenance回退、状态权威源、实施授权范围等必须由Kaka裁定的选项与推荐；不得自行裁定"
+            },
+            {
+              "id": "GATE-5",
+              "name": "下一张实施卡模板",
+              "acceptance": "只给出未写入的字段级模板，包含文件白名单、禁止域、测试命令、回滚条件、验收标准、execution_authorized显式值；不得创建实施卡"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260923_control_plane_runtime_acceptance_review",
+          "title": "只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。",
+          "objective": "只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "READ_ONLY",
+          "execution_authorized": false,
+          "execution_agent": "Hermes",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json",
+          "allowed_paths": [
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "RUN-1",
+              "name": "真实归档核验",
+              "acceptance": "核验本卡 agent receipt.status、任务最终目录、任务JSON终态字段是否一致；明确列出 status_authority/status_reason/status_updated_at/status_history 是否按实现生效"
+            },
+            {
+              "id": "RUN-2",
+              "name": "负面影响检查",
+              "acceptance": "确认本卡执行未触碰业务文件、未迁移历史任务、未改写历史回执、未影响 awaiting_approval 中的实现卡"
+            },
+            {
+              "id": "RUN-3",
+              "name": "剩余缺口清单",
+              "acceptance": "若仍存在运行时语义偏差，仅列出最小剩余缺口和修复建议；不得直接修改任何文件"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260923_control_plane_state_machine_implementation",
+          "title": "在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。",
+          "objective": "在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Hermes",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json",
+          "allowed_paths": [
+            "control_plane/task_dispatcher.py",
+            "control_plane/README.md",
+            "tests/test_control_plane_state_machine.py",
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "IMP-1",
+              "name": "状态权威实现",
+              "acceptance": "实现并文档化：agent receipt 明示 status 为一等输入；仅 completed 可归档 completed；awaiting_approval 归档 awaiting_approval；failed 归档 failed；未知/缺失/矛盾状态不得归档 completed，须进入 awaiting_approval 或 failed 并记录理由"
+            },
+            {
+              "id": "IMP-2",
+              "name": "任务状态同步",
+              "acceptance": "在未来任务归档时将 task JSON 的 status 原子地更新为与目标目录相同终态；不得对已有历史任务执行迁移或回填"
+            },
+            {
+              "id": "IMP-3",
+              "name": "文档一致性",
+              "acceptance": "README 记录五种状态、权威优先级、状态转换、receipt 状态语义与未知状态处置；不得承诺未实现的行为"
+            },
+            {
+              "id": "IMP-4",
+              "name": "离线测试",
+              "acceptance": "新增 tests/test_control_plane_state_machine.py，覆盖 completed、awaiting_approval、failed、未知/缺失 status、JSON status 同步和“历史文件不被扫描/迁移”断言；测试只使用临时目录与伪 agent 命令"
+            },
+            {
+              "id": "IMP-5",
+              "name": "验证与回滚",
+              "acceptance": "只运行新增离线测试及必要静态检查；回执列出精确命令、结果、改动文件、未触及历史文件和回滚命令"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260923_fix_c13_b_acceptance_review",
+          "title": "只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。",
+          "objective": "只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Hermes",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+          "allowed_paths": [
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "ACC-1",
+              "name": "交付物完整性核验",
+              "acceptance": "逐项核验 DEL-1..DEL-6 是否存在、是否标注 UNAPPLIED、是否未越出只读边界"
+            },
+            {
+              "id": "ACC-2",
+              "name": "Kaka 决策清单",
+              "acceptance": "仅列必须由 Kaka 裁定的 schema 形态、writer 命名、兼容/回退和验收门槛；每项给出选项与推荐，但不自行裁定"
+            },
+            {
+              "id": "ACC-3",
+              "name": "实施前条件",
+              "acceptance": "列出实施卡必须包含的文件白名单、禁止域、测试命令、回滚条件和不可自动执行项"
+            },
+            {
+              "id": "ACC-4",
+              "name": "授权建议",
+              "acceptance": "明确建议 awaiting_approval 或 ready_for_explicit_implementation_authorization；不得声称已获实施授权"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260923_fix_c13_b_hermes_proposal",
+          "title": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+          "objective": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Hermes",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+          "allowed_paths": [
+            "control_plane/tasks/pending/",
+            "control_plane/receipts/",
+            "output/audit/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "DEL-1",
+              "name": "只读工程方案",
+              "acceptance": "给出写入点清单（文件 + 函数 + 行号锚点）、每个写入点需注入的字段、以及不改变写出时机/内容语义的论证"
+            },
+            {
+              "id": "DEL-2",
+              "name": "provenance schema",
+              "acceptance": "字段级规格：written_by / written_at / writer_run_id / writers[]，含类型、时区要求、上限、缺失时行为；形态选择（嵌套 vs 扁平）必须标注为**待 Kaka 裁定**，不得当成既成事实"
+            },
+            {
+              "id": "DEL-3",
+              "name": "兼容策略",
+              "acceptance": "覆盖全部具名键消费者（至少 LATEST_WINS_SOURCES 4 项）与 C13 判定分支：新增字段对老消费者零影响；C13 用 provenance 区分合法写入者与 UNKNOWN_WRITER；保留无 provenance 时的兼容回退分支"
+            },
+            {
+              "id": "DEL-4",
+              "name": "unified diff 草案",
+              "acceptance": "逐文件 diff（含文件路径与上下文），**明确标注 UNAPPLIED**；diff 必须不改变写出时机、不改变既有键语义、不改打分数学"
+            },
+            {
+              "id": "DEL-5",
+              "name": "测试计划",
+              "acceptance": "至少覆盖：正常 provenance 写入、早退分支写入、模拟未知写入者（UNKNOWN_WRITER 判定）、老产物无 provenance 的回退分支；逐条给出可执行命令与预期输出"
+            },
+            {
+              "id": "DEL-6",
+              "name": "回滚方案",
+              "acceptance": "回滚点（备份清单或 git 回退范围）、回滚命令、产物侧是否需要回滚的判定与理由、写前/写后哈希基线"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260923_fix_c13_b_proposal",
+          "title": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+          "objective": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Claude Code",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:35:48+08:00",
+          "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+          "allowed_paths": [
+            "control_plane/tasks/pending/",
+            "control_plane/receipts/",
+            "output/audit/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "DEL-1",
+              "name": "只读工程方案",
+              "acceptance": "给出写入点清单（文件 + 函数 + 行号锚点）、每个写入点需注入的字段、以及不改变写出时机/内容语义的论证"
+            },
+            {
+              "id": "DEL-2",
+              "name": "provenance schema",
+              "acceptance": "字段级规格：written_by / written_at / writer_run_id / writers[]，含类型、时区要求、上限、缺失时行为；形态选择（嵌套 vs 扁平）必须标注为**待 Kaka 裁定**，不得当成既成事实"
+            },
+            {
+              "id": "DEL-3",
+              "name": "兼容策略",
+              "acceptance": "覆盖全部具名键消费者（至少 LATEST_WINS_SOURCES 4 项）与 C13 判定分支：新增字段对老消费者零影响；C13 用 provenance 区分合法写入者与 UNKNOWN_WRITER；保留无 provenance 时的兼容回退分支"
+            },
+            {
+              "id": "DEL-4",
+              "name": "unified diff 草案",
+              "acceptance": "逐文件 diff（含文件路径与上下文），**明确标注 UNAPPLIED**；diff 必须不改变写出时机、不改变既有键语义、不改打分数学"
+            },
+            {
+              "id": "DEL-5",
+              "name": "测试计划",
+              "acceptance": "至少覆盖：正常 provenance 写入、早退分支写入、模拟未知写入者（UNKNOWN_WRITER 判定）、老产物无 provenance 的回退分支；逐条给出可执行命令与预期输出"
+            },
+            {
+              "id": "DEL-6",
+              "name": "回滚方案",
+              "acceptance": "回滚点（备份清单或 git 回退范围）、回滚命令、产物侧是否需要回滚的判定与理由、写前/写后哈希基线"
+            }
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "20260925_polaris_dynamic_control_plane_v1a",
+          "title": "按 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md 实现 v1-A Dynamic Read Model：将 Polaris 从 HTTP-first 健康检查面板升级为 local-static-first 的动态只读控制面，聚合 control_plane 任务、receipt、runtime 状态，并通过现有 polaris_desktop.py 展示。",
+          "objective": "按 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md 实现 v1-A Dynamic Read Model：将 Polaris 从 HTTP-first 健康检查面板升级为 local-static-first 的动态只读控制面，聚合 control_plane 任务、receipt、runtime 状态，并通过现有 polaris_desktop.py 展示。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": true,
+          "execution_agent": "Perplexity",
+          "approval_class": "",
+          "updated_at": "2026-09-27T11:36:12+08:00",
+          "path": "control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json",
+          "allowed_paths": [
+            "control_plane/runtime/polaris_dashboard.py",
+            "control_plane/runtime/polaris_desktop.py",
+            "control_plane/runtime/polaris_dashboard.static.html",
+            "control_plane/runtime/polaris_dashboard.health.json",
+            "control_plane/runtime/POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md",
+            "control_plane/runtime/",
+            "tests/test_polaris_dynamic_read_model.py",
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            {
+              "id": "DRM-1",
+              "name": "文件权威动态读模型",
+              "acceptance": "实现可重复构建的聚合逻辑，从 control_plane/tasks/、control_plane/receipts/、control_plane/runtime/ 读取状态；至少输出任务状态计数、任务摘要、最近 receipt、agent 活动摘要、runtime 健康与已知环境限制。"
+            },
+            {
+              "id": "DRM-2",
+              "name": "local-static-first 健康模型",
+              "acceptance": "替换或隔离 HTTP-first 诊断逻辑；不因 socket bind 受限而将 Polaris 核心状态错误标记为失败。health 输出必须区分 static artifact、desktop launcher、metadata freshness、optional live service 与环境限制。"
+            },
+            {
+              "id": "DRM-3",
+              "name": "动态静态桌面呈现",
+              "acceptance": "现有 polaris_desktop.py 可打开更新后的静态 Dashboard；Dashboard 至少包含 Overview、Task Board、Agent Activity、Runtime Operations 四个可用区域，并可从聚合数据查看任务与关联工件。"
+            },
+            {
+              "id": "DRM-4",
+              "name": "无 HTTP 核心依赖",
+              "acceptance": "核心渲染与测试不要求启动 HTTP server、不要求绑定端口；在受限环境中可通过本地文件生成并检查静态页面与派生 JSON。"
+            },
+            {
+              "id": "DRM-5",
+              "name": "离线测试与证据",
+              "acceptance": "新增 tests/test_polaris_dynamic_read_model.py，使用临时目录或只读 fixture 覆盖任务计数、receipt 聚合、静态优先健康状态、端口受限降级与页面/数据生成；回执列出精确命令、结果、改动文件、未触及范围和回滚方式。"
+            }
+          ],
+          "receipt_count": 1
+        },
+        {
+          "id": "20260926_desktop_runtime_dependency_alignment",
+          "title": "Desktop runtime dependency alignment",
+          "objective": "Align Polaris desktop launcher runtime dependencies so the native desktop shell starts reproducibly from the project-supported Python environment without interpreter ambiguity.",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": false,
+          "execution_agent": "Hermes",
+          "approval_class": "standard",
+          "updated_at": "2026-09-27T11:41:25+08:00",
+          "path": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json",
+          "allowed_paths": [
+            "control_plane/runtime/",
+            ".venv/",
+            "requirements.txt",
+            "pyproject.toml",
+            "control_plane/tasks/",
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            "Interpreter policy recommendation for Polaris desktop launcher",
+            "Project-supported dependency declaration for pywebview and any minimal desktop-only requirements",
+            "Validated startup path for control_plane/runtime/polaris_desktop.py from the agreed project Python environment",
+            "Receipt documenting dependency changes, validation commands, and resulting runtime behavior"
+          ],
+          "receipt_count": 0
+        },
+        {
+          "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+          "title": "正式化 queue / task lifecycle governance",
+          "objective": "把 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、谁可写入与改派规则写成正式控制面治理规范。",
+          "status": "COMPLETED",
+          "bucket": "completed",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "execution_authorized": false,
+          "execution_agent": "perplexity",
+          "approval_class": "B",
+          "updated_at": "2026-09-27T11:32:45+08:00",
+          "path": "control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json",
+          "allowed_paths": [
+            "control_plane/governance/",
+            "control_plane/queue/",
+            "control_plane/tasks/pending/",
+            "control_plane/tasks/ready/",
+            "control_plane/tasks/completed/",
+            "control_plane/receipts/"
+          ],
+          "required_deliverables": [
+            "状态映射表",
+            "状态迁移矩阵",
+            "写入主体与改派规则",
+            "审批闸门边界说明"
+          ],
+          "receipt_count": 0
+        }
+      ],
+      "FAILED": [],
+      "PENDING": [],
+      "READY": []
+    }
+  },
+  "agent_activity": {
+    "count": 4,
+    "agents": [
+      {
+        "agent": "Claude Code",
+        "task_count": 1,
+        "active_count": 0,
+        "awaiting_approval_count": 0,
+        "ready_count": 0,
+        "completed_count": 1,
+        "receipt_count": 0,
+        "tasks": [
+          {
+            "id": "20260923_fix_c13_b_proposal",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          }
+        ]
+      },
+      {
+        "agent": "Hermes",
+        "task_count": 6,
+        "active_count": 0,
+        "awaiting_approval_count": 0,
+        "ready_count": 0,
+        "completed_count": 6,
+        "receipt_count": 0,
+        "tasks": [
+          {
+            "id": "20260923_control_plane_consistency_gate_review",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "20260923_control_plane_runtime_acceptance_review",
+            "status": "COMPLETED",
+            "task_mode": "READ_ONLY"
+          },
+          {
+            "id": "20260923_control_plane_state_machine_implementation",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "20260923_fix_c13_b_acceptance_review",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "20260923_fix_c13_b_hermes_proposal",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "20260926_desktop_runtime_dependency_alignment",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          }
+        ]
+      },
+      {
+        "agent": "Perplexity",
+        "task_count": 3,
+        "active_count": 1,
+        "awaiting_approval_count": 1,
+        "ready_count": 0,
+        "completed_count": 1,
+        "receipt_count": 1,
+        "tasks": [
+          {
+            "id": "20260926_polaris_control_panel_v1c_agent_slots",
+            "status": "ACTIVE",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+            "status": "AWAITING_APPROVAL",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "20260925_polaris_dynamic_control_plane_v1a",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          }
+        ]
+      },
+      {
+        "agent": "perplexity",
+        "task_count": 2,
+        "active_count": 1,
+        "awaiting_approval_count": 0,
+        "ready_count": 0,
+        "completed_count": 1,
+        "receipt_count": 0,
+        "tasks": [
+          {
+            "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+            "status": "ACTIVE",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          },
+          {
+            "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+            "status": "COMPLETED",
+            "task_mode": "EXECUTION_AUTHORIZED"
+          }
+        ]
+      }
+    ]
+  },
+  "agent_slots": {
+    "count": 5,
+    "generated_at": "2026-09-27T12:12:07+08:00",
+    "slots": [
+      {
+        "slot_id": "perplexity",
+        "agent_key": "Perplexity",
+        "display_name": "Perplexity",
+        "role": "controller",
+        "status": "active",
+        "status_reason": "Owns at least one active authority-backed control-plane task.",
+        "current_task": {
+          "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+          "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+          "status": "ACTIVE",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json"
+        },
+        "handoff": {
+          "state": "not_required",
+          "target_agent": null,
+          "reason": "Current control-plane work remains inside allowed paths and direct controller authority."
+        },
+        "capabilities": [
+          {
+            "name": "planning",
+            "status": "available",
+            "detail": "Can plan control-plane evolution and define bounded task scope."
+          },
+          {
+            "name": "implementation",
+            "status": "available",
+            "detail": "Can implement local control-plane changes within allowed paths."
+          },
+          {
+            "name": "validation",
+            "status": "available",
+            "detail": "Can run local tests, rebuild derived state, and perform desktop QA."
+          }
+        ],
+        "evidence": {
+          "receipt_count": 1,
+          "recent_receipts": [
+            "control_plane/receipts/20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md"
+          ],
+          "related_runtime_artifacts": [
+            "control_plane/runtime/polaris_dashboard.state.json",
+            "control_plane/runtime/polaris_dashboard.static.html"
+          ]
+        },
+        "inspector": {
+          "summary": "Primary controller for planning, implementation, validation, and acceptance within authority-file boundaries.",
+          "highlights": [
+            "Authority-file-backed execution",
+            "Direct owner for current Polaris evolution lane"
+          ],
+          "labels": [
+            "controller",
+            "primary",
+            "control-plane"
+          ]
+        },
+        "updated_at": "2026-09-27T12:09:17+08:00",
+        "schema_id": "polaris.agent_slot.v1",
+        "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "validation_errors": []
+      },
+      {
+        "slot_id": "hermes",
+        "agent_key": "Hermes",
+        "display_name": "Hermes",
+        "role": "bridge",
+        "status": "idle",
+        "status_reason": "Tracked in authority files without active execution pressure.",
+        "current_task": {
+          "task_id": "20260926_desktop_runtime_dependency_alignment",
+          "title": "Desktop runtime dependency alignment",
+          "status": "COMPLETED",
+          "task_mode": "EXECUTION_AUTHORIZED",
+          "path": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json"
+        },
+        "handoff": {
+          "state": "informational_only",
+          "target_agent": null,
+          "reason": "Bridge stays idle unless a bounded step exceeds current tool or environment access."
+        },
+        "capabilities": [
+          {
+            "name": "restricted_step_bridge",
+            "status": "available",
+            "detail": "Can perform tightly bounded environment or file actions when explicitly delegated."
+          },
+          {
+            "name": "desktop_runtime_support",
+            "status": "available",
+            "detail": "Can help validate native desktop launcher constraints when direct execution is blocked."
+          }
+        ],
+        "evidence": {
+          "receipt_count": 0,
+          "recent_receipts": [],
+          "related_runtime_artifacts": []
+        },
+        "inspector": {
+          "summary": "Restricted-action bridge used only when the controller cannot complete a bounded environment or permission step directly.",
+          "highlights": [
+            "Bounded bridge only",
+            "Does not redefine authority order"
+          ],
+          "labels": [
+            "bridge",
+            "bounded",
+            "support"
+          ]
+        },
+        "updated_at": "2026-09-27T11:41:25+08:00",
+        "schema_id": "polaris.agent_slot.v1",
+        "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "validation_errors": []
+      },
+      {
+        "slot_id": "pi_agent",
+        "agent_key": "Pi Agent",
+        "display_name": "Pi Agent",
+        "role": "investment_adapter",
+        "status": "unavailable",
+        "status_reason": "No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.",
+        "current_task": null,
+        "handoff": {
+          "state": "informational_only",
+          "target_agent": null,
+          "reason": "Reserved for later-phase investment workspace bridge work; not active in v1-C. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/."
+        },
+        "capabilities": [
+          {
+            "name": "investment_context_bridge",
+            "status": "planned",
+            "detail": "Reserved bridge placeholder pending authority-backed investment workspace linkage. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6."
+          }
+        ],
+        "evidence": {
+          "receipt_count": 0,
+          "recent_receipts": [],
+          "related_runtime_artifacts": []
+        },
+        "inspector": {
+          "summary": "Future adapter slot for investment workspace linkage in later Polaris phases. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.",
+          "highlights": [
+            "Reserved slot",
+            "No live investment execution in v1-C",
+            "Metadata-safe sources: 6",
+            "Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders"
+          ],
+          "labels": [
+            "adapter",
+            "future",
+            "investment",
+            "schema-aware",
+            "informational-only"
+          ]
+        },
+        "updated_at": "2026-09-27T12:12:07+08:00",
+        "schema_id": "polaris.agent_slot.v1",
+        "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "validation_errors": []
+      },
+      {
+        "slot_id": "cursor",
+        "agent_key": "Cursor",
+        "display_name": "Cursor",
+        "role": "editor_adapter",
+        "status": "unavailable",
+        "status_reason": "No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.",
+        "current_task": null,
+        "handoff": {
+          "state": "informational_only",
+          "target_agent": null,
+          "reason": "Shown as an editor adapter without live editor-side coupling in the read model. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/."
+        },
+        "capabilities": [
+          {
+            "name": "editor_context",
+            "status": "planned",
+            "detail": "Reserved editor-context placeholder pending authority-backed workspace exposure. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6."
+          }
+        ],
+        "evidence": {
+          "receipt_count": 0,
+          "recent_receipts": [],
+          "related_runtime_artifacts": []
+        },
+        "inspector": {
+          "summary": "Editor-context adapter slot for code navigation and development workspace presence. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.",
+          "highlights": [
+            "Editor adapter",
+            "Presentation only in v1-C",
+            "Metadata-safe sources: 6",
+            "Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders"
+          ],
+          "labels": [
+            "adapter",
+            "editor",
+            "context",
+            "schema-aware",
+            "informational-only"
+          ]
+        },
+        "updated_at": "2026-09-27T12:12:07+08:00",
+        "schema_id": "polaris.agent_slot.v1",
+        "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "validation_errors": []
+      },
+      {
+        "slot_id": "workbuddy",
+        "agent_key": "WorkBuddy",
+        "display_name": "WorkBuddy",
+        "role": "ops_adapter",
+        "status": "idle",
+        "status_reason": "No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.",
+        "current_task": null,
+        "handoff": {
+          "state": "informational_only",
+          "target_agent": null,
+          "reason": "Auxiliary slot remains passive unless surfaced by explicit authority-backed activity. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/."
+        },
+        "capabilities": [
+          {
+            "name": "ops_context",
+            "status": "planned",
+            "detail": "Reserved ops-context placeholder pending authority-backed auxiliary exposure. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6."
+          }
+        ],
+        "evidence": {
+          "receipt_count": 0,
+          "recent_receipts": [],
+          "related_runtime_artifacts": []
+        },
+        "inspector": {
+          "summary": "Auxiliary operations slot for environment and housekeeping context when surfaced by authority files. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.",
+          "highlights": [
+            "Ops adapter",
+            "Optional auxiliary context",
+            "Metadata-safe sources: 6",
+            "Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders"
+          ],
+          "labels": [
+            "adapter",
+            "ops",
+            "auxiliary",
+            "schema-aware",
+            "informational-only"
+          ]
+        },
+        "updated_at": "2026-09-27T12:12:07+08:00",
+        "schema_id": "polaris.agent_slot.v1",
+        "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "validation_errors": []
+      }
+    ],
+    "validation": {
+      "status": "needs_review",
+      "summary": "Safe slot normalization is active; missing fields degrade to bounded placeholders.",
+      "required_fields": [
+        "slot_id",
+        "display_name",
+        "role",
+        "status",
+        "current_task",
+        "handoff",
+        "capabilities",
+        "evidence",
+        "inspector",
+        "updated_at"
+      ],
+      "slot_issues": [
+        {
+          "slot_id": "hermes",
+          "missing_fields": [],
+          "degraded_fields": [
+            "evidence"
+          ],
+          "summary": "Safe fallback applied for Hermes."
+        },
+        {
+          "slot_id": "pi_agent",
+          "missing_fields": [],
+          "degraded_fields": [
+            "current_task",
+            "evidence"
+          ],
+          "summary": "Safe fallback applied for Pi Agent."
+        },
+        {
+          "slot_id": "cursor",
+          "missing_fields": [],
+          "degraded_fields": [
+            "current_task",
+            "evidence"
+          ],
+          "summary": "Safe fallback applied for Cursor."
+        },
+        {
+          "slot_id": "workbuddy",
+          "missing_fields": [],
+          "degraded_fields": [
+            "current_task",
+            "evidence"
+          ],
+          "summary": "Safe fallback applied for WorkBuddy."
+        }
+      ]
+    },
+    "schema_source": "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C_DRAFT.md",
+    "schema_contract_path": "control_plane/contracts/agent_slot_schema_contract.json",
+    "schema_id": "polaris.agent_slot.v1",
+    "contract_validation_errors": [],
+    "runtime_artifact_count": 57
+  },
+  "source_coverage": [
+    {
+      "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+      "classification": "metadata_only",
+      "authority": "P1 authority task-card source",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance.",
+      "rationale": "Useful for showing source coverage and current authority-backed planning provenance for runtime panes.",
+      "modified_at": "2026-09-26T19:44:34+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/contracts/agent_slot_schema_contract.json",
+      "classification": "metadata_only",
+      "authority": "slot schema contract",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance.",
+      "rationale": "Required for schema-aware slot empty states, coverage reporting, and contract validation exposure.",
+      "modified_at": "2026-09-26T20:14:01+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/contracts/task_lifecycle_contract.json",
+      "classification": "metadata_only",
+      "authority": "task lifecycle contract",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only.",
+      "rationale": "Supports authority mapping and explains queue/task governance provenance without exposing business facts.",
+      "modified_at": "2026-09-26T20:04:33+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/receipts/",
+      "classification": "metadata_only",
+      "authority": "authority-backed execution receipt registry",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts.",
+      "rationale": "Supports freshness and coverage summaries without expanding authority beyond existing derived read models.",
+      "modified_at": "2026-09-27T11:41:25+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md",
+      "classification": "metadata_only",
+      "authority": "runtime governance/model documentation",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track file modified_at only; treat contents as explanatory schema guidance, not operational facts.",
+      "rationale": "Safe provenance source for source coverage and authority mapping descriptions.",
+      "modified_at": "2026-09-23T18:44:01+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.health.json",
+      "classification": "direct_read",
+      "authority": "runtime-derived dashboard health artifact",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Use file modified_at as artifact freshness and payload timestamps where present.",
+      "rationale": "Health/readiness snapshot is suitable for read-only runtime status and source coverage panels.",
+      "modified_at": "2026-09-27T12:11:36+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.state.json",
+      "classification": "direct_read",
+      "authority": "runtime-derived dashboard state artifact",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Use file modified_at and generated_at payload fields as primary freshness indicators.",
+      "rationale": "Canonical local-static-first derived state for dashboard panes, slots, and runtime summaries.",
+      "modified_at": "2026-09-27T12:11:36+08:00",
+      "status": "covered"
+    },
+    {
+      "path": "control_plane/tasks/",
+      "classification": "metadata_only",
+      "authority": "authority-backed task registry",
+      "allowed_in_dashboard": true,
+      "exists": true,
+      "freshness_policy": "Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state.",
+      "rationale": "Can contribute freshness and coverage metadata, but direct task facts should continue to flow through derived runtime state.",
+      "modified_at": "2026-09-27T12:09:17+08:00",
+      "status": "covered"
+    }
+  ],
+  "data_freshness": [
+    {
+      "path": "control_plane/runtime/polaris_dashboard.state.json",
+      "authority": "runtime-derived dashboard state artifact",
+      "classification": "direct_read",
+      "exists": true,
+      "modified_at": "2026-09-27T12:11:36+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Use file modified_at and generated_at payload fields as primary freshness indicators."
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.health.json",
+      "authority": "runtime-derived dashboard health artifact",
+      "classification": "direct_read",
+      "exists": true,
+      "modified_at": "2026-09-27T12:11:36+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Use file modified_at as artifact freshness and payload timestamps where present."
+    },
+    {
+      "path": "control_plane/tasks/",
+      "authority": "authority-backed task registry",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-27T12:09:17+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state."
+    },
+    {
+      "path": "control_plane/receipts/",
+      "authority": "authority-backed execution receipt registry",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-27T11:41:25+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts."
+    },
+    {
+      "path": "control_plane/contracts/agent_slot_schema_contract.json",
+      "authority": "slot schema contract",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-26T20:14:01+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance."
+    },
+    {
+      "path": "control_plane/contracts/task_lifecycle_contract.json",
+      "authority": "task lifecycle contract",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-26T20:04:33+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only."
+    },
+    {
+      "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+      "authority": "P1 authority task-card source",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-26T19:44:34+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance."
+    },
+    {
+      "path": "control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md",
+      "authority": "runtime governance/model documentation",
+      "classification": "metadata_only",
+      "exists": true,
+      "modified_at": "2026-09-23T18:44:01+08:00",
+      "freshness_status": "available",
+      "freshness_policy": "Track file modified_at only; treat contents as explanatory schema guidance, not operational facts."
+    }
+  ],
+  "runtime_data_surfaces": {
+    "inventory_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+    "allowed_source_count": 8,
+    "source_coverage": [
+      {
+        "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+        "classification": "metadata_only",
+        "authority": "P1 authority task-card source",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance.",
+        "rationale": "Useful for showing source coverage and current authority-backed planning provenance for runtime panes.",
+        "modified_at": "2026-09-26T19:44:34+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "classification": "metadata_only",
+        "authority": "slot schema contract",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance.",
+        "rationale": "Required for schema-aware slot empty states, coverage reporting, and contract validation exposure.",
+        "modified_at": "2026-09-26T20:14:01+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/contracts/task_lifecycle_contract.json",
+        "classification": "metadata_only",
+        "authority": "task lifecycle contract",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only.",
+        "rationale": "Supports authority mapping and explains queue/task governance provenance without exposing business facts.",
+        "modified_at": "2026-09-26T20:04:33+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/receipts/",
+        "classification": "metadata_only",
+        "authority": "authority-backed execution receipt registry",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts.",
+        "rationale": "Supports freshness and coverage summaries without expanding authority beyond existing derived read models.",
+        "modified_at": "2026-09-27T11:41:25+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md",
+        "classification": "metadata_only",
+        "authority": "runtime governance/model documentation",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track file modified_at only; treat contents as explanatory schema guidance, not operational facts.",
+        "rationale": "Safe provenance source for source coverage and authority mapping descriptions.",
+        "modified_at": "2026-09-23T18:44:01+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.health.json",
+        "classification": "direct_read",
+        "authority": "runtime-derived dashboard health artifact",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Use file modified_at as artifact freshness and payload timestamps where present.",
+        "rationale": "Health/readiness snapshot is suitable for read-only runtime status and source coverage panels.",
+        "modified_at": "2026-09-27T12:11:36+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.state.json",
+        "classification": "direct_read",
+        "authority": "runtime-derived dashboard state artifact",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Use file modified_at and generated_at payload fields as primary freshness indicators.",
+        "rationale": "Canonical local-static-first derived state for dashboard panes, slots, and runtime summaries.",
+        "modified_at": "2026-09-27T12:11:36+08:00",
+        "status": "covered"
+      },
+      {
+        "path": "control_plane/tasks/",
+        "classification": "metadata_only",
+        "authority": "authority-backed task registry",
+        "allowed_in_dashboard": true,
+        "exists": true,
+        "freshness_policy": "Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state.",
+        "rationale": "Can contribute freshness and coverage metadata, but direct task facts should continue to flow through derived runtime state.",
+        "modified_at": "2026-09-27T12:09:17+08:00",
+        "status": "covered"
+      }
+    ],
+    "data_freshness": [
+      {
+        "path": "control_plane/runtime/polaris_dashboard.state.json",
+        "authority": "runtime-derived dashboard state artifact",
+        "classification": "direct_read",
+        "exists": true,
+        "modified_at": "2026-09-27T12:11:36+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Use file modified_at and generated_at payload fields as primary freshness indicators."
+      },
+      {
+        "path": "control_plane/runtime/polaris_dashboard.health.json",
+        "authority": "runtime-derived dashboard health artifact",
+        "classification": "direct_read",
+        "exists": true,
+        "modified_at": "2026-09-27T12:11:36+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Use file modified_at as artifact freshness and payload timestamps where present."
+      },
+      {
+        "path": "control_plane/tasks/",
+        "authority": "authority-backed task registry",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-27T12:09:17+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state."
+      },
+      {
+        "path": "control_plane/receipts/",
+        "authority": "authority-backed execution receipt registry",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-27T11:41:25+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts."
+      },
+      {
+        "path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "authority": "slot schema contract",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-26T20:14:01+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance."
+      },
+      {
+        "path": "control_plane/contracts/task_lifecycle_contract.json",
+        "authority": "task lifecycle contract",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-26T20:04:33+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only."
+      },
+      {
+        "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+        "authority": "P1 authority task-card source",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-26T19:44:34+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance."
+      },
+      {
+        "path": "control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md",
+        "authority": "runtime governance/model documentation",
+        "classification": "metadata_only",
+        "exists": true,
+        "modified_at": "2026-09-23T18:44:01+08:00",
+        "freshness_status": "available",
+        "freshness_policy": "Track file modified_at only; treat contents as explanatory schema guidance, not operational facts."
+      }
+    ]
+  },
+  "investment_workspace": {
+    "status": "authority_guarded",
+    "summary": "Investment workspace remains authority-aware and read-only: dashboard may describe governance posture and metadata-safe provenance, but may not ingest holdings, targets, trade, or market facts without explicit authority mapping.",
+    "inventory_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+    "allowed_metadata_source_count": 6,
+    "blocked_source_count": 3,
+    "allowed_preview": [
+      {
+        "path": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+        "classification": "metadata_only",
+        "authority": "P1 authority task-card source",
+        "freshness_policy": "Track file modified_at only; any extracted task metadata remains read-only planning provenance.",
+        "rationale": "Useful for showing source coverage and current authority-backed planning provenance for runtime panes.",
+        "allowed_in_dashboard": true
+      },
+      {
+        "path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "classification": "metadata_only",
+        "authority": "slot schema contract",
+        "freshness_policy": "Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance.",
+        "rationale": "Required for schema-aware slot empty states, coverage reporting, and contract validation exposure.",
+        "allowed_in_dashboard": true
+      },
+      {
+        "path": "control_plane/contracts/task_lifecycle_contract.json",
+        "classification": "metadata_only",
+        "authority": "task lifecycle contract",
+        "freshness_policy": "Track file modified_at and parse validity; use as governance provenance only.",
+        "rationale": "Supports authority mapping and explains queue/task governance provenance without exposing business facts.",
+        "allowed_in_dashboard": true
+      },
+      {
+        "path": "control_plane/receipts/",
+        "classification": "metadata_only",
+        "authority": "authority-backed execution receipt registry",
+        "freshness_policy": "Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts.",
+        "rationale": "Supports freshness and coverage summaries without expanding authority beyond existing derived read models.",
+        "allowed_in_dashboard": true
+      }
+    ],
+    "blocked_preview": [
+      {
+        "path": "_sync_holdings_from_dual_20260923.py",
+        "classification": "do_not_integrate",
+        "authority": "workspace operational holdings sync script",
+        "freshness_policy": "Excluded from dashboard data surfaces.",
+        "rationale": "Operational holdings sync logic should not be elevated into card-3 dashboard summaries.",
+        "allowed_in_dashboard": false
+      },
+      {
+        "path": "calibrate_position_sizing.py",
+        "classification": "do_not_integrate",
+        "authority": "workspace investment calibration script",
+        "freshness_policy": "Excluded from dashboard data surfaces.",
+        "rationale": "Position sizing and calibration are investment decision surfaces, not safe runtime dashboard inputs.",
+        "allowed_in_dashboard": false
+      },
+      {
+        "path": "data/",
+        "classification": "do_not_integrate",
+        "authority": "workspace production/raw investment data zone",
+        "freshness_policy": "Do not ingest into dashboard card-3 surfaces without explicit allowlist entries and authority mapping.",
+        "rationale": "High-risk area containing holdings, targets, market, factor, raw, and other investment fact sources that must remain outside runtime dashboard read surfaces by default.",
+        "allowed_in_dashboard": false
+      }
+    ],
+    "authority_boundary": "deny_by_default allowlist; metadata-only sources may surface provenance and freshness, but production/raw investment zones remain excluded."
+  },
+  "health": {
+    "generated_at": "2026-09-27T12:12:07+08:00",
+    "mode": "local-static-first",
+    "overall_status": "healthy",
+    "summary": "Polaris is healthy in local-static-first mode; advisory notices do not block static use.",
+    "health_class": "ok",
+    "desktop_entry": {
+      "path": "control_plane/runtime/polaris_desktop.py",
+      "present": true
+    },
+    "static_html": {
+      "path": "control_plane/runtime/polaris_dashboard.static.html",
+      "present": true,
+      "updated_at": "2026-09-27T12:11:36+08:00"
+    },
+    "derived_state": {
+      "path": "control_plane/runtime/polaris_dashboard.state.json",
+      "present": true,
+      "updated_at": "2026-09-27T12:11:36+08:00"
+    },
+    "validation_report": {
+      "path": "control_plane/runtime/polaris_dashboard.validation_report.json",
+      "overall_status": "pass",
+      "failure_count": 0,
+      "summary": "All artifact validation checks passed."
+    },
+    "task_counts": {
+      "AWAITING_APPROVAL": 1,
+      "COMPLETED": 9,
+      "ACTIVE": 2
+    },
+    "receipt_count": 50,
+    "runtime_file_count": 57,
+    "capabilities": [
+      {
+        "name": "static_html",
+        "status": "ok",
+        "detail": "Static artifact present."
+      },
+      {
+        "name": "state_json",
+        "status": "ok",
+        "detail": "Derived state file present."
+      },
+      {
+        "name": "desktop_entry",
+        "status": "ok",
+        "detail": "Desktop launcher available."
+      },
+      {
+        "name": "localhost_bind",
+        "status": "warn",
+        "detail": "Local HTTP bind unavailable on 127.0.0.1:8765: [Errno 1] Operation not permitted."
+      }
+    ],
+    "alerts": [
+      {
+        "severity": "warn",
+        "message": "1 task(s) are awaiting approval."
+      },
+      {
+        "severity": "info",
+        "message": "HTTP bind is unavailable; static desktop mode remains supported."
+      }
+    ],
+    "notes": [
+      "Static HTML and derived JSON are primary local deliverables.",
+      "Unavailable localhost bind does not make the dashboard unhealthy when static rendering works.",
+      "Task state remains authority-file-backed and rebuildable."
+    ]
+  },
+  "validation_report": {
+    "generated_at": "2026-09-27T12:12:07+08:00",
+    "overall_status": "pass",
+    "summary": "All artifact validation checks passed.",
+    "check_count": 7,
+    "failure_count": 0,
+    "checks": [
+      {
+        "id": "future_adapter_schema_awareness",
+        "severity": "error",
+        "status": "pass",
+        "message": "Future adapter slots preserve schema source, inventory source, metadata scope, and schema-aware labels.",
+        "evidence_path": "control_plane/contracts/agent_slot_schema_contract.json",
+        "remediation": "Restore schema-aware slot summary/handoff/capability details before publishing artifacts."
+      },
+      {
+        "id": "health_payload_integrity",
+        "severity": "error",
+        "status": "pass",
+        "message": "Health payload includes overall_status.",
+        "evidence_path": "control_plane/runtime/polaris_dashboard.health.json",
+        "remediation": "Ensure build_health returns a complete health payload before staging artifacts."
+      },
+      {
+        "id": "state_health_match",
+        "severity": "error",
+        "status": "pass",
+        "message": "state.health matches staged health payload.",
+        "evidence_path": "control_plane/runtime/polaris_dashboard.state.json",
+        "remediation": "Rebuild state and health from the same in-memory payload before publish."
+      },
+      {
+        "id": "static_html_template_resolution",
+        "severity": "error",
+        "status": "pass",
+        "message": "Static HTML has no unreplaced server-side template tokens.",
+        "evidence_path": "control_plane/runtime/polaris_dashboard.static.html",
+        "remediation": "Replace or remove dangling template tokens before publish."
+      },
+      {
+        "id": "static_html_required_panels",
+        "severity": "error",
+        "status": "pass",
+        "message": "Static HTML contains required dashboard panels and governance cues.",
+        "evidence_path": "control_plane/runtime/polaris_dashboard.static.html",
+        "remediation": "Restore the missing panel or governance cue in render_html before publish."
+      },
+      {
+        "id": "investment_workspace_status",
+        "severity": "error",
+        "status": "pass",
+        "message": "investment_workspace remains authority_guarded.",
+        "evidence_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+        "remediation": "Restore authority-aware read-only boundary if investment workspace status drifts."
+      },
+      {
+        "id": "investment_workspace_blocklist",
+        "severity": "error",
+        "status": "pass",
+        "message": "investment_workspace blocked_source_count=3.",
+        "evidence_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+        "remediation": "Keep deny-by-default investment sources visible in the blocklist summary."
+      }
+    ]
+  }
+}

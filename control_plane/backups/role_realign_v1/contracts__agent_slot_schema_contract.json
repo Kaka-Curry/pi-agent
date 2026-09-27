@@ -1,0 +1,284 @@
+{
+  "contract_version": "2026-09-26",
+  "schema_id": "polaris.agent_slot.v1",
+  "scope": "runtime dashboard unified agent slot schema",
+  "sources": {
+    "authority_task_cards": "control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md",
+    "runtime_builder": "control_plane/runtime/polaris_dashboard.py",
+    "lifecycle_contract": "control_plane/contracts/task_lifecycle_contract.json"
+  },
+  "slot_types": [
+    "controller",
+    "bridge",
+    "investment_adapter",
+    "editor_adapter",
+    "ops_adapter",
+    "future_adapter"
+  ],
+  "required_top_level_fields": [
+    "slot_id",
+    "display_name",
+    "role",
+    "status",
+    "current_task",
+    "handoff",
+    "capabilities",
+    "evidence",
+    "inspector",
+    "updated_at"
+  ],
+  "field_contract": {
+    "slot_id": {
+      "type": "string",
+      "nullable": false,
+      "notes": "Stable runtime slot identifier."
+    },
+    "display_name": {
+      "type": "string",
+      "nullable": false,
+      "notes": "Human-readable label used by dashboard rendering."
+    },
+    "role": {
+      "type": "enum",
+      "nullable": false,
+      "allowed": [
+        "controller",
+        "bridge",
+        "investment_adapter",
+        "editor_adapter",
+        "ops_adapter",
+        "future_adapter"
+      ]
+    },
+    "status": {
+      "type": "enum",
+      "nullable": false,
+      "allowed": [
+        "active",
+        "waiting",
+        "idle",
+        "unavailable",
+        "degraded",
+        "unknown"
+      ]
+    },
+    "current_task": {
+      "type": "object_or_null",
+      "nullable": true,
+      "required_when_present": [
+        "task_id",
+        "title",
+        "status",
+        "task_mode",
+        "path"
+      ],
+      "null_semantics": "No authority-backed current task is assigned to this slot."
+    },
+    "handoff": {
+      "type": "object",
+      "nullable": false,
+      "required": [
+        "state",
+        "target_agent",
+        "reason"
+      ],
+      "state_allowed": [
+        "not_required",
+        "informational_only",
+        "ready",
+        "requested",
+        "in_progress",
+        "blocked",
+        "completed"
+      ],
+      "target_agent_nullable": true
+    },
+    "capabilities": {
+      "type": "array",
+      "nullable": false,
+      "item_required": [
+        "name",
+        "status",
+        "detail"
+      ],
+      "empty_allowed_for_roles": [
+        "future_adapter"
+      ],
+      "status_allowed": [
+        "available",
+        "limited",
+        "unavailable",
+        "planned"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "nullable": false,
+      "required": [
+        "receipt_count",
+        "recent_receipts",
+        "related_runtime_artifacts"
+      ],
+      "notes": "Evidence fields always exist; empty arrays mean no current surfaced evidence, not an exception."
+    },
+    "inspector": {
+      "type": "object",
+      "nullable": false,
+      "required": [
+        "summary",
+        "highlights",
+        "labels"
+      ],
+      "summary_nullable": false,
+      "highlights_empty_allowed": true,
+      "labels_empty_allowed": true
+    },
+    "updated_at": {
+      "type": "iso8601_string",
+      "nullable": false,
+      "notes": "Latest known task or receipt freshness timestamp for the slot."
+    }
+  },
+  "null_and_fallback_semantics": {
+    "missing_required_field": "dashboard must normalize to contract fallback instead of crashing",
+    "current_task_null": "slot currently has no authority-backed task",
+    "handoff.target_agent_null": "no active handoff target",
+    "evidence.recent_receipts_empty": "no recent surfaced receipts for this slot",
+    "evidence.related_runtime_artifacts_empty": "no runtime artifacts exposed for this slot",
+    "capabilities_empty": "allowed only for future_adapter or explicitly reserved schema placeholders",
+    "inspector.highlights_empty": "summary-only inspector presentation is allowed",
+    "inspector.labels_empty": "unlabeled slot is allowed if summary remains present"
+  },
+  "dashboard_degradation_rules": [
+    "If current_task is null, render the slot shell with status_reason instead of throwing missing-task errors.",
+    "If capabilities is missing or malformed, normalize to an empty array only for future_adapter; otherwise surface a degraded slot state.",
+    "If evidence fields are absent, backfill receipt_count=0, recent_receipts=[], related_runtime_artifacts=[].",
+    "If inspector is absent, synthesize summary from role and slot_id, with empty highlights/labels.",
+    "If updated_at is absent, synthesize from runtime generation time and mark slot status as degraded or unknown as appropriate."
+  ],
+  "slot_profiles": {
+    "perplexity": {
+      "role": "controller",
+      "display_name": "Perplexity",
+      "capability_floor": [
+        "planning",
+        "implementation",
+        "validation"
+      ],
+      "summary": "Primary controller for planning, implementation, validation, and acceptance within authority-file boundaries.",
+      "default_handoff": {
+        "state": "not_required",
+        "target_agent": null,
+        "reason": "Current control-plane work remains inside allowed paths and direct controller authority."
+      },
+      "highlights": [
+        "Authority-file-backed execution",
+        "Direct owner for current Polaris evolution lane"
+      ],
+      "labels": [
+        "controller",
+        "primary",
+        "control-plane"
+      ]
+    },
+    "hermes": {
+      "role": "bridge",
+      "display_name": "Hermes",
+      "capability_floor": [
+        "restricted_step_bridge",
+        "desktop_runtime_support"
+      ],
+      "summary": "Restricted-action bridge used only when the controller cannot complete a bounded environment or permission step directly.",
+      "default_handoff": {
+        "state": "informational_only",
+        "target_agent": null,
+        "reason": "Bridge stays idle unless a bounded step exceeds current tool or environment access."
+      },
+      "highlights": [
+        "Bounded bridge only",
+        "Does not redefine authority order"
+      ],
+      "labels": [
+        "bridge",
+        "bounded",
+        "support"
+      ]
+    },
+    "pi_agent": {
+      "role": "investment_adapter",
+      "display_name": "Pi Agent",
+      "capability_floor": [
+        "investment_context_bridge"
+      ],
+      "summary": "Future adapter slot for investment workspace linkage in later Polaris phases.",
+      "default_handoff": {
+        "state": "informational_only",
+        "target_agent": null,
+        "reason": "Reserved for later-phase investment workspace bridge work; not active in v1-C."
+      },
+      "highlights": [
+        "Reserved slot",
+        "No live investment execution in v1-C"
+      ],
+      "labels": [
+        "adapter",
+        "future",
+        "investment"
+      ]
+    },
+    "cursor": {
+      "role": "editor_adapter",
+      "display_name": "Cursor",
+      "capability_floor": [
+        "editor_context"
+      ],
+      "summary": "Editor-context adapter slot for code navigation and development workspace presence.",
+      "default_handoff": {
+        "state": "informational_only",
+        "target_agent": null,
+        "reason": "Shown as an editor adapter without live editor-side coupling in the read model."
+      },
+      "highlights": [
+        "Editor adapter",
+        "Presentation only in v1-C"
+      ],
+      "labels": [
+        "adapter",
+        "editor",
+        "context"
+      ]
+    },
+    "workbuddy": {
+      "role": "ops_adapter",
+      "display_name": "WorkBuddy",
+      "capability_floor": [
+        "ops_context"
+      ],
+      "summary": "Auxiliary operations slot for environment and housekeeping context when surfaced by authority files.",
+      "default_handoff": {
+        "state": "informational_only",
+        "target_agent": null,
+        "reason": "Auxiliary slot remains passive unless surfaced by explicit authority-backed activity."
+      },
+      "highlights": [
+        "Ops adapter",
+        "Optional auxiliary context"
+      ],
+      "labels": [
+        "adapter",
+        "ops",
+        "auxiliary"
+      ]
+    }
+  },
+  "validation_targets": [
+    "control_plane/runtime/polaris_dashboard.py::build_agent_slots",
+    "control_plane/runtime/polaris_dashboard.state.json",
+    "future adapter slot serializers"
+  ],
+  "notes": [
+    "Contract defines the minimal interoperable slot surface for runtime dashboard rendering.",
+    "This contract is read-model oriented and must not expand execution authority by itself.",
+    "Future adapters must preserve top-level shape even when rendered as informational-only placeholders."
+  ]
+}

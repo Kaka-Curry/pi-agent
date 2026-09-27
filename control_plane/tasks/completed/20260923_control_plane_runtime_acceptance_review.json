@@ -1,0 +1,126 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260923_control_plane_runtime_acceptance_review",
+  "requested_by": "Kaka",
+  "orchestrator": "Hermes",
+  "execution_agent": "Hermes",
+  "task_mode": "READ_ONLY",
+  "execution_authorized": false,
+  "status": "completed",
+  "created_at": "2026-09-23T11:16:35+08:00",
+  "expires_at": "2026-09-24T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。",
+  "inputs": [
+    {
+      "path": "SYSTEM_ROLE_CONTRACT.md",
+      "role": "角色、授权、awaiting_approval 规则"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "项目约束"
+    },
+    {
+      "path": "control_plane/task_dispatcher.py",
+      "role": "已部署的状态机实现"
+    },
+    {
+      "path": "control_plane/README.md",
+      "role": "已部署的状态语义文档"
+    },
+    {
+      "path": "tests/test_control_plane_state_machine.py",
+      "role": "离线覆盖范围参考"
+    },
+    {
+      "path": "control_plane/tasks/awaiting_approval/20260923_control_plane_state_machine_implementation.json",
+      "role": "已知 awaiting_approval 实例（只读参考，不得迁移）"
+    },
+    {
+      "path": "control_plane/receipts/20260923_control_plane_state_machine_implementation_dispatcher_receipt.md",
+      "role": "已知 dispatcher receipt 实例（只读参考）"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read",
+    "analyze",
+    "write_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "prohibited_actions": [
+    "修改任何生产代码、脚本、配置、数据、任务卡、历史回执或调度",
+    "创建、迁移、删除、回填任何历史任务或历史回执",
+    "运行日链、刷新器、发布器、优化器、apply、patch、git写操作",
+    "读取或输出密钥、token、凭证",
+    "对业务文件做任何写入"
+  ],
+  "required_deliverables": [
+    {
+      "id": "RUN-1",
+      "name": "真实归档核验",
+      "acceptance": "核验本卡 agent receipt.status、任务最终目录、任务JSON终态字段是否一致；明确列出 status_authority/status_reason/status_updated_at/status_history 是否按实现生效"
+    },
+    {
+      "id": "RUN-2",
+      "name": "负面影响检查",
+      "acceptance": "确认本卡执行未触碰业务文件、未迁移历史任务、未改写历史回执、未影响 awaiting_approval 中的实现卡"
+    },
+    {
+      "id": "RUN-3",
+      "name": "剩余缺口清单",
+      "acceptance": "若仍存在运行时语义偏差，仅列出最小剩余缺口和修复建议；不得直接修改任何文件"
+    }
+  ],
+  "acceptance": [
+    "本卡仅允许写入 control_plane/receipts/20260923_control_plane_runtime_acceptance_review_agent_receipt.md",
+    "若本卡自身 receipt.status 不是 completed，则任务不得进入 completed/",
+    "若发现目录、JSON 与 receipt 三者不一致，必须在回执中逐项列明",
+    "不得通过修改当前卡或历史卡来制造一致性"
+  ],
+  "rollback": "删除本任务卡及其新回执即可；不涉及任何业务状态变更",
+  "supersedes": "20260923_control_plane_state_machine_implementation",
+  "revision_note": "Post-deployment READ_ONLY runtime acceptance card for the new dispatcher state machine; no business impact, no historical migration.",
+  "status_authority": "agent_receipt.status",
+  "status_reason": "Agent receipt declares status: completed and the agent exited 0.",
+  "status_updated_at": "2026-09-23T11:20:18+08:00",
+  "status_history": [
+    {
+      "status": "running",
+      "previous_status": "pending",
+      "authority": "dispatcher.dispatch",
+      "at": "2026-09-23T11:16:43+08:00",
+      "reason": "claimed by the control-plane dispatcher"
+    },
+    {
+      "status": "completed",
+      "previous_status": "running",
+      "authority": "agent_receipt.status",
+      "at": "2026-09-23T11:20:18+08:00",
+      "reason": "Agent receipt declares status: completed and the agent exited 0."
+    }
+  ],
+  "id": "20260923_control_plane_runtime_acceptance_review",
+  "bucket": "completed",
+  "completed_at": "2026-09-23T11:16:35+08:00",
+  "closeout_receipt": "control_plane/receipts/20260923_control_plane_runtime_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Backfill completed-task audit fields without altering historical execution facts."
+  }
+}

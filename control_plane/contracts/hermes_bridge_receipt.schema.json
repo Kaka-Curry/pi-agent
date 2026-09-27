@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "control_plane/contracts/hermes_bridge_receipt.schema.json",
+  "title": "Polaris -> Hermes bridge receipt",
+  "description": "Machine-readable receipt that control_plane/hermes_dispatcher_bridge.py prints on stdout and writes to control_plane/receipts/<TASK-ID>_bridge_receipt.json. It surfaces the dispatcher's real fields (status, status_authority, detail, card_json_status) plus the paths a reviewer needs to follow the handoff from the queue item to the archive. The bridge never rewrites a dispatcher receipt and never re-archives a card: those fields are copies of what task_dispatcher.dispatch_card() returned.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "bridge_version",
+    "bridge_contract",
+    "task_id",
+    "status",
+    "status_authority",
+    "detail",
+    "card_json_status",
+    "gate",
+    "authorization",
+    "exit_code"
+  ],
+  "properties": {
+    "bridge_version": { "type": "string" },
+    "bridge_contract": { "type": "string", "const": "control_plane.hermes_bridge/1.0" },
+    "task_id": { "type": "string" },
+    "started_at": { "type": "string" },
+    "finished_at": { "type": "string" },
+    "status": {
+      "type": ["string", "null"],
+      "description": "Dispatcher archive status (completed / awaiting_approval / failed), or a bridge-level status: rejected, staged, dry_run_*."
+    },
+    "status_authority": {
+      "type": ["string", "null"],
+      "description": "Which layer decided the status: dispatcher.mechanics, dispatcher.validation, agent_receipt.status, bridge.gate, bridge.stage_only."
+    },
+    "detail": { "type": ["string", "null"], "description": "Verbatim dispatcher/gate detail string." },
+    "card_json_status": {
+      "type": ["string", "null"],
+      "description": "Status recorded on the task card after dispatch (pending / running / completed / failed / awaiting_approval)."
+    },
+    "dispatcher_receipt_path": { "type": ["string", "null"] },
+    "dispatcher_log_path": { "type": ["string", "null"] },
+    "agent_receipt_path": { "type": ["string", "null"] },
+    "archive_path": { "type": ["string", "null"] },
+    "card_path": { "type": ["string", "null"] },
+    "request_path": { "type": ["string", "null"] },
+    "ready_path": { "type": ["string", "null"] },
+    "active_path": { "type": ["string", "null"] },
+    "blocked_path": { "type": ["string", "null"] },
+    "bridge_receipt_path": { "type": ["string", "null"] },
+    "audit_path": { "type": ["string", "null"] },
+    "gate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["decision", "checks"],
+      "properties": {
+        "decision": { "type": "string", "enum": ["DISPATCH", "HOLD", "REJECT"] },
+        "detail": { "type": ["string", "null"] },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["name", "ok"],
+            "properties": {
+              "name": { "type": "string" },
+              "ok": { "type": "boolean" },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Copy of the controller authorization this run was gated on; never invented by the bridge.",
+      "properties": {
+        "controller_id": { "type": ["string", "null"] },
+        "authorized_by": { "type": ["string", "null"] },
+        "authorization_ref": { "type": ["string", "null"] },
+        "authorized_at": { "type": ["string", "null"] },
+        "expires_at": { "type": ["string", "null"] },
+        "approval_class": { "type": ["string", "null"] },
+        "task_mode": { "type": ["string", "null"] }
+      }
+    },
+    "overwrite": {
+      "type": ["object", "null"],
+      "description": "Audit block present only when --overwrite replaced an existing card: path, sha256 of the replaced card, the operator's reason and the instant.",
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string" },
+        "reason": { "type": ["string", "null"] },
+        "at": { "type": "string" }
+      }
+    },
+    "stage_only": { "type": "boolean" },
+    "dry_run": { "type": "boolean" },
+    "exit_code": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3, 4, 5],
+      "description": "0 completed, 1 usage error, 2 rejected, 3 held/awaiting approval, 4 dispatch failed, 5 staged."
+    }
+  },
+  "x-control-plane": {
+    "contract": "control_plane.hermes_bridge/1.0",
+    "audit_log": "control_plane/receipts/<TASK-ID>_bridge_audit.jsonl (append-only, one JSON line per bridge run)",
+    "note": "The bridge never writes or replaces <TASK-ID>_agent_receipt.md; a stale agent receipt is refused unless --overwrite supersedes it by rename."
+  }
+}

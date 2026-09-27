@@ -1,0 +1,14 @@
+- Task ID: 20260923-FIX-C13-B-HERMES-PROPOSAL
+回执已写入并校验落盘（`verified: true`，40,562 bytes）。
+
+产物（唯一写入）：`/Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260923_fix_c13_b_hermes_proposal_agent_receipt.md`
+
+- task_id `20260923_fix_c13_b_hermes_proposal` · status **completed** · mode PROPOSAL_ONLY · 写入次数 = 1
+- DEL-1..DEL-6 全部产出并内嵌于回执（§5–§10）：写入点清单（W-1..W-6，file+函数+行号锚点）、字段级 schema（类型/时区/上限/缺失行为 + 形态与键名标为待 Kaka 裁定）、四项具名消费者 + C13 三态兼容策略、逐文件 unified diff（全部标 UNAPPLIED，未写入任何生产文件）、含 10 项测试（命令 + 预期）、回滚（备份清单/回滚命令/产物侧判定/写前写后哈希基线）。
+- 对上游的增量（均 grep/直读取证，非转述）：ml_rank_lens.py 实为 **3** 个写入点（L234/L255/L362，任务卡与上游均写「两个」）；刷新器汇总 heredoc 未导入 `os`（L210）而落盘在 doc 构造之后（L237），实作上游口径会 NameError → 窗口滞留但退出码仍 0（L241-243 仅打印告警，L248-257 只看 N_FAIL/N_MISSING）＝ 静默失效；C13 在 `win is None`（L883）时第二写者判定整体消失的盲区；`written_at[:19]` 与 `fromtimestamp` 本地墙钟的时区假阳性（且 L64 无 `timezone` 导入）；`provenance` 键名已被 8 个文件复用；ledger 归属需区分 written_by/triggered_by（刷新器是触发者，直接写入者是 feedback/\*_lens.py，C13 标签又写 phase_label.py）。
+- U-1 全篇保持 UNKNOWN，未归因、未扩读 U-2..U-6。
+- **未修改任何受保护域**：holdings / trading / scoring_math / production_scheduling / publish_policy 全部零改动；未改任何生产代码、脚本、数据或审计结果；未运行日链/刷新器/发布器；未 apply 任何补丁；未做 git 写操作；未读取密钥。
+
+两点须你或 orchestrator 补证（本会话未暴露 shell，无法执行）：输入文件 sha256 前后一致、越界写入窗口对账 —— 回执 §13 给了可直接复跑的复核命令。
+
+--- STDERR ---

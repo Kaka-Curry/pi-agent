@@ -1,0 +1,137 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260923_control_plane_consistency_gate_review",
+  "requested_by": "Kaka",
+  "orchestrator": "Hermes",
+  "execution_agent": "Hermes",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "status": "COMPLETED",
+  "created_at": "2026-09-23T10:27:16+08:00",
+  "expires_at": "2026-09-24T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。",
+  "inputs": [
+    {
+      "path": "control_plane/task_dispatcher.py",
+      "role": "当前状态迁移、归档与 execution_agent 校验实现"
+    },
+    {
+      "path": "control_plane/README.md",
+      "role": "控制面目录和状态约定"
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+      "role": "原任务卡与 completed 归档实例"
+    },
+    {
+      "path": "control_plane/receipts/20260923_fix_c13_b_proposal_agent_receipt.md",
+      "role": "原卡 agent status=awaiting_approval 的冲突实例"
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "role": "Hermes 修订提案卡"
+    },
+    {
+      "path": "control_plane/receipts/20260923_fix_c13_b_hermes_proposal_agent_receipt.md",
+      "role": "Hermes proposal 交付与证据缺口"
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+      "role": "只读验收卡"
+    },
+    {
+      "path": "control_plane/receipts/20260923_fix_c13_b_acceptance_review_agent_receipt.md",
+      "role": "验收阻断项与待裁定事项"
+    },
+    {
+      "path": "SYSTEM_ROLE_CONTRACT.md",
+      "role": "角色、授权、停止条件"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "生产约束"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read",
+    "analyze",
+    "write_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "prohibited_actions": [
+    "修改任何生产代码、脚本、任务卡、回执、配置、数据、调度或审计结果",
+    "运行测试、日链、刷新器、发布器、优化器、apply、patch、git写操作",
+    "应用或改写任何提案/unified diff",
+    "推断UNKNOWN事实或写入者",
+    "读取或输出密钥、token、凭证"
+  ],
+  "required_deliverables": [
+    {
+      "id": "GATE-1",
+      "name": "状态权威源判定",
+      "acceptance": "明确任务目录、task JSON status、agent receipt status、dispatcher receipt status的优先级；列出已观测冲突及不可接受状态组合"
+    },
+    {
+      "id": "GATE-2",
+      "name": "状态机草案",
+      "acceptance": "给出 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、必须由谁写入及改派规则；全部标注为未应用建议"
+    },
+    {
+      "id": "GATE-3",
+      "name": "实施证据门槛",
+      "acceptance": "列出实施前必须真实执行并保存回执的哈希重算、时间窗口对账、静态检查、测试、diff审阅、回滚断言；区分可自动与必须Kaka确认项"
+    },
+    {
+      "id": "GATE-4",
+      "name": "Kaka最小决策表",
+      "acceptance": "列出 provenance schema形态、键名、KNOWN_WRITERS策略、无provenance回退、状态权威源、实施授权范围等必须由Kaka裁定的选项与推荐；不得自行裁定"
+    },
+    {
+      "id": "GATE-5",
+      "name": "下一张实施卡模板",
+      "acceptance": "只给出未写入的字段级模板，包含文件白名单、禁止域、测试命令、回滚条件、验收标准、execution_authorized显式值；不得创建实施卡"
+    }
+  ],
+  "acceptance": [
+    "只允许写入 control_plane/receipts/20260923_control_plane_consistency_gate_review_agent_receipt.md",
+    "明确声明未修改任何受保护域或控制面历史",
+    "最终状态仅为 completed、awaiting_approval 或 failed",
+    "若发现角色、授权、证据或状态语义冲突，必须 awaiting_approval"
+  ],
+  "rollback": "删除本任务卡和其回执即可；不涉及任何业务或控制面状态变更",
+  "supersedes": "20260923_fix_c13_b_acceptance_review",
+  "revision_note": "READ_ONLY gate review; no dispatcher, task-card, receipt or production-file changes are permitted.",
+  "id": "20260923_control_plane_consistency_gate_review",
+  "bucket": "completed",
+  "updated_at": "2026-09-26T13:19:43+00:00",
+  "metadata_corrections": [
+    {
+      "timestamp": "2026-09-26T13:19:43+00:00",
+      "tool": "queue_lifecycle_metadata_correction.py",
+      "reason": "Stage-2 metadata correction: normalize completed historical task card to canonical completed metadata."
+    }
+  ],
+  "completed_at": "2026-09-26T13:19:43+00:00",
+  "closeout_receipt": "control_plane/receipts/20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Backfill completed-task audit fields without altering historical execution facts."
+  }
+}

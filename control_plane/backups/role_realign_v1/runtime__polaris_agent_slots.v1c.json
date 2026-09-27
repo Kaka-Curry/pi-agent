@@ -1,0 +1,310 @@
+{
+  "schema_version": "1.0",
+  "generated_from": [
+    "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+    "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md"
+  ],
+  "slots": [
+    {
+      "schema_version": "1.0",
+      "slot_id": "perplexity",
+      "agent_key": "perplexity",
+      "identity": {
+        "agent_key": "perplexity",
+        "display_name": "Perplexity",
+        "agent_class": "controller",
+        "provider": "Perplexity"
+      },
+      "display_name": "Perplexity",
+      "role": "controller",
+      "status": "active",
+      "status_reason": "Executing the explicitly authorized Polaris v1-C agent-slot task.",
+      "current_task": {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+        "status": "EXECUTING",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json"
+      },
+      "evidence": {
+        "receipt_paths": [
+          "control_plane/receipts/20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+        ],
+        "runtime_artifact_paths": [
+          "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md",
+          "control_plane/runtime/polaris_dashboard.static.html"
+        ],
+        "summary": "Schema contract and static shell artifacts are available while implementation receipt is pending."
+      },
+      "capabilities": [
+        {
+          "key": "planning",
+          "label": "Planning",
+          "availability": "available",
+          "detail": "Plans and implements bounded control-plane work within allowed paths."
+        },
+        {
+          "key": "validation",
+          "label": "Validation",
+          "availability": "available",
+          "detail": "Rebuilds static dashboard state and verifies slot-schema degradation behavior."
+        }
+      ],
+      "handoff": {
+        "state": "not_required",
+        "target_agent_key": null,
+        "reason": "No handoff is currently required.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Primary controller for the active bounded task.",
+        "highlights": [
+          "Authority-file-backed",
+          "Read-only pane contract"
+        ],
+        "labels": [
+          "controller",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [
+          "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json"
+        ],
+        "derived_at": "2026-09-27T12:09:17+08:00"
+      },
+      "updated_at": "2026-09-27T12:09:17+08:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "hermes",
+      "agent_key": "hermes",
+      "identity": {
+        "agent_key": "hermes",
+        "display_name": "Hermes",
+        "agent_class": "bridge",
+        "provider": "local_adapter"
+      },
+      "display_name": "Hermes",
+      "role": "bridge",
+      "status": "idle",
+      "status_reason": "Available only for bounded bridge work when explicitly required.",
+      "current_task": {
+        "task_id": null,
+        "title": "No active task",
+        "status": "IDLE",
+        "task_mode": "READ_ONLY",
+        "path": null
+      },
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "restricted_bridge",
+          "label": "Restricted bridge",
+          "availability": "limited",
+          "detail": "Supports bounded environment-specific actions without changing authority order."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "No active handoff.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Bounded bridge adapter.",
+        "highlights": [
+          "No authority escalation"
+        ],
+        "labels": [
+          "bridge",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T12:09:17+08:00"
+      },
+      "updated_at": "2026-09-27T12:09:17+08:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "pi_agent",
+      "agent_key": "pi_agent",
+      "identity": {
+        "agent_key": "pi_agent",
+        "display_name": "Pi Agent",
+        "agent_class": "investment_adapter",
+        "provider": "local_adapter"
+      },
+      "display_name": "Pi Agent",
+      "role": "investment_adapter",
+      "status": "idle",
+      "status_reason": "Read-only analysis adapter; no execution surface is enabled.",
+      "current_task": {
+        "task_id": null,
+        "title": "No active task",
+        "status": "IDLE",
+        "task_mode": "READ_ONLY",
+        "path": null
+      },
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "investment_analysis",
+          "label": "Investment analysis",
+          "availability": "limited",
+          "detail": "Presents bounded research context only; it cannot trade or move capital."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "No active handoff.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Read-only investment-analysis adapter.",
+        "highlights": [
+          "No broker execution",
+          "No capital movement"
+        ],
+        "labels": [
+          "adapter",
+          "read-only"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T12:09:17+08:00"
+      },
+      "updated_at": "2026-09-27T12:09:17+08:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "cursor",
+      "agent_key": "cursor",
+      "identity": {
+        "agent_key": "cursor",
+        "display_name": "Cursor",
+        "agent_class": "editor_adapter",
+        "provider": "local_adapter"
+      },
+      "display_name": "Cursor",
+      "role": "editor_adapter",
+      "status": "idle",
+      "status_reason": "Workspace editor adapter is available for bounded context support.",
+      "current_task": {
+        "task_id": null,
+        "title": "No active task",
+        "status": "IDLE",
+        "task_mode": "READ_ONLY",
+        "path": null
+      },
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "code_context",
+          "label": "Code context",
+          "availability": "available",
+          "detail": "Provides bounded editor and workspace context."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "No active handoff.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Editor/workspace adapter.",
+        "highlights": [
+          "Context only",
+          "No task-state mutation"
+        ],
+        "labels": [
+          "editor",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T12:09:17+08:00"
+      },
+      "updated_at": "2026-09-27T12:09:17+08:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "future_adapter",
+      "agent_key": "future_adapter",
+      "identity": {
+        "agent_key": "future_adapter",
+        "display_name": "Future adapter",
+        "agent_class": "reserved_adapter",
+        "provider": "unbound"
+      },
+      "display_name": "Future adapter",
+      "role": "future_adapter",
+      "status": "reserved",
+      "status_reason": "Reserved placeholder for future pane adapters; no live routing or execution is enabled.",
+      "current_task": {
+        "task_id": null,
+        "title": "No active task",
+        "status": "UNBOUND",
+        "task_mode": "PROPOSAL_ONLY",
+        "path": null
+      },
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [
+          "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md"
+        ],
+        "summary": "Reserved future-adapter placeholder with no active execution surface."
+      },
+      "capabilities": [
+        {
+          "key": "reserved_slot",
+          "label": "Reserved slot",
+          "availability": "future",
+          "detail": "Schema-preserving placeholder for future adapters; remains non-executable until separately authorized."
+        }
+      ],
+      "handoff": {
+        "state": "not_applicable",
+        "target_agent_key": null,
+        "reason": "Reserved future adapter has no handoff target.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Future adapter placeholder with schema-stable empty state.",
+        "highlights": [
+          "No live routing",
+          "Reserved only"
+        ],
+        "labels": [
+          "future",
+          "placeholder"
+        ]
+      },
+      "source": {
+        "authority_paths": [
+          "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md"
+        ],
+        "derived_at": "2026-09-27T12:09:17+08:00"
+      },
+      "updated_at": "2026-09-27T12:09:17+08:00"
+    }
+  ]
+}

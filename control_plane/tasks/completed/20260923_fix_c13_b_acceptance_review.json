@@ -1,0 +1,108 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260923_fix_c13_b_acceptance_review",
+  "requested_by": "Kaka",
+  "orchestrator": "Hermes",
+  "execution_agent": "Hermes",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "status": "COMPLETED",
+  "created_at": "2026-09-23T10:21:48+08:00",
+  "expires_at": "2026-09-24T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。",
+  "inputs": [
+    {
+      "path": "control_plane/receipts/20260923_fix_c13_b_hermes_proposal_agent_receipt.md",
+      "role": "待验收的六项提案交付物与未应用 diff 草案"
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "role": "提案任务卡及授权边界"
+    },
+    {
+      "path": "SYSTEM_ROLE_CONTRACT.md",
+      "role": "角色、授权、停止条件"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "生产约束"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read",
+    "analyze",
+    "write_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "prohibited_actions": [
+    "修改任何生产代码、脚本、配置、数据、调度、审计结果或任务历史",
+    "运行测试、日链、刷新器、发布器、优化器、apply、patch、git 写操作",
+    "应用或重写任何 unified diff",
+    "推断 UNKNOWN 事实或写入来源",
+    "读取或输出密钥、token、凭证"
+  ],
+  "required_deliverables": [
+    {
+      "id": "ACC-1",
+      "name": "交付物完整性核验",
+      "acceptance": "逐项核验 DEL-1..DEL-6 是否存在、是否标注 UNAPPLIED、是否未越出只读边界"
+    },
+    {
+      "id": "ACC-2",
+      "name": "Kaka 决策清单",
+      "acceptance": "仅列必须由 Kaka 裁定的 schema 形态、writer 命名、兼容/回退和验收门槛；每项给出选项与推荐，但不自行裁定"
+    },
+    {
+      "id": "ACC-3",
+      "name": "实施前条件",
+      "acceptance": "列出实施卡必须包含的文件白名单、禁止域、测试命令、回滚条件和不可自动执行项"
+    },
+    {
+      "id": "ACC-4",
+      "name": "授权建议",
+      "acceptance": "明确建议 awaiting_approval 或 ready_for_explicit_implementation_authorization；不得声称已获实施授权"
+    }
+  ],
+  "acceptance": [
+    "仅写入 control_plane/receipts/20260923_fix_c13_b_acceptance_review_agent_receipt.md",
+    "明确声明未修改任何受保护域",
+    "最终状态仅可为 completed、awaiting_approval 或 failed",
+    "若存在角色/授权/证据冲突，必须 awaiting_approval"
+  ],
+  "rollback": "删除本任务卡和本回执即可；不涉及业务状态变更",
+  "supersedes": "20260923_fix_c13_b_hermes_proposal",
+  "revision_note": "只读验收卡；不得实施或应用前卡的任何方案。",
+  "id": "20260923_fix_c13_b_acceptance_review",
+  "bucket": "completed",
+  "updated_at": "2026-09-26T13:19:43+00:00",
+  "metadata_corrections": [
+    {
+      "timestamp": "2026-09-26T13:19:43+00:00",
+      "tool": "queue_lifecycle_metadata_correction.py",
+      "reason": "Stage-2 metadata correction: normalize completed historical task card to canonical completed metadata."
+    }
+  ],
+  "completed_at": "2026-09-26T13:19:43+00:00",
+  "closeout_receipt": "control_plane/receipts/20260923_fix_c13_b_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Backfill completed-task audit fields without altering historical execution facts."
+  }
+}

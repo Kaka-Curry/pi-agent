@@ -1,0 +1,15 @@
+{
+  "policy_id": "polaris.automation.v0",
+  "version": 1,
+  "default_decision": "awaiting_approval",
+  "protected_domains": ["holdings", "trading", "scoring_math", "production_scheduling", "publish_policy"],
+  "risk_classes": {
+    "A": {"auto_execute": true, "requires_human_approval": false},
+    "B": {"auto_execute": true, "requires_human_approval": false},
+    "C": {"auto_execute": false, "requires_human_approval": true},
+    "D": {"auto_execute": false, "requires_human_approval": true}
+  },
+  "allowed_task_modes": ["READ_ONLY", "PROPOSAL_ONLY", "EXECUTION_AUTHORIZED"],
+  "decision_values": ["auto_execute", "awaiting_approval", "denied"],
+  "stop_conditions": ["protected_domain_requested", "prohibited_action_requested", "unknown_risk_class", "missing_required_task_fields", "out_of_scope_path", "unapproved_executor_escalation"]
+}

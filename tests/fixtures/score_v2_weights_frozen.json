@@ -1,0 +1,19 @@
+{
+  "updated_at": "FROZEN-FIXTURE 2026-09-15",
+  "stance": "frozen",
+  "weights": {
+    "trend": 0.2,
+    "pullback": 0.15,
+    "vol": 0.35,
+    "ram": 0.3,
+    "pullback_bonus": 0.12
+  },
+  "cta": {
+    "enabled": true,
+    "blend_weight": 0.15,
+    "sharpe_min": 0.7,
+    "require_backtest": false,
+    "missing_norm": 0.4,
+    "gate_mode": "shadow"
+  }
+}

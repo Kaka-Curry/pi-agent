@@ -1,0 +1,86 @@
+{
+  "task_id": "20260926_desktop_runtime_dependency_alignment",
+  "title": "Desktop runtime dependency alignment",
+  "objective": "Align Polaris desktop launcher runtime dependencies so the native desktop shell starts reproducibly from the project-supported Python environment without interpreter ambiguity.",
+  "objective_frozen_statement": "Align Polaris desktop launcher runtime dependencies so the native desktop shell starts reproducibly from the project-supported Python environment without interpreter ambiguity.",
+  "status": "completed",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": false,
+  "execution_agent": "Hermes",
+  "approval_class": "standard",
+  "allowed_paths": [
+    "control_plane/runtime/",
+    ".venv/",
+    "requirements.txt",
+    "pyproject.toml",
+    "control_plane/tasks/",
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read",
+    "propose",
+    "edit_within_allowed_paths_after_approval",
+    "install_python_dependency_after_approval",
+    "run_validation_commands_after_approval"
+  ],
+  "prohibited_domains": [
+    "production trading",
+    "broker execution",
+    "external capital movement"
+  ],
+  "prohibited_actions": [
+    "modify business logic outside desktop runtime alignment scope",
+    "change dashboard authority model",
+    "change trading or investment workflows",
+    "install or upgrade unrelated dependencies"
+  ],
+  "required_deliverables": [
+    "Interpreter policy recommendation for Polaris desktop launcher",
+    "Project-supported dependency declaration for pywebview and any minimal desktop-only requirements",
+    "Validated startup path for control_plane/runtime/polaris_desktop.py from the agreed project Python environment",
+    "Receipt documenting dependency changes, validation commands, and resulting runtime behavior"
+  ],
+  "acceptance": [
+    "A single documented project-supported Python execution path for the desktop launcher is defined.",
+    "If project .venv support is chosen, pywebview is installed there without unrelated package churn.",
+    "Launching polaris_desktop.py from the approved interpreter opens the native desktop window successfully.",
+    "No change is made to dashboard authority semantics or business-domain behavior."
+  ],
+  "status_authority": "user_authorized_execution_closeout",
+  "status_reason": "Desktop runtime dependency alignment implemented and validated locally; task closed.",
+  "status_updated_at": "2026-09-27T11:40:00+08:00",
+  "status_history": [
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-26T18:51:28+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_execution_migration",
+      "at": "2026-09-27T11:40:00+08:00",
+      "reason": "Execution approved for minimal desktop runtime dependency alignment within allowed paths."
+    },
+    {
+      "status": "completed",
+      "previous_status": "pending",
+      "authority": "user_authorized_execution_closeout",
+      "at": "2026-09-27T11:40:00+08:00",
+      "reason": "Implementation and local validation completed; closeout receipt written."
+    }
+  ],
+  "id": "20260926_desktop_runtime_dependency_alignment",
+  "bucket": "completed",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Add missing structural identifiers only; lifecycle and authorization facts unchanged."
+  },
+  "updated_at": "2026-09-27T11:40:00+08:00",
+  "approval_evidence": "User approved implementation on 2026-09-27 after Hermes read-only dependency inventory and strategy proposal.",
+  "completed_at": "2026-09-27T11:40:00+08:00",
+  "closeout_receipt": "control_plane/receipts/20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md"
+}

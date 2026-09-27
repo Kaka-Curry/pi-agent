@@ -1,0 +1,113 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF",
+  "title": "Hermes Adapter v1: non-interactive status/result/cancel proof",
+  "status": "completed",
+  "bucket": "completed",
+  "priority": "P1",
+  "risk_class": "B",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "requested_by": "kaka",
+  "orchestrator": "Perplexity",
+  "execution_agent": "Perplexity",
+  "created_at": "2026-09-27T12:32:00+08:00",
+  "expires_at": "2026-10-04T12:32:00+08:00",
+  "objective": "Prove whether Hermes can support bounded, non-interactive poll_status, fetch_result, and cancel semantics through the Polaris control plane without invoking Hermes for business-domain work.",
+  "depends_on": [
+    "POLARIS-P1-EXECUTOR-ADAPTERS-V0"
+  ],
+  "allowed_paths": [
+    "control_plane/runtime/",
+    "control_plane/contracts/",
+    "control_plane/receipts/",
+    "control_plane/tasks/",
+    "tests/",
+    "docs/"
+  ],
+  "allowed_actions": [
+    "read",
+    "create",
+    "modify",
+    "test",
+    "validate",
+    "write_receipt"
+  ],
+  "targets": [
+    "control_plane/runtime/polaris_executor_adapters.py",
+    "control_plane/contracts/polaris_executor_adapter_contract_v0.json",
+    "tests/test_polaris_executor_adapters.py",
+    "control_plane/receipts/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF_dispatcher_receipt.md"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "protected_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "non_goals": [
+    "Do not dispatch a live Hermes task.",
+    "Do not modify hermes_dispatcher_bridge.py or task_dispatcher.py.",
+    "Do not alter portfolio, trading, factor scoring, production scheduling, publishing, external services, or system permissions.",
+    "Do not claim live Hermes cancellation unless a verifiable Hermes-side cancellation acknowledgement exists."
+  ],
+  "stop_conditions": [
+    "Any operation would write outside allowed_paths.",
+    "Any live Hermes invocation, external service call, permission escalation, or protected-domain target is required.",
+    "The implementation would represent synthetic file-state changes as an actual Hermes execution cancellation.",
+    "Existing policy/queue/state-machine regression tests fail."
+  ],
+  "acceptance": [
+    "poll_status(task_id) returns a normalized, read-only state assembled from task-card lane/status and known receipt evidence, including provenance and stale/missing distinctions.",
+    "fetch_result(task_id) returns a structured result that locates and validates available dispatcher/agent receipt evidence, and returns explicit unavailable/missing states instead of guessing.",
+    "cancel(task_id) supports control-plane cancellation intent only: it records no false Hermes-side stop and returns awaiting_approval or unavailable unless a real non-interactive Hermes cancellation channel is proven.",
+    "All three operations are covered by automated tests, including completed, blocked, missing receipt, stale/ambiguous state, and cancellation-without-live-channel cases.",
+    "Full adapter, policy-engine, queue-runner, and state-machine regression suite passes.",
+    "A receipt records scope, evidence, limitations, changed files, test command/result, and protected-domain non-touch assertion."
+  ],
+  "rollback": "Revert only files changed by this task using the recorded preimage hashes; leave pre-existing bridge and queue artifacts untouched.",
+  "receipt_path": "control_plane/receipts/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF_dispatcher_receipt.md",
+  "dispatcher_receipt_path": "control_plane/receipts/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF_dispatcher_receipt.md",
+  "timeout_seconds": 900,
+  "status_authority": "agent_receipt.status",
+  "status_reason": "Explicit user acceptance at 2026-09-27T12:39 CST: Hermes Adapter v1 is accepted as a control-plane-only non-interactive proof; poll_status and fetch_result are read-only evidence normalization, cancel is cancellation intent only, and no Hermes live cancellation acknowledgement is claimed. Authorized closure after adapter and dispatcher-bridge pytest regression passed.",
+  "status_updated_at": "2026-09-27T12:40:28+08:00",
+  "status_history": [
+    {
+      "status": "pending",
+      "previous_status": null,
+      "authority": "kaka.explicit_task_authorization",
+      "at": "2026-09-27T12:32:00+08:00",
+      "reason": "Created from explicit user instruction; awaiting dependency completion and queue policy evaluation."
+    },
+    {
+      "status": "running",
+      "previous_status": "pending",
+      "authority": "dispatcher.dispatch",
+      "at": "2026-09-27T12:33:11+08:00",
+      "reason": "claimed by the control-plane dispatcher"
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "running",
+      "authority": "agent_receipt.status",
+      "at": "2026-09-27T12:34:31+08:00",
+      "reason": "Agent receipt declares status: awaiting_approval (agent exit code 0)."
+    },
+    {
+      "status": "completed",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.explicit_acceptance_authorized_closure",
+      "at": "2026-09-27T12:40:28+08:00",
+      "reason": "Explicit user acceptance at 2026-09-27T12:39 CST: Hermes Adapter v1 is accepted as a control-plane-only non-interactive proof; poll_status and fetch_result are read-only evidence normalization, cancel is cancellation intent only, and no Hermes live cancellation acknowledgement is claimed. Authorized closure after adapter and dispatcher-bridge pytest regression passed."
+    }
+  ]
+}

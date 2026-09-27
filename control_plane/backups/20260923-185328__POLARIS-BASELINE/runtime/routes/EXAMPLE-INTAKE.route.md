@@ -1,0 +1,23 @@
+# Route Record
+
+- Task ID: EXAMPLE-INTAKE
+- Route status: PLANNED
+- Selected executor: Hermes
+- Selected fact source: Repository disk state
+- Reason: Repository-local governance example generation with no business-side effects.
+- Controller expectation: Create reference artifacts only and keep all changes inside control_plane/.
+- Allowed file scope:
+  - control_plane/queue/
+  - control_plane/active/
+  - control_plane/runtime/
+  - control_plane/*.md
+- Forbidden scope:
+  - output/
+  - data/
+  - feedback/
+  - holdings/trades/scoring/scheduling/business files
+- Escalate if:
+  - any proposed artifact changes authority boundaries
+  - any step leaves control_plane/
+  - the example is mistaken for blanket production approval
+- Last updated: 2026-09-23T14:44:02+0800

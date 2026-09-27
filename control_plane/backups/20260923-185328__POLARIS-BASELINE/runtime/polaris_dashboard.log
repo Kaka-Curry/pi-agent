@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/runtime/polaris_dashboard.py", line 168, in <module>
+    main()
+    ~~~~^^
+  File "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/runtime/polaris_dashboard.py", line 162, in main
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/lib/python3.13/socketserver.py", line 457, in __init__
+    self.server_bind()
+    ~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/lib/python3.13/http/server.py", line 136, in server_bind
+    socketserver.TCPServer.server_bind(self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/lib/python3.13/socketserver.py", line 478, in server_bind
+    self.socket.bind(self.server_address)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted

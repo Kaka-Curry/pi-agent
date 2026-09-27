@@ -1,0 +1,136 @@
+{
+  "contract_version": "2026-09-26",
+  "scope": "control_plane task lifecycle governance contract",
+  "sources": {
+    "governance_doc": "control_plane/governance/QUEUE_LIFECYCLE_GOVERNANCE.md",
+    "queue_readme": "control_plane/queue/README.md",
+    "consistency_checker": "control_plane/check_task_archive_consistency.py"
+  },
+  "canonical_statuses": [
+    "pending",
+    "running",
+    "completed",
+    "awaiting_approval",
+    "failed"
+  ],
+  "terminal_statuses": [
+    "completed",
+    "awaiting_approval",
+    "failed"
+  ],
+  "status_bucket_mapping": {
+    "pending": "pending",
+    "running": "running",
+    "completed": "completed",
+    "awaiting_approval": "awaiting_approval",
+    "failed": "failed"
+  },
+  "derived_scheduler_views": {
+    "inbox": {
+      "durable_status": false,
+      "maps_to": "pre-normalization intake"
+    },
+    "ready": {
+      "durable_status": false,
+      "maps_to": "dispatchable subset of pending"
+    },
+    "running": {
+      "durable_status": true,
+      "maps_to": "running"
+    },
+    "completed": {
+      "durable_status": true,
+      "maps_to": "completed"
+    },
+    "failed": {
+      "durable_status": true,
+      "maps_to": "failed"
+    }
+  },
+  "allowed_transitions": {
+    "pending": [
+      "running",
+      "awaiting_approval",
+      "failed",
+      "completed"
+    ],
+    "running": [
+      "completed",
+      "failed",
+      "awaiting_approval",
+      "pending"
+    ],
+    "awaiting_approval": [
+      "pending",
+      "running",
+      "failed"
+    ],
+    "failed": [
+      "pending",
+      "running"
+    ],
+    "completed": []
+  },
+  "disallowed_terminal_reopens": {
+    "completed": [
+      "pending",
+      "running",
+      "failed"
+    ]
+  },
+  "write_authority": {
+    "task.status": "dispatcher-controlled execution authority while active; otherwise audited admin repair path only",
+    "status_authority": "dispatcher or receipt writer",
+    "status_history": "dispatcher or approved admin repair path",
+    "directory_bucket": "dispatcher archival path or audited admin repair path",
+    "execution_authorized": "human or governance approval authority",
+    "reassignment": "dispatcher with explicit operator intent or human operator"
+  },
+  "approval_boundary": {
+    "execution_authorized": "approval gate fact indicating whether execution is currently allowed",
+    "awaiting_approval": "lifecycle state indicating the next state-advancing step is blocked on explicit approval",
+    "rules": [
+      "pending may still have execution_authorized=false without entering awaiting_approval",
+      "approval grant changes dispatch eligibility but does not prove completion",
+      "approval denial may return task to pending or move it to failed depending on governance outcome"
+    ]
+  },
+  "checker_alignment": {
+    "canonical_dirs": [
+      "pending",
+      "running",
+      "completed",
+      "awaiting_approval",
+      "failed"
+    ],
+    "terminal_set": [
+      "completed",
+      "awaiting_approval",
+      "failed"
+    ],
+    "audited_issue_types": [
+      "missing_directory",
+      "invalid_json",
+      "missing_status",
+      "directory_status_mismatch",
+      "terminal_directory_nonterminal_card_status",
+      "nonterminal_directory_terminal_card_status",
+      "missing_dispatcher_receipt",
+      "dispatcher_receipt_missing_status",
+      "card_receipt_status_mismatch",
+      "directory_receipt_status_mismatch"
+    ],
+    "derived_views": [
+      "tasks",
+      "manual_review_tasks",
+      "auto_resolvable_tasks",
+      "findings"
+    ]
+  },
+  "normalization_rules": [
+    "task.status is the canonical lifecycle fact",
+    "directory bucket should mirror task.status and is auditable for drift",
+    "ready is a derived scheduler eligibility view over pending tasks",
+    "receipts and status_history are stronger evidence than raw directory placement"
+  ]
+}

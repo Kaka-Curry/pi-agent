@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polaris Dynamic Control Plane</title>
+<style>
+:root{--bg:#07111f;--surface:#0d1b2d;--surface-2:#10233a;--surface-3:#132a44;--line:#23415f;--text:#ecf3fb;--muted:#8fa8be;--green:#56d58d;--amber:#ffc857;--red:#ff7373;--blue:#77c8ff;--chip:#12263e;--shadow:0 18px 50px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#0f2340 0,#07111f 42%,#050a13 100%);color:var(--text);font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr) 320px;min-height:100vh}
+.sidebar{border-right:1px solid var(--line);background:rgba(8,18,31,.82);padding:24px 18px;display:flex;flex-direction:column;gap:18px;backdrop-filter:blur(18px)}
+.brand h1{margin:0;font-size:22px}
+.brand p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav a{text-decoration:none;color:var(--text);padding:14px 14px;border-radius:12px;border:1px solid transparent;background:transparent;font-size:14px;line-height:1.45}
+.nav a.active,.nav a:hover{background:rgba(18,38,62,.82);border-color:var(--line)}
+.nav small{display:block;color:var(--muted);margin-top:6px;font-size:12px;line-height:1.45}
+.sidebar-foot{margin-top:auto;color:var(--muted);font-size:12px;line-height:1.5}
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--line);background:rgba(7,17,31,.88);backdrop-filter:blur(16px)}
+.topbar h2{margin:0 0 6px;font-size:30px;line-height:1.15}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;max-width:72ch}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-size:12px;line-height:1.2}
+.ok{color:var(--green)}
+.warn{color:var(--amber)}
+.bad{color:var(--red)}
+.content{padding:20px 24px 36px;display:grid;gap:18px}
+.hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.panel{background:linear-gradient(180deg,rgba(16,35,58,.96),rgba(13,27,45,.96));border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.span3{grid-column:span 3}
+.span5{grid-column:span 5}
+.span6{grid-column:span 6}
+.span7{grid-column:span 7}
+.span12{grid-column:span 12}
+.kpi-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);line-height:1.4}
+.kpi-value{font-size:38px;font-weight:800;line-height:1.05;margin-top:12px}
+.kpi-note{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.55}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.panel-head h3{margin:0;font-size:18px;line-height:1.25}
+.panel-head p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.55;max-width:68ch}
+.alert-stack{display:grid;gap:10px}
+.alert-row{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:14px;background:rgba(18,38,62,.6);border:1px solid rgba(35,65,95,.85);line-height:1.55}
+.sources{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.workspace-section{display:grid;gap:14px}
+.queue-stack,.mini-grid,.list-stack{display:grid;gap:10px}
+.queue-item,.list-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:14px;background:rgba(18,38,62,.52);border:1px solid rgba(35,65,95,.72)}
+.queue-item h4,.list-row h4,.mini-card h4{margin:0 0 5px;font-size:14px;line-height:1.35}
+.queue-item p,.list-row p,.mini-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mini-card{padding:14px;border-radius:14px;background:rgba(18,38,62,.58);border:1px solid rgba(35,65,95,.78);display:grid;gap:10px}
+.mini-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;line-height:1.45}
+.stat-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat-pair .panel{padding:14px}
+.section-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.section-title h3{margin:0;font-size:20px;line-height:1.2}
+.section-title p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.55;max-width:68ch}
+.lane-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.lane{background:rgba(11,23,38,.72);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:260px}
+.lane-head{display:flex;justify-content:space-between;align-items:center}
+.lane-head h4{margin:0;font-size:15px;line-height:1.3}
+.task-card{padding:14px;border-radius:14px;background:rgba(18,38,62,.78);border:1px solid rgba(35,65,95,.92);display:grid;gap:9px}
+.task-card.empty{opacity:.7}
+.task-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.task-card h4{margin:0;font-size:14px;line-height:1.35;word-break:break-word}
+.task-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.task-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;line-height:1.45}
+.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot-button{text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.slot-button:hover{border-color:var(--blue);transform:translateY(-1px)}
+.slot-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.slot-button.is-selected{border-color:var(--blue);box-shadow:0 0 0 1px rgba(119,200,255,.25),var(--shadow);background:rgba(18,38,62,.9)}
+.slot-card{padding:15px;border-radius:15px;background:rgba(18,38,62,.72);border:1px solid rgba(35,65,95,.85);display:grid;gap:10px}
+.slot-card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.slot-card h4{margin:0;font-size:15px;line-height:1.35}
+.slot-role{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.4;text-transform:uppercase;letter-spacing:.05em}
+.slot-summary{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.slot-meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:12px;line-height:1.45}
+.slot-labels{display:flex;flex-wrap:wrap;gap:8px}
+.micro{font-size:12px;color:var(--muted);line-height:1.4}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 10px;border-bottom:1px solid rgba(35,65,95,.75);text-align:left;vertical-align:top;font-size:13px;line-height:1.5}
+th{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.inspector{border-left:1px solid var(--line);background:rgba(8,18,31,.82);padding:20px 18px;display:flex;flex-direction:column;gap:16px;backdrop-filter:blur(18px)}
+.inspector h3{margin:0;font-size:20px;line-height:1.2}
+.inspector-block{padding:15px 16px;border-radius:16px;background:rgba(18,38,62,.62);border:1px solid var(--line)}
+.inspector-block h4{margin:0 0 8px;font-size:15px;line-height:1.35}
+.inspector-block p,.inspector-block li{color:var(--muted);font-size:13px;line-height:1.6}
+.inspector-block ul{margin:0;padding-left:18px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all;line-height:1.45}
+@media(max-width:1440px){.app{grid-template-columns:220px minmax(0,1fr)}.inspector{display:none}.lane-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.app{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:1px solid var(--line)}.topbar{position:static;display:block}.top-actions{justify-content:flex-start;margin-top:12px}.hero-grid{grid-template-columns:1fr}.span3,.span5,.span6,.span7,.span12{grid-column:span 1}.lane-grid{grid-template-columns:1fr}.slot-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Polaris Shell</h1>
+      <p>v1-B Workspace Shell / static cockpit template</p>
+    </div>
+    <nav class="nav">
+      <a href="#overview" class="active">Overview<small>Health, counts, alerts, recent movement</small></a>
+      <a href="#task-board">Task Board<small>Status lanes, cards, receipts, authority paths</small></a>
+      <a href="#agent-activity">Agent Activity<small>Role, assignment, evidence, hand-off slots</small></a>
+      <a href="#runtime-operations">Runtime Operations<small>Capabilities, artifacts, environment diagnostics</small></a>
+    </nav>
+    <div class="sidebar-foot">Authority-file-backed. Local-first. Static desktop compatible.</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2>Workspace Shell</h2>
+        <div class="sub">1 task(s) are awaiting approval. · generated 2026-09-27T12:12:07+08:00 · static desktop shell optimized for controller readability.</div>
+      </div>
+      <div class="top-actions">
+        <span class="pill ok">HEALTHY</span>
+        <span class="pill">Mode local-static-first</span>
+        <span class="pill">Tasks 12</span>
+        <span class="pill">Receipts 50</span>
+      </div>
+    </header>
+    <div class="content">
+      <section id="overview" class="workspace-section">
+        <div class="section-title"><div><h3>Overview</h3><p>Global control-plane summary tuned for quick operator scanning and low-friction decision making.</p></div><span class="pill">System Overview</span></div>
+        <div class="hero-grid">
+          <div class="panel span3"><div class="kpi-label">Tasks</div><div class="kpi-value">12</div><div class="kpi-note">Authority task cards</div></div>
+          <div class="panel span3"><div class="kpi-label">Awaiting approval</div><div class="kpi-value">1</div><div class="kpi-note">Needs controller decision</div></div>
+          <div class="panel span3"><div class="kpi-label">Receipts</div><div class="kpi-value">50</div><div class="kpi-note">Recorded artifacts</div></div>
+          <div class="panel span3"><div class="kpi-label">Runtime files</div><div class="kpi-value">57</div><div class="kpi-note">Current runtime surface</div></div>
+          <div class="panel span7"><div class="panel-head"><div><h3>Global alerts</h3><p>Warnings and informational notices that remain visible across the shell.</p></div><span class="pill">Controller attention</span></div><div class="alert-stack"><div class="alert-row warn"><span class="pill warn">WARN</span><span>1 task(s) are awaiting approval.</span></div><div class="alert-row warn"><span class="pill warn">INFO</span><span>HTTP bind is unavailable; static desktop mode remains supported.</span></div></div></div>
+          <div class="panel span5"><div class="panel-head"><div><h3>Source hierarchy</h3><p>All sections are reconstructible from authority files and derived runtime artifacts.</p></div><span class="pill">Authority map</span></div><div class="sources"><span class="pill">Tasks → control_plane/tasks</span><span class="pill">Receipts → control_plane/receipts</span><span class="pill">Runtime → control_plane/runtime</span><span class="pill">State → polaris_dashboard.state.json</span><span class="pill">Health → polaris_dashboard.health.json</span></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Approval queue</h3><p>Controller decisions surfaced as a first-class queue.</p></div><span class="pill warn">Queue</span></div><div class="queue-stack"><article class='queue-item empty'><div><h4>No approval queue</h4><p>No tasks are waiting for controller approval.</p></div></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Blockers</h3><p>Blocked and failed tasks separated from healthy flow.</p></div><span class="pill bad">Risk</span></div><div class="queue-stack"><article class='queue-item empty'><div><h4>No blockers</h4><p>No blocked or failed tasks in the current state.</p></div></article></div></div>
+          <div class="panel span12"><div class="panel-head"><div><h3>Recent movement</h3><p>Latest task, receipt, and runtime signals in one strip.</p></div><span class="pill">Freshness</span></div><div class="hero-grid"><div class="panel span5"><div class="panel-head"><div><h3>Recent tasks</h3><p>Newest task-card snapshots.</p></div></div><div class="mini-grid"><article class='mini-card'><span class='pill ok'>ACTIVE</span><h4>20260926_polaris_control_panel_v1c_agent_slots</h4><p>Polaris Control Panel v1-C: Agent slots / pane contracts</p><div class='mini-meta'><span>Perplexity</span><span>0 receipts</span></div></article><article class='mini-card'><span class='pill ok'>ACTIVE</span><h4>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA</h4><p>收口 agent slot schema 并补最小校验</p><div class='mini-meta'><span>perplexity</span><span>0 receipts</span></div></article><article class='mini-card'><span class='pill warn'>AWAITING_APPROVAL</span><h4>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES</h4><p>补完 runtime dashboard 的剩余只读数据面</p><div class='mini-meta'><span>Perplexity</span><span>0 receipts</span></div></article><article class='mini-card'><span class='pill ok'>COMPLETED</span><h4>20260923_control_plane_consistency_gate_review</h4><p>只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。</p><div class='mini-meta'><span>Hermes</span><span>0 receipts</span></div></article><article class='mini-card'><span class='pill ok'>COMPLETED</span><h4>20260923_control_plane_runtime_acceptance_review</h4><p>只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。</p><div class='mini-meta'><span>Hermes</span><span>0 receipts</span></div></article></div></div><div class="panel span3"><div class="panel-head"><div><h3>Recent receipts</h3><p>Latest evidence artifacts.</p></div></div><div class="list-stack"><article class='list-row'><div><h4>20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md</h4><p>20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt</p></div><span class='micro'>2026-09-27T12:07:49+08:00</span></article><article class='list-row'><div><h4>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md</h4><p>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt</p></div><span class='micro'>2026-09-27T11:43:45+08:00</span></article><article class='list-row'><div><h4>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md</h4><p>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt</p></div><span class='micro'>2026-09-27T11:43:45+08:00</span></article><article class='list-row'><div><h4>20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md</h4><p>IMPLEMENTATION_RECEIPT</p></div><span class='micro'>2026-09-27T11:41:25+08:00</span></article><article class='list-row'><div><h4>20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md</h4><p>HISTORICAL_METADATA_CLOSEOUT</p></div><span class='micro'>2026-09-27T11:35:48+08:00</span></article></div></div><div class="panel span4"><div class="panel-head"><div><h3>Runtime focus</h3><p>Most recently touched runtime artifacts.</p></div></div><div class="list-stack"><article class='list-row'><div><h4>polaris_dashboard.validation_report.json</h4><p>control_plane/runtime/polaris_dashboard.validation_report.json</p></div><span class='micro'>2026-09-27T12:11:36+08:00</span></article><article class='list-row'><div><h4>polaris_dashboard.static.html</h4><p>control_plane/runtime/polaris_dashboard.static.html</p></div><span class='micro'>2026-09-27T12:11:36+08:00</span></article><article class='list-row'><div><h4>polaris_dashboard.health.json</h4><p>control_plane/runtime/polaris_dashboard.health.json</p></div><span class='micro'>2026-09-27T12:11:36+08:00</span></article><article class='list-row'><div><h4>polaris_dashboard.state.json</h4><p>control_plane/runtime/polaris_dashboard.state.json</p></div><span class='micro'>2026-09-27T12:11:36+08:00</span></article><article class='list-row'><div><h4>queue_lifecycle_inventory.json</h4><p>control_plane/runtime/queue_lifecycle_inventory.json</p></div><span class='micro'>2026-09-27T12:11:17+08:00</span></article><article class='list-row'><div><h4>polaris_agent_slots.v1c.json</h4><p>control_plane/runtime/polaris_agent_slots.v1c.json</p></div><span class='micro'>2026-09-27T12:10:26+08:00</span></article></div></div></div></div>
+        </div>
+      </section>
+      <section id="task-board" class="workspace-section">
+        <div class="section-title"><div><h3>Task Board</h3><p>Status lanes emphasize authorization, execution ownership, and evidence linkage without overloading the first read.</p></div><span class="pill">Control-plane lanes</span></div>
+        <div class="lane-grid"><section class='lane'><div class='lane-head'><h4>PENDING</h4><span>0</span></div><article class='task-card empty'><p>No items in this lane.</p></article></section><section class='lane'><div class='lane-head'><h4>READY</h4><span>0</span></div><article class='task-card empty'><p>No items in this lane.</p></article></section><section class='lane'><div class='lane-head'><h4>AWAITING_APPROVAL</h4><span>1</span></div><article class='task-card'>
+<div class='task-card-top'><span class='pill warn'>AWAITING_APPROVAL</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES</h4>
+<p>补完 runtime dashboard 的剩余只读数据面</p>
+<div class='task-meta'><span>Agent Perplexity</span><span>Receipts 0</span></div>
+</article></section><section class='lane'><div class='lane-head'><h4>ACTIVE</h4><span>2</span></div><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>ACTIVE</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260926_polaris_control_panel_v1c_agent_slots</h4>
+<p>Polaris Control Panel v1-C: Agent slots / pane contracts</p>
+<div class='task-meta'><span>Agent Perplexity</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>ACTIVE</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA</h4>
+<p>收口 agent slot schema 并补最小校验</p>
+<div class='task-meta'><span>Agent perplexity</span><span>Receipts 0</span></div>
+</article></section><section class='lane'><div class='lane-head'><h4>COMPLETED</h4><span>9</span></div><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260923_control_plane_consistency_gate_review</h4>
+<p>只读核验控制面任务状态、回执状态与归档语义的一致性，并形成 FIX-C13-B 进入实施授权前的可验证证据门槛与 Kaka 决策表；不得修改任何文件。</p>
+<div class='task-meta'><span>Agent Hermes</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>READ_ONLY</span></div>
+<h4>20260923_control_plane_runtime_acceptance_review</h4>
+<p>只读验收新 control_plane 状态机在真实运行中的归档语义。通过一张无业务影响的 READ_ONLY 任务，核验 agent receipt.status、task JSON status 与目标目录之间的一致性；不得修改业务文件、历史任务或调度。</p>
+<div class='task-meta'><span>Agent Hermes</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260923_control_plane_state_machine_implementation</h4>
+<p>在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。</p>
+<div class='task-meta'><span>Agent Hermes</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260923_fix_c13_b_acceptance_review</h4>
+<p>只读验收 FIX-C13-B Hermes 提案，形成 Kaka 实施授权前的决策清单与门槛；不得修改任何项目文件。</p>
+<div class='task-meta'><span>Agent Hermes</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260923_fix_c13_b_hermes_proposal</h4>
+<p>为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案</p>
+<div class='task-meta'><span>Agent Hermes</span><span>Receipts 0</span></div>
+</article><article class='task-card'>
+<div class='task-card-top'><span class='pill ok'>COMPLETED</span><span class='micro'>EXECUTION_AUTHORIZED</span></div>
+<h4>20260923_fix_c13_b_proposal</h4>
+<p>为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案</p>
+<div class='task-meta'><span>Agent Claude Code</span><span>Receipts 0</span></div>
+</article></section><section class='lane'><div class='lane-head'><h4>BLOCKED</h4><span>0</span></div><article class='task-card empty'><p>No items in this lane.</p></article></section><section class='lane'><div class='lane-head'><h4>FAILED</h4><span>0</span></div><article class='task-card empty'><p>No items in this lane.</p></article></section><section class='lane'><div class='lane-head'><h4>ARCHIVED</h4><span>0</span></div><article class='task-card empty'><p>No items in this lane.</p></article></section></div>
+        <div class="panel"><div class="panel-head"><div><h3>Task register</h3><p>Dense register view for secondary inspection after the lane-level scan.</p></div><span class="pill">Authority table</span></div><table><thead><tr><th>ID</th><th>Status</th><th>Mode</th><th>Agent</th><th>Receipts</th><th>Path</th></tr></thead><tbody><tr><td>20260926_polaris_control_panel_v1c_agent_slots</td><td>ACTIVE</td><td>EXECUTION_AUTHORIZED</td><td>Perplexity</td><td></td><td>control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json</td></tr><tr><td>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA</td><td>ACTIVE</td><td>EXECUTION_AUTHORIZED</td><td>perplexity</td><td></td><td>control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json</td></tr><tr><td>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES</td><td>AWAITING_APPROVAL</td><td>EXECUTION_AUTHORIZED</td><td>Perplexity</td><td></td><td>control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json</td></tr><tr><td>20260923_control_plane_consistency_gate_review</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json</td></tr><tr><td>20260923_control_plane_runtime_acceptance_review</td><td>COMPLETED</td><td>READ_ONLY</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json</td></tr><tr><td>20260923_control_plane_state_machine_implementation</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json</td></tr><tr><td>20260923_fix_c13_b_acceptance_review</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json</td></tr><tr><td>20260923_fix_c13_b_hermes_proposal</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json</td></tr><tr><td>20260923_fix_c13_b_proposal</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Claude Code</td><td></td><td>control_plane/tasks/completed/20260923_fix_c13_b_proposal.json</td></tr><tr><td>20260925_polaris_dynamic_control_plane_v1a</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Perplexity</td><td></td><td>control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json</td></tr><tr><td>20260926_desktop_runtime_dependency_alignment</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>Hermes</td><td></td><td>control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json</td></tr><tr><td>CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE</td><td>COMPLETED</td><td>EXECUTION_AUTHORIZED</td><td>perplexity</td><td></td><td>control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json</td></tr></tbody></table></div>
+      </section>
+      <section id="agent-activity" class="workspace-section">
+        <div class="section-title"><div><h3>Agent Activity</h3><p>Execution ownership, evidence posture, and future pane contracts are surfaced without embedding live conversation UI yet.</p></div><span class="pill">v1-C ready shell</span></div>
+        <div class="hero-grid">
+          <div class="panel span7"><div class="panel-head"><div><h3>Agent slots</h3><p>Normalized pane contracts rendered directly from the v1-C agent_slots read model.</p></div><span class="pill">Pane roster</span></div><div class="slot-grid"><button type='button' class='slot-card slot-button is-selected' data-slot-id='perplexity' aria-pressed='true' aria-label='Focus slot Perplexity'>
+<div class='slot-card-top'><div><h4>Perplexity</h4><p class='slot-role'>controller</p></div><span class='pill ok'>active</span></div>
+<p class='slot-summary'>Owns at least one active authority-backed control-plane task.</p>
+<div class='slot-meta'><span>Task 20260926_polaris_control_panel_v1c_agent_slots</span><span>Handoff not_required</span><span>Receipts 1</span></div>
+<div class='slot-labels'><span class="pill">controller</span><span class="pill">primary</span><span class="pill">control-plane</span></div>
+</button><button type='button' class='slot-card slot-button' data-slot-id='hermes' aria-pressed='false' aria-label='Focus slot Hermes'>
+<div class='slot-card-top'><div><h4>Hermes</h4><p class='slot-role'>bridge</p></div><span class='pill warn'>idle</span></div>
+<p class='slot-summary'>Tracked in authority files without active execution pressure.</p>
+<div class='slot-meta'><span>Task 20260926_desktop_runtime_dependency_alignment</span><span>Handoff informational_only</span><span>Receipts 0</span></div>
+<div class='slot-labels'><span class="pill">bridge</span><span class="pill">bounded</span><span class="pill">support</span></div>
+</button><button type='button' class='slot-card slot-button' data-slot-id='pi_agent' aria-pressed='false' aria-label='Focus slot Pi Agent'>
+<div class='slot-card-top'><div><h4>Pi Agent</h4><p class='slot-role'>investment_adapter</p></div><span class='pill warn'>unavailable</span></div>
+<p class='slot-summary'>No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.</p>
+<div class='slot-meta'><span>Task none</span><span>Handoff informational_only</span><span>Receipts 0</span></div>
+<div class='slot-labels'><span class="pill">adapter</span><span class="pill">future</span><span class="pill">investment</span><span class="pill">schema-aware</span><span class="pill">informational-only</span></div>
+</button><button type='button' class='slot-card slot-button' data-slot-id='cursor' aria-pressed='false' aria-label='Focus slot Cursor'>
+<div class='slot-card-top'><div><h4>Cursor</h4><p class='slot-role'>editor_adapter</p></div><span class='pill warn'>unavailable</span></div>
+<p class='slot-summary'>No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.</p>
+<div class='slot-meta'><span>Task none</span><span>Handoff informational_only</span><span>Receipts 0</span></div>
+<div class='slot-labels'><span class="pill">adapter</span><span class="pill">editor</span><span class="pill">context</span><span class="pill">schema-aware</span><span class="pill">informational-only</span></div>
+</button><button type='button' class='slot-card slot-button' data-slot-id='workbuddy' aria-pressed='false' aria-label='Focus slot WorkBuddy'>
+<div class='slot-card-top'><div><h4>WorkBuddy</h4><p class='slot-role'>ops_adapter</p></div><span class='pill warn'>idle</span></div>
+<p class='slot-summary'>No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.</p>
+<div class='slot-meta'><span>Task none</span><span>Handoff informational_only</span><span>Receipts 0</span></div>
+<div class='slot-labels'><span class="pill">adapter</span><span class="pill">ops</span><span class="pill">auxiliary</span><span class="pill">schema-aware</span><span class="pill">informational-only</span></div>
+</button></div></div>
+          <div class="panel span5"><div class="panel-head"><div><h3>Focused slot</h3><p>Interactive selection stays local to the shell and defaults to the primary controller slot on first render.</p></div><span class="pill">Inspector preview</span></div><div class="alert-stack"><div class="alert-row"><span id="focused-slot-status-pill" class="pill ok">active</span><span><strong id="focused-slot-name">Perplexity</strong> · <span id="focused-slot-role">controller</span> · <span id="focused-slot-reason">Primary controller for planning, implementation, validation, and acceptance within authority-file boundaries.</span></span></div><div class="alert-row"><span class="pill">Task</span><span id="focused-slot-task">20260926_polaris_control_panel_v1c_agent_slots</span></div><div class="alert-row"><span class="pill">Handoff</span><span id="focused-slot-handoff">not_required</span></div></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Slot capabilities</h3><p>Descriptive capability posture for the currently focused agent pane.</p></div><span class="pill">Capabilities</span></div><div id="focused-slot-capabilities" class="list-stack"><article class='list-row'><div><h4>planning</h4><p>Can plan control-plane evolution and define bounded task scope.</p></div><span class='pill warn'>available</span></article><article class='list-row'><div><h4>implementation</h4><p>Can implement local control-plane changes within allowed paths.</p></div><span class='pill warn'>available</span></article><article class='list-row'><div><h4>validation</h4><p>Can run local tests, rebuild derived state, and perform desktop QA.</p></div><span class='pill warn'>available</span></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Slot validation</h3><p>Minimal schema validation and safe degradation status for agent slot panes.</p></div><span class="pill">Validation</span></div><div class="list-stack"><article class='list-row'><div><h4>hermes</h4><p>Safe fallback applied for Hermes.</p><div class='micro'>Degraded: evidence</div></div><span class='pill warn'>needs_review</span></article><article class='list-row'><div><h4>pi_agent</h4><p>Safe fallback applied for Pi Agent.</p><div class='micro'>Degraded: current_task, evidence</div></div><span class='pill warn'>needs_review</span></article><article class='list-row'><div><h4>cursor</h4><p>Safe fallback applied for Cursor.</p><div class='micro'>Degraded: current_task, evidence</div></div><span class='pill warn'>needs_review</span></article><article class='list-row'><div><h4>workbuddy</h4><p>Safe fallback applied for WorkBuddy.</p><div class='micro'>Degraded: current_task, evidence</div></div><span class='pill warn'>needs_review</span></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Investment workspace</h3><p>Authority-aware read-only summary for reserved investment linkage surfaces.</p></div><span class="pill warn">Guardrail</span></div><div class="list-stack"><article class='list-row'><div><h4>Authority boundary</h4><p>deny_by_default allowlist; metadata-only sources may surface provenance and freshness, but production/raw investment zones remain excluded.</p></div><span class='pill warn'>authority_guarded</span></article><article class='list-row'><div><h4>Metadata-safe sources</h4><p>control_plane/runtime/runtime_data_surface_inventory.json</p></div><span class='pill'>6</span></article><article class='list-row'><div><h4>Blocked investment sources</h4><p>_sync_holdings_from_dual_20260923.py ; calibrate_position_sizing.py ; data/</p></div><span class='pill bad'>3</span></article></div></div>
+          <div class="panel span3"><div class="panel-head"><div><h3>Slot receipts</h3><p>Recent evidence linked to the focused slot.</p></div><span class="pill">Evidence</span></div><div id="focused-slot-receipts" class="list-stack"><article class='list-row'><div><h4>20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md</h4><p>control_plane/receipts/20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md</p></div></article></div></div>
+          <div class="panel span3"><div class="panel-head"><div><h3>Runtime artifacts</h3><p>Derived runtime surfaces attached to the focused slot.</p></div><span class="pill">Artifacts</span></div><div id="focused-slot-runtime-artifacts" class="list-stack"><article class='list-row'><div><h4>polaris_dashboard.state.json</h4><p>control_plane/runtime/polaris_dashboard.state.json</p></div></article><article class='list-row'><div><h4>polaris_dashboard.static.html</h4><p>control_plane/runtime/polaris_dashboard.static.html</p></div></article></div></div>
+        </div>
+      </section>
+      <section id="runtime-operations" class="workspace-section">
+        <div class="section-title"><div><h3>Runtime Operations</h3><p>Capability, artifact, and desktop-entry signals are organized for fast diagnosis under the local-static-first model.</p></div><span class="pill">Diagnostics</span></div>
+        <div class="hero-grid">
+          <div class="panel span6"><div class="panel-head"><div><h3>Capability matrix</h3><p>Capabilities are shown explicitly so static success does not depend on localhost socket availability.</p></div><span class="pill">Runtime health</span></div><table><thead><tr><th>Capability</th><th>Status</th><th>Detail</th></tr></thead><tbody><tr><td>static_html</td><td><span class="pill ok">ok</span></td><td>Static artifact present.</td></tr><tr><td>state_json</td><td><span class="pill ok">ok</span></td><td>Derived state file present.</td></tr><tr><td>desktop_entry</td><td><span class="pill ok">ok</span></td><td>Desktop launcher available.</td></tr><tr><td>localhost_bind</td><td><span class="pill warn">warn</span></td><td>Local HTTP bind unavailable on 127.0.0.1:8765: [Errno 1] Operation not permitted.</td></tr></tbody></table></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Recent artifacts</h3><p>Evidence artifacts stay visible, but summarized for easier desktop reading.</p></div><span class="pill">Artifacts</span></div><table><thead><tr><th>Task</th><th>Name</th><th>Updated</th><th>Path</th></tr></thead><tbody><tr><td>20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt</td><td>20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md</td><td>2026-09-27T12:07:49+08:00</td><td>control_plane/receipts/20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md</td></tr><tr><td>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt</td><td>CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md</td><td>2026-09-27T11:43:45+08:00</td><td>control_plane/receipts/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md</td></tr><tr><td>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt</td><td>CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md</td><td>2026-09-27T11:43:45+08:00</td><td>control_plane/receipts/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES_dispatcher_receipt.md</td></tr><tr><td>IMPLEMENTATION_RECEIPT</td><td>20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md</td><td>2026-09-27T11:41:25+08:00</td><td>control_plane/receipts/20260926_desktop_runtime_dependency_alignment__IMPLEMENTATION_RECEIPT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_control_plane_consistency_gate_review__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_control_plane_runtime_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_control_plane_runtime_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_control_plane_state_machine_implementation__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_control_plane_state_machine_implementation__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_fix_c13_b_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_fix_c13_b_acceptance_review__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_fix_c13_b_hermes_proposal__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_fix_c13_b_hermes_proposal__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>HISTORICAL_METADATA_CLOSEOUT</td><td>20260923_fix_c13_b_proposal__HISTORICAL_METADATA_CLOSEOUT.md</td><td>2026-09-27T11:35:48+08:00</td><td>control_plane/receipts/20260923_fix_c13_b_proposal__HISTORICAL_METADATA_CLOSEOUT.md</td></tr><tr><td>CLOSEOUT</td><td>CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE__CLOSEOUT.md</td><td>2026-09-27T11:32:45+08:00</td><td>control_plane/receipts/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE__CLOSEOUT.md</td></tr><tr><td>CLOSEOUT</td><td>POLARIS-V1A-DYNAMIC-READ-MODEL__CLOSEOUT.md</td><td>2026-09-26T21:13:24+08:00</td><td>control_plane/receipts/POLARIS-V1A-DYNAMIC-READ-MODEL__CLOSEOUT.md</td></tr><tr><td>CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt</td><td>CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt.md</td><td>2026-09-26T19:43:36+08:00</td><td>control_plane/receipts/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE_dispatcher_receipt.md</td></tr><tr><td>20260926_desktop_runtime_dependency_alignment_dispatcher_receipt</td><td>20260926_desktop_runtime_dependency_alignment_dispatcher_receipt.md</td><td>2026-09-26T18:51:28+08:00</td><td>control_plane/receipts/20260926_desktop_runtime_dependency_alignment_dispatcher_receipt.md</td></tr><tr><td>20260925_polaris_dynamic_control_plane_v1a</td><td>20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md</td><td>2026-09-26T18:24:18+08:00</td><td>control_plane/receipts/20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md</td></tr><tr><td>20260925_polaris_dynamic_control_plane_v1a_dispatcher</td><td>20260925_polaris_dynamic_control_plane_v1a_dispatcher.log</td><td>2026-09-25T07:39:41+08:00</td><td>control_plane/receipts/20260925_polaris_dynamic_control_plane_v1a_dispatcher.log</td></tr></tbody></table></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Data freshness</h3><p>Allowlisted dashboard sources with last-modified freshness signals.</p></div><span class="pill">Freshness</span></div><div class="list-stack"><article class='list-row'><div><h4>control_plane/runtime/polaris_dashboard.state.json</h4><p>Use file modified_at and generated_at payload fields as primary freshness indicators.</p><div class='micro'>2026-09-27T12:11:36+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/runtime/polaris_dashboard.health.json</h4><p>Use file modified_at as artifact freshness and payload timestamps where present.</p><div class='micro'>2026-09-27T12:11:36+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/tasks/</h4><p>Track directory/file modified_at and parse status for aggregated freshness only; avoid exposing unstable duplicate task facts outside derived runtime state.</p><div class='micro'>2026-09-27T12:09:17+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/receipts/</h4><p>Track directory/file modified_at and receipt counts as freshness metadata; do not reinterpret receipt payloads into new business facts.</p><div class='micro'>2026-09-27T11:41:25+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/contracts/agent_slot_schema_contract.json</h4><p>Track file modified_at and parse validity; do not treat profile text as business fact beyond UI schema guidance.</p><div class='micro'>2026-09-26T20:14:01+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/contracts/task_lifecycle_contract.json</h4><p>Track file modified_at and parse validity; use as governance provenance only.</p><div class='micro'>2026-09-26T20:04:33+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md</h4><p>Track file modified_at only; any extracted task metadata remains read-only planning provenance.</p><div class='micro'>2026-09-26T19:44:34+08:00</div></div><span class='pill ok'>available</span></article><article class='list-row'><div><h4>control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md</h4><p>Track file modified_at only; treat contents as explanatory schema guidance, not operational facts.</p><div class='micro'>2026-09-23T18:44:01+08:00</div></div><span class='pill ok'>available</span></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Source coverage</h3><p>Authority-reviewed sources that are currently available to the static dashboard.</p></div><span class="pill">Coverage</span></div><div class="list-stack"><article class='list-row'><div><h4>control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md</h4><p>P1 authority task-card source</p><div class='micro'>Useful for showing source coverage and current authority-backed planning provenance for runtime panes.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/contracts/agent_slot_schema_contract.json</h4><p>slot schema contract</p><div class='micro'>Required for schema-aware slot empty states, coverage reporting, and contract validation exposure.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/contracts/task_lifecycle_contract.json</h4><p>task lifecycle contract</p><div class='micro'>Supports authority mapping and explains queue/task governance provenance without exposing business facts.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/receipts/</h4><p>authority-backed execution receipt registry</p><div class='micro'>Supports freshness and coverage summaries without expanding authority beyond existing derived read models.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md</h4><p>runtime governance/model documentation</p><div class='micro'>Safe provenance source for source coverage and authority mapping descriptions.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/runtime/polaris_dashboard.health.json</h4><p>runtime-derived dashboard health artifact</p><div class='micro'>Health/readiness snapshot is suitable for read-only runtime status and source coverage panels.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/runtime/polaris_dashboard.state.json</h4><p>runtime-derived dashboard state artifact</p><div class='micro'>Canonical local-static-first derived state for dashboard panes, slots, and runtime summaries.</div></div><span class='pill ok'>covered</span></article><article class='list-row'><div><h4>control_plane/tasks/</h4><p>authority-backed task registry</p><div class='micro'>Can contribute freshness and coverage metadata, but direct task facts should continue to flow through derived runtime state.</div></div><span class='pill ok'>covered</span></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Validation report</h3><p>Machine-readable publish gate results for atomic artifact release.</p></div><span class="pill">Validation</span></div><div class="list-stack"><article class='list-row'><div><h4>future_adapter_schema_awareness</h4><p>Future adapter slots preserve schema source, inventory source, metadata scope, and schema-aware labels.</p><div class='micro'>control_plane/contracts/agent_slot_schema_contract.json</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>health_payload_integrity</h4><p>Health payload includes overall_status.</p><div class='micro'>control_plane/runtime/polaris_dashboard.health.json</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>state_health_match</h4><p>state.health matches staged health payload.</p><div class='micro'>control_plane/runtime/polaris_dashboard.state.json</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>static_html_template_resolution</h4><p>Static HTML has no unreplaced server-side template tokens.</p><div class='micro'>control_plane/runtime/polaris_dashboard.static.html</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>static_html_required_panels</h4><p>Static HTML contains required dashboard panels and governance cues.</p><div class='micro'>control_plane/runtime/polaris_dashboard.static.html</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>investment_workspace_status</h4><p>investment_workspace remains authority_guarded.</p><div class='micro'>control_plane/runtime/runtime_data_surface_inventory.json</div></div><span class='pill ok'>pass</span></article><article class='list-row'><div><h4>investment_workspace_blocklist</h4><p>investment_workspace blocked_source_count=3.</p><div class='micro'>control_plane/runtime/runtime_data_surface_inventory.json</div></div><span class='pill ok'>pass</span></article></div></div>
+          <div class="panel span6"><div class="panel-head"><div><h3>Runtime file movement</h3><p>Derived state and runtime surfaces that back the static desktop control panel.</p></div><span class="pill">Runtime files</span></div><table><thead><tr><th>Name</th><th>Updated</th><th>Size</th><th>Path</th></tr></thead><tbody><tr><td></td><td>2026-09-27T12:11:36+08:00</td><td>2744</td><td>control_plane/runtime/polaris_dashboard.validation_report.json</td></tr><tr><td></td><td>2026-09-27T12:11:36+08:00</td><td>69544</td><td>control_plane/runtime/polaris_dashboard.static.html</td></tr><tr><td></td><td>2026-09-27T12:11:36+08:00</td><td>2022</td><td>control_plane/runtime/polaris_dashboard.health.json</td></tr><tr><td></td><td>2026-09-27T12:11:36+08:00</td><td>108982</td><td>control_plane/runtime/polaris_dashboard.state.json</td></tr><tr><td></td><td>2026-09-27T12:11:17+08:00</td><td>7724</td><td>control_plane/runtime/queue_lifecycle_inventory.json</td></tr><tr><td></td><td>2026-09-27T12:10:26+08:00</td><td>9448</td><td>control_plane/runtime/polaris_agent_slots.v1c.json</td></tr><tr><td></td><td>2026-09-27T12:04:02+08:00</td><td>107929</td><td>control_plane/runtime/polaris_dashboard.py</td></tr><tr><td></td><td>2026-09-27T11:47:18+08:00</td><td>131721</td><td>control_plane/runtime/__pycache__/polaris_dashboard.cpython-313.pyc</td></tr><tr><td></td><td>2026-09-27T11:41:25+08:00</td><td>3994</td><td>control_plane/runtime/__pycache__/polaris_desktop.cpython-313.pyc</td></tr><tr><td></td><td>2026-09-27T11:41:25+08:00</td><td>2793</td><td>control_plane/runtime/polaris_desktop.py</td></tr><tr><td></td><td>2026-09-27T11:35:48+08:00</td><td>6522</td><td>control_plane/runtime/queue_lifecycle_inventory.py</td></tr><tr><td></td><td>2026-09-26T21:27:34+08:00</td><td>141383</td><td>control_plane/runtime/__pycache__/polaris_dashboard.cpython-314.pyc</td></tr><tr><td></td><td>2026-09-26T21:27:30+08:00</td><td>9707</td><td>control_plane/runtime/__pycache__/test_validation_gate_probe.cpython-314-pytest-9.0.2.pyc</td></tr><tr><td></td><td>2026-09-26T21:21:38+08:00</td><td>5934</td><td>control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md</td></tr><tr><td></td><td>2026-09-26T21:19:43+08:00</td><td>4075</td><td>control_plane/runtime/queue_lifecycle_metadata_correction.report.json</td></tr><tr><td></td><td>2026-09-26T21:19:22+08:00</td><td>5360</td><td>control_plane/runtime/queue_lifecycle_metadata_correction.py</td></tr></tbody></table></div>
+          <div class="panel span12"><div class="panel-head"><div><h3>Operational posture</h3><p>Local-static-first means the shell remains valid even when some runtime capabilities degrade.</p></div><span class="pill">Policy</span></div><div class="hero-grid"><div class="panel span3"><div class="kpi-label">Desktop entry</div><div class="kpi-note">pywebview / static HTML path remains a first-class delivery channel.</div></div><div class="panel span3"><div class="kpi-label">Bind capability</div><div class="kpi-note">Socket bind status is diagnostic, not the sole success condition.</div></div><div class="panel span3"><div class="kpi-label">Derived artifacts</div><div class="kpi-note">state.json and health.json are rebuildable outputs, never authority sources.</div></div><div class="panel span3"><div class="kpi-label">Inspection flow</div><div class="kpi-note">Operators can inspect receipts and runtime files without leaving the shell model.</div></div></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <aside class="inspector">
+    <h3>Inspector</h3>
+    <div class="inspector-block">
+      <h4>Focused agent slot</h4>
+      <p><strong>Perplexity</strong> is rendered as the default v1-C pane focus. Role: <span class="mono">controller</span>. Status: <span class="mono">active</span>.</p>
+    </div>
+    <div class="inspector-block">
+      <h4>Inspector summary</h4>
+      <p>Primary controller for planning, implementation, validation, and acceptance within authority-file boundaries.</p>
+      <ul><li>Authority-file-backed execution</li><li>Direct owner for current Polaris evolution lane</li></ul>
+    </div>
+    <div class="inspector-block">
+      <h4>Authority / freshness</h4>
+      <ul>
+        <li>Mode: <span class="mono">local-static-first</span></li>
+        <li>Generated: <span class="mono">2026-09-27T12:12:07+08:00</span></li>
+        <li>Static HTML: <span class="mono">control_plane/runtime/polaris_dashboard.static.html</span></li>
+        <li>Derived state: <span class="mono">control_plane/runtime/polaris_dashboard.state.json</span></li>
+        <li>Schema source: <span class="mono">control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C_DRAFT.md</span></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script id="slot-data" type="application/json">[{&quot;slot_id&quot;: &quot;perplexity&quot;, &quot;agent_key&quot;: &quot;Perplexity&quot;, &quot;display_name&quot;: &quot;Perplexity&quot;, &quot;role&quot;: &quot;controller&quot;, &quot;status&quot;: &quot;active&quot;, &quot;status_reason&quot;: &quot;Owns at least one active authority-backed control-plane task.&quot;, &quot;current_task&quot;: {&quot;task_id&quot;: &quot;20260926_polaris_control_panel_v1c_agent_slots&quot;, &quot;title&quot;: &quot;Polaris Control Panel v1-C: Agent slots / pane contracts&quot;, &quot;status&quot;: &quot;ACTIVE&quot;, &quot;task_mode&quot;: &quot;EXECUTION_AUTHORIZED&quot;, &quot;path&quot;: &quot;control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json&quot;}, &quot;handoff&quot;: {&quot;state&quot;: &quot;not_required&quot;, &quot;target_agent&quot;: null, &quot;reason&quot;: &quot;Current control-plane work remains inside allowed paths and direct controller authority.&quot;}, &quot;capabilities&quot;: [{&quot;name&quot;: &quot;planning&quot;, &quot;status&quot;: &quot;available&quot;, &quot;detail&quot;: &quot;Can plan control-plane evolution and define bounded task scope.&quot;}, {&quot;name&quot;: &quot;implementation&quot;, &quot;status&quot;: &quot;available&quot;, &quot;detail&quot;: &quot;Can implement local control-plane changes within allowed paths.&quot;}, {&quot;name&quot;: &quot;validation&quot;, &quot;status&quot;: &quot;available&quot;, &quot;detail&quot;: &quot;Can run local tests, rebuild derived state, and perform desktop QA.&quot;}], &quot;evidence&quot;: {&quot;receipt_count&quot;: 1, &quot;recent_receipts&quot;: [&quot;control_plane/receipts/20260926__20260925_polaris_dynamic_control_plane_v1a__implementation_receipt.md&quot;], &quot;related_runtime_artifacts&quot;: [&quot;control_plane/runtime/polaris_dashboard.state.json&quot;, &quot;control_plane/runtime/polaris_dashboard.static.html&quot;]}, &quot;inspector&quot;: {&quot;summary&quot;: &quot;Primary controller for planning, implementation, validation, and acceptance within authority-file boundaries.&quot;, &quot;highlights&quot;: [&quot;Authority-file-backed execution&quot;, &quot;Direct owner for current Polaris evolution lane&quot;], &quot;labels&quot;: [&quot;controller&quot;, &quot;primary&quot;, &quot;control-plane&quot;]}, &quot;updated_at&quot;: &quot;2026-09-27T12:09:17+08:00&quot;, &quot;schema_id&quot;: &quot;polaris.agent_slot.v1&quot;, &quot;schema_contract_path&quot;: &quot;control_plane/contracts/agent_slot_schema_contract.json&quot;, &quot;validation_errors&quot;: []}, {&quot;slot_id&quot;: &quot;hermes&quot;, &quot;agent_key&quot;: &quot;Hermes&quot;, &quot;display_name&quot;: &quot;Hermes&quot;, &quot;role&quot;: &quot;bridge&quot;, &quot;status&quot;: &quot;idle&quot;, &quot;status_reason&quot;: &quot;Tracked in authority files without active execution pressure.&quot;, &quot;current_task&quot;: {&quot;task_id&quot;: &quot;20260926_desktop_runtime_dependency_alignment&quot;, &quot;title&quot;: &quot;Desktop runtime dependency alignment&quot;, &quot;status&quot;: &quot;COMPLETED&quot;, &quot;task_mode&quot;: &quot;EXECUTION_AUTHORIZED&quot;, &quot;path&quot;: &quot;control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json&quot;}, &quot;handoff&quot;: {&quot;state&quot;: &quot;informational_only&quot;, &quot;target_agent&quot;: null, &quot;reason&quot;: &quot;Bridge stays idle unless a bounded step exceeds current tool or environment access.&quot;}, &quot;capabilities&quot;: [{&quot;name&quot;: &quot;restricted_step_bridge&quot;, &quot;status&quot;: &quot;available&quot;, &quot;detail&quot;: &quot;Can perform tightly bounded environment or file actions when explicitly delegated.&quot;}, {&quot;name&quot;: &quot;desktop_runtime_support&quot;, &quot;status&quot;: &quot;available&quot;, &quot;detail&quot;: &quot;Can help validate native desktop launcher constraints when direct execution is blocked.&quot;}], &quot;evidence&quot;: {&quot;receipt_count&quot;: 0, &quot;recent_receipts&quot;: [], &quot;related_runtime_artifacts&quot;: []}, &quot;inspector&quot;: {&quot;summary&quot;: &quot;Restricted-action bridge used only when the controller cannot complete a bounded environment or permission step directly.&quot;, &quot;highlights&quot;: [&quot;Bounded bridge only&quot;, &quot;Does not redefine authority order&quot;], &quot;labels&quot;: [&quot;bridge&quot;, &quot;bounded&quot;, &quot;support&quot;]}, &quot;updated_at&quot;: &quot;2026-09-27T11:41:25+08:00&quot;, &quot;schema_id&quot;: &quot;polaris.agent_slot.v1&quot;, &quot;schema_contract_path&quot;: &quot;control_plane/contracts/agent_slot_schema_contract.json&quot;, &quot;validation_errors&quot;: []}, {&quot;slot_id&quot;: &quot;pi_agent&quot;, &quot;agent_key&quot;: &quot;Pi Agent&quot;, &quot;display_name&quot;: &quot;Pi Agent&quot;, &quot;role&quot;: &quot;investment_adapter&quot;, &quot;status&quot;: &quot;unavailable&quot;, &quot;status_reason&quot;: &quot;No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;, &quot;current_task&quot;: null, &quot;handoff&quot;: {&quot;state&quot;: &quot;informational_only&quot;, &quot;target_agent&quot;: null, &quot;reason&quot;: &quot;Reserved for later-phase investment workspace bridge work; not active in v1-C. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;}, &quot;capabilities&quot;: [{&quot;name&quot;: &quot;investment_context_bridge&quot;, &quot;status&quot;: &quot;planned&quot;, &quot;detail&quot;: &quot;Reserved bridge placeholder pending authority-backed investment workspace linkage. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6.&quot;}], &quot;evidence&quot;: {&quot;receipt_count&quot;: 0, &quot;recent_receipts&quot;: [], &quot;related_runtime_artifacts&quot;: []}, &quot;inspector&quot;: {&quot;summary&quot;: &quot;Future adapter slot for investment workspace linkage in later Polaris phases. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.&quot;, &quot;highlights&quot;: [&quot;Reserved slot&quot;, &quot;No live investment execution in v1-C&quot;, &quot;Metadata-safe sources: 6&quot;, &quot;Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders&quot;], &quot;labels&quot;: [&quot;adapter&quot;, &quot;future&quot;, &quot;investment&quot;, &quot;schema-aware&quot;, &quot;informational-only&quot;]}, &quot;updated_at&quot;: &quot;2026-09-27T12:12:07+08:00&quot;, &quot;schema_id&quot;: &quot;polaris.agent_slot.v1&quot;, &quot;schema_contract_path&quot;: &quot;control_plane/contracts/agent_slot_schema_contract.json&quot;, &quot;validation_errors&quot;: []}, {&quot;slot_id&quot;: &quot;cursor&quot;, &quot;agent_key&quot;: &quot;Cursor&quot;, &quot;display_name&quot;: &quot;Cursor&quot;, &quot;role&quot;: &quot;editor_adapter&quot;, &quot;status&quot;: &quot;unavailable&quot;, &quot;status_reason&quot;: &quot;No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;, &quot;current_task&quot;: null, &quot;handoff&quot;: {&quot;state&quot;: &quot;informational_only&quot;, &quot;target_agent&quot;: null, &quot;reason&quot;: &quot;Shown as an editor adapter without live editor-side coupling in the read model. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;}, &quot;capabilities&quot;: [{&quot;name&quot;: &quot;editor_context&quot;, &quot;status&quot;: &quot;planned&quot;, &quot;detail&quot;: &quot;Reserved editor-context placeholder pending authority-backed workspace exposure. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6.&quot;}], &quot;evidence&quot;: {&quot;receipt_count&quot;: 0, &quot;recent_receipts&quot;: [], &quot;related_runtime_artifacts&quot;: []}, &quot;inspector&quot;: {&quot;summary&quot;: &quot;Editor-context adapter slot for code navigation and development workspace presence. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.&quot;, &quot;highlights&quot;: [&quot;Editor adapter&quot;, &quot;Presentation only in v1-C&quot;, &quot;Metadata-safe sources: 6&quot;, &quot;Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders&quot;], &quot;labels&quot;: [&quot;adapter&quot;, &quot;editor&quot;, &quot;context&quot;, &quot;schema-aware&quot;, &quot;informational-only&quot;]}, &quot;updated_at&quot;: &quot;2026-09-27T12:12:07+08:00&quot;, &quot;schema_id&quot;: &quot;polaris.agent_slot.v1&quot;, &quot;schema_contract_path&quot;: &quot;control_plane/contracts/agent_slot_schema_contract.json&quot;, &quot;validation_errors&quot;: []}, {&quot;slot_id&quot;: &quot;workbuddy&quot;, &quot;agent_key&quot;: &quot;WorkBuddy&quot;, &quot;display_name&quot;: &quot;WorkBuddy&quot;, &quot;role&quot;: &quot;ops_adapter&quot;, &quot;status&quot;: &quot;idle&quot;, &quot;status_reason&quot;: &quot;No current authority-backed task is assigned to this slot. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;, &quot;current_task&quot;: null, &quot;handoff&quot;: {&quot;state&quot;: &quot;informational_only&quot;, &quot;target_agent&quot;: null, &quot;reason&quot;: &quot;Auxiliary slot remains passive unless surfaced by explicit authority-backed activity. Metadata scope: control_plane/runtime/POLARIS_RUNTIME_STATE_MODEL.md, control_plane/contracts/agent_slot_schema_contract.json, control_plane/contracts/task_lifecycle_contract.json, control_plane/active/CONTROL-PLANE-P1-TASK-CARDS.md, control_plane/tasks/.&quot;}, &quot;capabilities&quot;: [{&quot;name&quot;: &quot;ops_context&quot;, &quot;status&quot;: &quot;planned&quot;, &quot;detail&quot;: &quot;Reserved ops-context placeholder pending authority-backed auxiliary exposure. Schema-aware placeholder from control_plane/contracts/agent_slot_schema_contract.json; inventory control_plane/runtime/runtime_data_surface_inventory.json; metadata-safe sources 6.&quot;}], &quot;evidence&quot;: {&quot;receipt_count&quot;: 0, &quot;recent_receipts&quot;: [], &quot;related_runtime_artifacts&quot;: []}, &quot;inspector&quot;: {&quot;summary&quot;: &quot;Auxiliary operations slot for environment and housekeeping context when surfaced by authority files. Schema source: control_plane/contracts/agent_slot_schema_contract.json. Inventory source: control_plane/runtime/runtime_data_surface_inventory.json.&quot;, &quot;highlights&quot;: [&quot;Ops adapter&quot;, &quot;Optional auxiliary context&quot;, &quot;Metadata-safe sources: 6&quot;, &quot;Capability empty semantics: allowed only for future_adapter or explicitly reserved schema placeholders&quot;], &quot;labels&quot;: [&quot;adapter&quot;, &quot;ops&quot;, &quot;auxiliary&quot;, &quot;schema-aware&quot;, &quot;informational-only&quot;]}, &quot;updated_at&quot;: &quot;2026-09-27T12:12:07+08:00&quot;, &quot;schema_id&quot;: &quot;polaris.agent_slot.v1&quot;, &quot;schema_contract_path&quot;: &quot;control_plane/contracts/agent_slot_schema_contract.json&quot;, &quot;validation_errors&quot;: []}]</script>
+<script>
+(function () {
+  const dataNode = document.getElementById('slot-data');
+  if (!dataNode) return;
+  let slots = [];
+  try { slots = JSON.parse(dataNode.textContent || '[]'); } catch (_) { return; }
+  if (!Array.isArray(slots) || !slots.length) return;
+
+  const buttons = Array.from(document.querySelectorAll('.slot-button[data-slot-id]'));
+  const els = {
+    name: document.getElementById('focused-slot-name'),
+    role: document.getElementById('focused-slot-role'),
+    reason: document.getElementById('focused-slot-reason'),
+    task: document.getElementById('focused-slot-task'),
+    handoff: document.getElementById('focused-slot-handoff'),
+    statusPill: document.getElementById('focused-slot-status-pill'),
+    capabilities: document.getElementById('focused-slot-capabilities'),
+    receipts: document.getElementById('focused-slot-receipts'),
+    artifacts: document.getElementById('focused-slot-runtime-artifacts')
+  };
+
+  const statusClass = (value) => {
+    const token = String(value || '').toUpperCase();
+    if (['ACTIVE', 'READY', 'COMPLETED', 'HEALTHY', 'OK'].includes(token)) return 'ok';
+    if (['FAILED', 'ERROR', 'BAD'].includes(token)) return 'bad';
+    return 'warn';
+  };
+
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]
+  ));
+
+  const capabilityHtml = (slot) => ((slot.capabilities || []).map((cap) =>
+    `<article class='list-row'><div><h4>${esc(cap.name || 'unknown-capability')}</h4><p>${esc(cap.detail || 'No detail')}</p></div><span class='pill ${statusClass(cap.status)}'>${esc(cap.status || 'unknown')}</span></article>`
+  ).join('')) || "<article class='list-row'><div><h4>No capabilities</h4><p>No focused slot capability data.</p></div></article>";
+
+  const receiptHtml = (slot) => ((((slot.evidence || {}).recent_receipts) || []).map((receipt) => {
+    const name = String(receipt || '').split('/').pop() || 'unknown-receipt';
+    return `<article class='list-row'><div><h4>${esc(name)}</h4><p>${esc(receipt)}</p></div></article>`;
+  }).join('')) || "<article class='list-row'><div><h4>No receipts</h4><p>No recent evidence artifacts linked to the focused slot.</p></div></article>";
+
+  const artifactHtml = (slot) => ((((slot.evidence || {}).related_runtime_artifacts) || []).map((artifact) => {
+    const name = String(artifact || '').split('/').pop() || 'unknown-artifact';
+    return `<article class='list-row'><div><h4>${esc(name)}</h4><p>${esc(artifact)}</p></div></article>`;
+  }).join('')) || "<article class='list-row'><div><h4>No runtime artifacts</h4><p>No related runtime artifacts attached to the focused slot.</p></div></article>";
+
+  const applySlot = (slotId) => {
+    const slot = slots.find((item) => item.slot_id === slotId) || slots[0];
+    if (!slot) return;
+
+    buttons.forEach((btn) => {
+      const selected = btn.dataset.slotId === slot.slot_id;
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.classList.toggle('is-selected', selected);
+    });
+
+    if (els.name) els.name.textContent = slot.display_name || 'Unknown slot';
+    if (els.role) els.role.textContent = slot.role || 'unknown';
+    if (els.reason) els.reason.textContent = ((slot.inspector || {}).summary) || slot.status_reason || 'No summary available.';
+    if (els.task) els.task.textContent = ((slot.current_task || {}).task_id) || 'none';
+    if (els.handoff) els.handoff.textContent = ((slot.handoff || {}).state) || 'none';
+
+    if (els.statusPill) {
+      els.statusPill.textContent = slot.status || 'unknown';
+      els.statusPill.className = `pill ${statusClass(slot.status)}`;
+    }
+    if (els.capabilities) els.capabilities.innerHTML = capabilityHtml(slot);
+    if (els.receipts) els.receipts.innerHTML = receiptHtml(slot);
+    if (els.artifacts) els.artifacts.innerHTML = artifactHtml(slot);
+  };
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => applySlot(btn.dataset.slotId));
+    btn.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        applySlot(btn.dataset.slotId);
+      }
+    });
+  });
+
+  const defaultButton = buttons.find((btn) => btn.dataset.slotId === 'perplexity') || buttons[0];
+  if (defaultButton) applySlot(defaultButton.dataset.slotId);
+})();
+</script>
+
+</body>
+</html>

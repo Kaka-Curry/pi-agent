@@ -1,0 +1,230 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260923_fix_c13_b_proposal",
+  "requested_by": "Kaka",
+  "orchestrator": "Hermes",
+  "execution_agent": "Claude Code",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "status": "COMPLETED",
+  "created_at": "2026-09-23T09:25:25+08:00",
+  "expires_at": "2026-09-24T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "为 FIX-C13-B 产出只读工程方案、schema、兼容策略、unified diff 草案、测试计划与回滚方案",
+  "objective_frozen_statement": "为 ml_rank_lens / triad_board / refresh_audit_lenses 引入 provenance（written_by / written_at / writer_run_id / writers[]），先解决可观测性与合法写入识别，不改变业务行为。",
+  "inputs": [
+    {
+      "path": "SYSTEM_ROLE_CONTRACT.md",
+      "sha256": "d5e1ef7c442ac652c93c2c30402e5e684dd795ce606f50915e6b0d7e4c7877ac",
+      "bytes": 4369,
+      "mtime": "2026-09-23T09:21:30+08:00",
+      "role": "角色/授权/交接契约（权威优先级最高）"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "84c7e63e56e1c5d601f4cf5e9d4ed216b8412b3d15b5efd65fd3fb4654271fee",
+      "bytes": 3383,
+      "mtime": "2026-09-23T09:20:19+08:00",
+      "role": "项目既有生产约束（禁止改打分数学/权重/调度等）"
+    },
+    {
+      "path": "output/audit/c12_c13_governance_audit_20260923.md",
+      "sha256": "7c5f58af7c4a4d3cda889ba703caa93098285221b76024e28a819c9dd9119971",
+      "bytes": 16956,
+      "mtime": "2026-09-23T09:06:55+08:00",
+      "role": "上游只读审计（C12/C13 事实时间线、双写者结构、U-1 未验证项）"
+    },
+    {
+      "path": "daily_sanity_check.py",
+      "sha256": "2ba80f94b677697d6d8cf82fc37cb19196680ca4db8dca5adcc1d457258faa62",
+      "bytes": 57480,
+      "mtime": "2026-09-20T10:42:18+08:00",
+      "role": "C13 判定实现（LATEST_WINS_SOURCES / _refresher_window / 第二写者判定）"
+    },
+    {
+      "path": "feedback/ml_rank_lens.py",
+      "sha256": "5a9db647985587e040a56ac31eb7ea2cc642a38bc6f97e66844b444f7f4211e3",
+      "bytes": 14471,
+      "mtime": "2026-08-29T19:50:16+08:00",
+      "role": "ml_rank_lens.json 写入方（两个写入点：主线 + 早退分支）"
+    },
+    {
+      "path": "triad_dispatch.py",
+      "sha256": "a108358fac2a25717d97d6e9f38f799bd79cba47bd475d6d8b63778211468677",
+      "bytes": 11253,
+      "mtime": "2026-09-10T20:37:58+08:00",
+      "role": "triad_board.json 写入方（write_board() 单一写入点）"
+    },
+    {
+      "path": "refresh_audit_lenses.sh",
+      "sha256": "be2fd14b02b2880ae8a99ec08ab1b0a4f3301d59cc4b68cb493adce3bdea20ff",
+      "bytes": 11156,
+      "mtime": "2026-09-15T06:56:44+08:00",
+      "role": "审计透镜刷新器（产 audit_lens_last_run.json；writer_run_id 自然来源 LOG_DIR）"
+    }
+  ],
+  "upstream_artifacts": [
+    {
+      "path": "output/audit/c13_b_writer_provenance_proposal_20260923.md",
+      "sha256": "10069ebe965fcb2f77b644e8a205c4000d10ab44512e9e502d973b52d47a9c4e",
+      "bytes": 23280,
+      "lines": 372,
+      "mtime": "2026-09-23T09:09:19+08:00",
+      "claimed_writer": "PI Agent (READ_ONLY_GOVERNANCE_UPDATE_ONLY, execution_authorized=false)",
+      "note": "**同类方案已存在**（§A 已证事实 / §B 拟修改清单 / §C schema / §D 消费者兼容 / §E 逐文件 unified diff 草案（未应用）/ §F 测试计划（未执行）/ §G 回滚+验收 / §H 需 Kaka 授权写入动作 / §I 设计选择 D-1..D-5 / §J 未验证项 U-1..U-6 / §K 边界声明）。执行代理必须先读它，再决定增量：允许**把它当作上游冻结输入做互校、找缺口、补测试与回滚细节**；**禁止**换一套命名另起一套等价方案，**禁止**重复落盘同义文档。"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/tasks/pending/",
+    "control_plane/receipts/",
+    "output/audit/"
+  ],
+  "allowed_actions": [
+    "read",
+    "analyze",
+    "propose",
+    "write_task_card",
+    "write_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "prohibited_actions": [
+    "修改任何生产代码 / 脚本 / 调度 / 配置 / 数据 / 持仓 / 交易 / 评分 / 发布 / 审计结果",
+    "运行日链、刷新器、发布器、Hermes 优化器或任何会写业务文件的命令",
+    "推断 UNKNOWN 写入来源；证据不足时任务卡与方案中必须保持 UNKNOWN",
+    "自行扩权：发现授权或职责冲突时必须停止并转入 awaiting_approval",
+    "应用任何补丁（PROPOSAL_ONLY 禁止 apply/patch/写回）",
+    "编辑 input 清单内的 4 个源码/脚本文件（本卡只读它们）",
+    "修改 data/holdings.json、data/dual_account_holdings.json、双账户派生副本或其任何上游事实",
+    "改评分数学 / 因子公式 / 权重 / 选股闸门 / PIT 写回 / 实验臂",
+    "改 cron / launchd / 写入窗口 / 刷新频率",
+    "改发布策略 / manifest 降级规则 / 白名单 / 发布门禁",
+    "git 写操作（commit / push / reset / checkout / rebase / filter-branch）",
+    "读取或输出密钥（api_key / token / 凭证值）"
+  ],
+  "required_deliverables": [
+    {
+      "id": "DEL-1",
+      "name": "只读工程方案",
+      "acceptance": "给出写入点清单（文件 + 函数 + 行号锚点）、每个写入点需注入的字段、以及不改变写出时机/内容语义的论证"
+    },
+    {
+      "id": "DEL-2",
+      "name": "provenance schema",
+      "acceptance": "字段级规格：written_by / written_at / writer_run_id / writers[]，含类型、时区要求、上限、缺失时行为；形态选择（嵌套 vs 扁平）必须标注为**待 Kaka 裁定**，不得当成既成事实"
+    },
+    {
+      "id": "DEL-3",
+      "name": "兼容策略",
+      "acceptance": "覆盖全部具名键消费者（至少 LATEST_WINS_SOURCES 4 项）与 C13 判定分支：新增字段对老消费者零影响；C13 用 provenance 区分合法写入者与 UNKNOWN_WRITER；保留无 provenance 时的兼容回退分支"
+    },
+    {
+      "id": "DEL-4",
+      "name": "unified diff 草案",
+      "acceptance": "逐文件 diff（含文件路径与上下文），**明确标注 UNAPPLIED**；diff 必须不改变写出时机、不改变既有键语义、不改打分数学"
+    },
+    {
+      "id": "DEL-5",
+      "name": "测试计划",
+      "acceptance": "至少覆盖：正常 provenance 写入、早退分支写入、模拟未知写入者（UNKNOWN_WRITER 判定）、老产物无 provenance 的回退分支；逐条给出可执行命令与预期输出"
+    },
+    {
+      "id": "DEL-6",
+      "name": "回滚方案",
+      "acceptance": "回滚点（备份清单或 git 回退范围）、回滚命令、产物侧是否需要回滚的判定与理由、写前/写后哈希基线"
+    }
+  ],
+  "deliverable_constraints": {
+    "patch_application": "FORBIDDEN",
+    "must_state_proposal_only": true,
+    "must_not_modify_production_code": true,
+    "must_keep_design_choices_as_pending_decision": true,
+    "evidence_rule": "每条已证事实必须附证据（文件 + 行号或 grep 命中）；无证据的必须列入 UNKNOWN，不得以结构相似性替代直接证据"
+  },
+  "unknowns_to_preserve": [
+    {
+      "id": "U-1",
+      "item": "2026-09-22 20:30:08/09 的 ml_rank_lens.json + triad_board.json 连写的具体调用者",
+      "status": "UNKNOWN",
+      "required_wording": "在任务卡产出的方案中保持为 UNKNOWN（禁止归因、禁止据此修改任何写入方），**除非出现新证据**",
+      "existing_evidence": "结构上符合 daily_core.run_pipeline() 的连写特征（L541→L546，相隔约 1s）；但 workbuddy.db automation_runs 该时段无运行、daily_decision_attempts.log 无 20:30 档、launchd_daily_decision.out 未覆盖该时刻",
+      "evidence_needed": "daily_core 执行 wrapper 的 pid + argv + 起止时刻记录"
+    },
+    {
+      "id": "U-2..U-6",
+      "item": "上游提案 §J 其余未验证项（范围外两文件写入点结构、全部消费者调用图、output_cleanup.py 白名单、刷新器失败路径落盘顺序、SKIP_TRIAD_BOARD 设计意图）",
+      "status": "UNKNOWN",
+      "required_wording": "保持 UNKNOWN；如需查证须另获读取授权（不得顺手扩读）"
+    }
+  ],
+  "acceptance": [
+    "任务卡成功写入 pending",
+    "不改任何业务/代码/调度/数据文件",
+    "任务卡明确要求 Claude Code 仅输出方案，不应用补丁",
+    "任务卡明确保留 2026-09-22 20:30:08/09 来源为 UNKNOWN，除非新证据出现"
+  ],
+  "acceptance_of_proposal_deliverable": [
+    "DEL-1..DEL-6 六件全部产出，且每件满足其 acceptance 字段",
+    "越界写入 = 0（以窗口前后文件清单对账为证），仅允许写 control_plane/receipts/ 与允许路径内的方案文件",
+    "不得出现已应用补丁；所有 diff 标注 UNAPPLIED 且未被写入生产文件",
+    "U-1 全篇保持 UNKNOWN 表述",
+    "输入文件哈希在本任务前后一致（见 inputs[].sha256）"
+  ],
+  "rollback": "删除该任务卡文件即可（无副作用）：rm control_plane/tasks/pending/20260923_fix_c13_b_proposal.json",
+  "rollback_scope": "本卡不做任何生产写入，故无数据/代码回滚需求；回执按需删除 control_plane/receipts/20260923_fix_c13_b_proposal_receipt.md",
+  "expected_receipt": {
+    "path": "control_plane/receipts/",
+    "must_contain": [
+      "已读取输入文件列表（含哈希）",
+      "产物路径",
+      "未修改业务/代码/调度/持仓/交易文件的声明",
+      "越界写入核验（窗口对账）",
+      "阻塞原因与下一步所需授权（如未完成）"
+    ]
+  },
+  "boundary_conflict_policy": {
+    "on_conflict": "STOP，不自行扩权",
+    "action": "将任务卡移入 control_plane/tasks/awaiting_approval/ 并在回执写明冲突点与所需授权",
+    "triggers": [
+      "任务要求与 SYSTEM_ROLE_CONTRACT.md 的角色/权限/高风险域闸门冲突",
+      "需要触碰 prohibited_domains 或 allowed_paths 之外的路径",
+      "需要设置 SKIP_TRIAD_BOARD / 改调度 / 改发布策略 / 改评分数学",
+      "需要真实运行日链、刷新器、发布器",
+      "需要把 UNKNOWN 变成已确认事实"
+    ]
+  },
+  "notes": [
+    "本卡对应上游治理建议的执行顺序第 1 项（FIX-C13-B 写入者自证），属**不改业务行为**的可观测性改造。",
+    "FIX-C13-A（唯一写者裁定）与 FIX-C13-D（节奏对齐）**不在本卡范围**，且仍需 Kaka 显式授权，不得由执行代理顺手纳入。",
+    "§I 的 D-1..D-5 与 §H 的 H-1..H-7 属**Kaka 裁定/授权项**，执行代理只可复述与列影响，不可代决。",
+    "本卡由 Hermes 创建（orchestrator 职责：任务卡创建与只读方案编排）；Hermes 不代跑该卡。"
+  ],
+  "id": "20260923_fix_c13_b_proposal",
+  "bucket": "completed",
+  "updated_at": "2026-09-26T13:19:43+00:00",
+  "metadata_corrections": [
+    {
+      "timestamp": "2026-09-26T13:19:43+00:00",
+      "tool": "queue_lifecycle_metadata_correction.py",
+      "reason": "Stage-2 metadata correction: normalize completed historical task card to canonical completed metadata."
+    }
+  ],
+  "completed_at": "2026-09-26T13:19:43+00:00",
+  "closeout_receipt": "control_plane/receipts/20260923_fix_c13_b_proposal__HISTORICAL_METADATA_CLOSEOUT.md",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Backfill completed-task audit fields without altering historical execution facts."
+  }
+}

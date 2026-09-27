@@ -1,0 +1,23 @@
+- Task ID: 20260923-FIX-C13-B-PROPOSAL
+Receipt written: `/Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260923_fix_c13_b_proposal_agent_receipt.md` (33,394 B) — the only file this session wrote.
+
+status: awaiting_approval
+- Session layer (read declared inputs + write one receipt) fully satisfied; card layer not: the card names `execution_agent = Claude Code` and its note says Hermes doesn't run the card, yet `control_plane/task_dispatcher.py` (L119-125) invoked Hermes and `validate()` (L48-59) never checks `execution_agent`. DEL-1..DEL-6 were therefore not produced as six standalone docs — I delivered intercheck + gaps inside the receipt instead (the card forbids duplicate synonymous documents).
+
+Read (16 files + 3 narrow greps): the 7 declared inputs, the upstream PI proposal (all of §A–§K), the running task card, prior orchestrator receipt, control_plane README/dispatcher, plus audit_lens_last_run.json / ml_rank_lens.json / triad_board.json for provenance-absence evidence. Byte counts match every declared `bytes` field (4,369 / 3,383 / 16,956 / 57,480 / 14,471 / 11,253 / 11,156 / 23,280). Hashes were NOT recomputed — no shell tool exists in this session, so I marked them declared-only rather than claim verification.
+
+Incremental findings (all evidence-cited; no upstream section restated):
+- A-1 corrected: ml_rank_lens.json has THREE write points (L234 / L255 / L362), not two. L234 (`prices.empty`) also lacks a `signal_date` key entirely, so that state lands in C13's `nostamp` branch.
+- G-3/G-4: §E's diffs are not applyable — `@@` placeholders, no line numbers/context, and four undefined symbols (`_load_prior`, `_provenance` in triad_dispatch, `_append_writers`, `unknown`/`mismatch` lists).
+- G-5: under D-2 option (a) the two `KNOWN_WRITERS` entries for a_stock_ml_lens/kronos_lens are inert — those files never get provenance, so the false "第二写者" on exactly those two sources survives.
+- G-6/G-7/G-8: mtime-vs-written_at comparison is cross-timezone unsafe; the refresher ledger conflates written_by with triggered_by; writers[] cap is 10 vs 50 in two places.
+- G-9 (new): the key name `provenance` is already taken in this repo — pool_snapshot.py L93-99 (string value) and wb_period_ab.py L739 (different-meaning dict) — so D-1 should additionally cover key naming.
+- Verified unaffected: `_refresher_window` takes `generated_at[:19]` (L799) and the live value is `2026-09-20T11:17:12`, so adding a timezone cannot shift the window.
+- U-5 / audit U-2 (refresher failure path skipping the summary write) is resolvable from a declared input: `exit 0/1` sits after the write at L248-257, so it can't skip — I flagged the evidence but did not flip the card's UNKNOWN label.
+- U-1 kept verbatim as UNKNOWN, zero attribution; U-2/U-3/U-4/U-6 untouched and not read.
+
+No protected domain modified: no holdings, trading, scoring math, schedules, publish policy, or the four input source/script files were changed; no patch applied (all diffs marked UNAPPLIED); no commands run. One caveat stated plainly in the receipt: window reconciliation (find/comm/git status) could not be executed here — no shell tool — so it is logged as NOT_PERFORMED_BY_AGENT with the commands for Hermes/编排层 to run.
+
+Also worth your attention: the dispatcher will auto-file this card to `completed/` purely on rc=0 + receipt existence (L142-151), regardless of the status inside my receipt. If you accept the above, the card should be moved to `control_plane/tasks/awaiting_approval/` instead. Its `rollback` and `acceptance[0]` strings still point at `tasks/pending/`, which is now stale.
+
+--- STDERR ---

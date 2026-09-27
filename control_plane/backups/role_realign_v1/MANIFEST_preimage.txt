@@ -1,0 +1,14 @@
+preimage backups 2026-09-27 (POLARIS-ROLE-REALIGN-V1)
+1d9aeac72d4e1f2033c76894cd64935e9482baae500b5fb39c4d116c2d6e33df     9448  runtime/polaris_agent_slots.v1c.json
+a42034da9f186d7efa7e04f67132f54ed8b208b22a9684c06d27b9b34596000a     5934  runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md
+ade6678a8aac09249f3cc94d2b66b12515a78832e9ebca2c4204594157d94ca4   107929  runtime/polaris_dashboard.py
+838368caa87cda8847841caee467639f730d779800cb11f875a1ad051f72e53b   103671  runtime/polaris_dashboard.validation_probe.py
+507f510e3bedbaf840920a6b8b63684ba4bd84a147b5a3fbd32491b6e32c5231    48272  hermes_dispatcher_bridge.py
+bf35e9068deca86562861c89a03bf4165a374ee95986d33c2f3976a78fb9f7e3     3186  queue/POLARIS_QUEUE_DISPATCH_POLICY.md
+91cc0b1a605162aabc8ae6695d048029ace6c141ae126c85f1cf2e287b7113d0     8572  contracts/agent_slot_schema_contract.json
+7eb8070463c65453e96dde0bdda73d29ad616f390538396c744b71248ef2f1eb     7480  tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json
+cab43ef474a8048d1323a7343306345cc447a56f64664b51c47cc4e5b530ce27     4882  tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json
+9662553b7e0fe17f7063754171a82f24193c6a3029e19dadcb4fa3af5aadc4db     3897  tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json
+40fe180d00efdc50e9200a97d0a166d890b694ac77abd6822f5c0db7d657436c     3683  tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json
+0af6d31327c61d493ae84c67cca64d2829d7191ee4bb2db7fd79e3518c585b58     5515  ../tests/test_polaris_agent_slots_v1c.py
+f9bc75440a436bb008e29ee2c0d3685e03dc7b4b553e24a620dffbae8ccf56ca     5645  ../tests/test_polaris_dynamic_read_model.py

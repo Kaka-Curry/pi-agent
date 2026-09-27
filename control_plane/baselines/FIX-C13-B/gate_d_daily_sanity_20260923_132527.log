@@ -1,0 +1,69 @@
+
+>>> 结论已落盘：output/sanity_check/sanity_20260922.json
+    跨日摘要：output/sanity_check/history.csv
+==================================================================
+  每日自检 · 15 只持仓 · 全部通过 · 3 项警告
+==================================================================
+
+✅ [C6] 账本完整性 — PASS
+   15 只字段完整且数值为正
+
+✅ [C1] 价格新鲜度 — PASS
+   账本价格 = 20260922 收盘价
+   依据: technicals_20260922.csv
+
+⚠️  [C2] 分类法覆盖 — WARN
+   lifecycle 主题表缺 11 只（深南电路, 普冉股份, 精测电子, 华海诚科）→ 会静默落 UNKNOWN，主题暴露与纪律 breach 均为假分组（audit-only，不影响主链打分）；universe 标签缺 2 只（走关键词回退，口径可能漂移）｜已覆盖：sector_map 15/15｜主链消费分类法无缺口
+   依据: 主链消费表（缺 → FAIL）：data/sector_map.json；audit-only 透镜（缺 → WARN）：lifecycle_overlay.STOCK_THEME、universe.STOCK_THEME_TAGS。任何跨表取值前先确认口径（四套分类法互不相通）
+
+✅ [C3] Guardian同步 — PASS
+   持仓集合一致（15 只），asof=20260922
+
+⚠️  [C4] 单票权重 — WARN
+   1 只 > 25% 上限（veto_single_name_overweight）
+   依据: 凯莱英 28.4%（stable）
+
+✅ [C5] 仓位口径 — PASS
+   gross 99.4% / 现金 0.6%（市值 463,031，资本 465,707）
+   依据: 资本口径来自 dual_account_holdings.json（aggressive 399,581 + stable 66,125），未经券商对账
+
+✅ [C7] 已实现盈亏 — PASS
+   模板 60 笔，已补 60 笔
+   依据: 全部成交价已补，可跑 compute_realized_pnl.py 出已实现盈亏
+
+✅ [C8] 产出陈旧 — PASS
+   活产出全部新鲜（7 份 ≤ 5 天）｜存量僵尸 23 份（停在 2026-07-27 / 2026-07-29 / 2026-08-03 / 2026-09-03 / 2026-09-04 / 2026-09-05 / 2026-09-07 / 2026-09-11 / 2026-09-14 / 2026-09-15，非故障但读到须用 load_fresh_json 自检）
+   依据: 基准行情日 2026-09-22
+
+✅ [C9] 日链产出 — PASS
+   paper_ab / 埋弧 / 板后透镜 / Hermes 对齐行情日 2026-09-22
+   依据: data_freshness.chain_output_health
+
+✅ [C10] 双账本一致 — PASS
+   持仓集合一致（15 只），asof=20260922
+
+✅ [C11] 财务池报告期 — PASS
+   195 只报告期均不落后于应披露期 20260630
+   依据: 数据日 2026-09-22 · pool_fundamentals_latest.csv
+
+⚠️  [C12] 计划陈旧 — WARN
+   overrides.asof=20260911 ≠ 数据日 20260922；exec_date=20260914 已过（数据日 20260922）；计划产物 asof=20260922 已被盖新，内容仍是 20260911 那版（顶新装旧） ⇒ 读 planned / do_not_open 前须人工确认是否仍适用
+   依据: data/monday_e_overrides.json ↔ output/monday_e_plan.json
+
+✅ [C13] 最新一份数据源 — PASS
+   4 个透镜 signal_date 齐平数据日 20260922；写入者自证在册
+   依据: output/audit_lens_last_run.json
+
+✅ [C14] 生产榜 vs 当日归档 — PASS
+   2 对 ts_code 有序序列逐行一致（数据日 20260922）
+   依据: /Users/kaka/stock 0518/adaptive_factor_search/output/_archive/dated
+
+✅ [C15] 待决队列自身健康 — PASS
+   条目 10｜自动完成 2｜到期待授权 2｜到期待执行 0｜需人工 3｜由他处监控 1｜无求值器 0 ⇒ 无「声称自动却没落地」「已授权无实现」
+   依据: /Users/kaka/stock 0518/adaptive_factor_search/data/decision_registry.json
+
+==================================================================
+⚠️ 无致命失败，但有 3 项警告 —— 无警告项的口径可信，下列项对应的数字**需打折使用**：
+   - [C2] 分类法覆盖：lifecycle 主题表缺 11 只（深南电路, 普冉股份, 精测电子, 华海诚科）→ 会静默落 UNKNOWN，主题暴露与纪律 breach 均为假分组（audit-only，不影响主链打分）；universe 标签缺 2 只（走关键词回退，口径可能漂移）｜已覆盖：sector_map 15/15｜主链消费分类法无缺口
+   - [C4] 单票权重：1 只 > 25% 上限（veto_single_name_overweight）
+   - [C12] 计划陈旧：overrides.asof=20260911 ≠ 数据日 20260922；exec_date=20260914 已过（数据日 20260922）；计划产物 asof=20260922 已被盖新，内容仍是 20260911 那版（顶新装旧） ⇒ 读 planned / do_not_open 前须人工确认是否仍适用

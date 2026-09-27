@@ -1,0 +1,16 @@
+Receipt written: /Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF_agent_receipt.md
+
+`status: awaiting_approval` — verified as the only status declaration line in the file, with a single canonical token, so the dispatcher's parser (`task_dispatcher.parse_receipt_status`) resolves it as declared/awaiting_approval and will route the card to `tasks/awaiting_approval/`, never `completed`.
+
+Why I stopped rather than implementing:
+- The prompt this card was dispatched under (fixed template at control_plane/task_dispatcher.py:592-597) says "You may inspect declared inputs and write only the receipt below" and forbids modifying source code. Acceptance 1-4 require editing control_plane/runtime/polaris_executor_adapters.py, control_plane/contracts/polaris_executor_adapter_contract_v0.json and tests/test_polaris_executor_adapters.py. That is the conflict the same prompt says to resolve with awaiting_approval. Nothing was stubbed or pre-staged.
+- Dependency unmet: POLARIS-P1-EXECUTOR-ADAPTERS-V0 sits in tasks/executing/ with a dispatcher receipt of awaiting_approval; `validate()` never reads `depends_on`, so dependency gating isn't enforced anywhere.
+- The card is self-contradictory: `non_goals[0]` forbids dispatching a live Hermes task while `targets[3]` is a file only a dispatch can produce; it also lacks `approval_class` (a bridge CARD_REQUIRED_KEYS member) and its `receipt_path` points at the dispatcher receipt, not `_agent_receipt.md`.
+
+Substantive answer to the card's actual question, from read-only evidence: dispatch is synchronous (`subprocess.run([hermes, -z, prompt, -t file, --safe-mode, --in …], timeout=900)`), returns no run handle, and there is no job registry, status endpoint, result endpoint or cancel path anywhere in control_plane — the only in-repo `os.kill` is poll_dashboard_health.py's own dashboard-daemon SIGTERM/SIGKILL. So poll_status/fetch_result are only achievable as read-only reconstruction from lane + card `status`/`status_authority`/`status_history` + agent/dispatcher receipts, and cancel can only be `unavailable`/`awaiting_approval`; no live Hermes cancellation channel exists to prove.
+
+Not verified: acceptance 5 (regression suite) — no shell or test-runner tool was exposed to this invocation, so no test was executed; that is recorded as a stated limitation, not asserted as passing. No test output was fabricated.
+
+Only that one receipt file was written; no protected domain (holdings, trading, scoring_math, production_scheduling, publish_policy) was read, written or invoked, and no apply/deploy/publish/trading/scheduling command was run.
+
+--- STDERR ---

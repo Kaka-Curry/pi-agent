@@ -1,0 +1,16 @@
+Receipt written: `/Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260923_control_plane_consistency_gate_review_agent_receipt.md` (40,244 bytes, hash-verified on disk). That is the only file written this session.
+
+Status: **awaiting_approval** — forced by the card's `acceptance[3]` ("发现角色、授权、证据或状态语义冲突，必须 awaiting_approval"). All five deliverables GATE-1..GATE-5 were produced; the status is driven by the conflicts, not a delivery gap.
+
+What I actually observed (read-only, from the control-plane state on disk):
+
+- Four-source state matrix is internally contradictory. `20260923_fix_c13_b_proposal` and `…_acceptance_review` both sit in `tasks/completed/` while their own agent receipts say `status=awaiting_approval`. Root cause is mechanical: `task_dispatcher.py` L142-146 archives on `rc==0 and agent_receipt.exists()` and never reads the receipt body.
+- Card JSON `status` is dead weight — the dispatcher moves the file but never backfills the field, so all four cards read `"pending"` regardless of directory (`pending/` empty, `awaiting_approval/` empty, three cards in `completed/`).
+- `validate()` (L48-59) checks only 5 fields; README L12 demands cards missing role/mode/scope/acceptance/rollback be routed to `awaiting_approval`. Execution role, allowed scope, acceptance and rollback are unenforced — which is why the `execution_agent="Claude Code"` card got run by Hermes and archived anyway. `expires_at` is also unchecked, and `supersedes` is read by no code.
+- `EXECUTION_AUTHORIZED` cards cannot pass the dispatcher at all (`ALLOWED_MODES` gate), so FIX-C13-B has no runnable implementation channel, and the 900s subprocess timeout would mislabel long implementation tasks as `failed/`.
+- Dispatch receipts/logs are overwrite-in-place (`write_text`), so re-dispatching a task_id destroys the prior audit trail.
+- I could not verify hash recomputation or window reconciliation — no shell in this session, same limitation the two prior receipts self-declared. Those remain `NOT_EVIDENCED_BY_AGENT` with copy-pasteable recheck commands; GATE-3 lists them as prerequisites A-1..A-4.
+
+One thing worth flagging plainly: this card itself will be moved to `completed/` by the dispatcher after the session ends, even though the receipt says `awaiting_approval`. Per §4.5 of the receipt, that archival does not mean accepted — two prior cards are already the same false positive. Closing that loop needs either manual action by you or the dispatcher fix (M-12).
+
+--- STDERR ---

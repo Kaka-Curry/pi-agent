@@ -19,11 +19,15 @@ Authority model -- what this layer may never do
   authorization record, and it never approves a task.
 * The approval ceiling stays class B (A/B accepted, C/D refused) and is
   enforced by the reused gate rather than by a second rule set here.
-* An ``EXECUTION_AUTHORIZED`` request is additionally confined to
-  ``control_plane/``.  The Class-B repository envelope's ``tests/`` and
-  ``docs/`` roots remain available to A/B ``PROPOSAL_ONLY`` / ``READ_ONLY``
-  requests only, which is the limit the queue dispatch policy places on that
-  envelope itself.
+* An ``EXECUTION_AUTHORIZED`` request is confined to the Class-B repository
+  envelope -- ``control_plane/``, ``tests/`` or ``docs/`` -- exactly as every
+  other task mode is (queue dispatch policy §4; owner ruling G7, 2026-09-27: an
+  execution mode that cannot reach ``tests/`` could never dispatch construction
+  work inside the envelope at all).  The envelope predicate is *not* re-declared
+  here: ``_mode_scope_violation()`` asks the bridge's own
+  ``_scope_envelope_root()``, the function behind the gate's
+  ``scope.inside_class_b_envelope`` check, so this layer cannot hold a second,
+  divergent copy of the envelope.
 * Nothing here deletes, moves, renames or rewrites a task card, receipt, log or
   authorization document -- including stale ``*.promoted`` shadow copies, which
   are reported and left in place.
@@ -154,7 +158,7 @@ REASON_AUTHORIZATION_EXPIRED = "authorization_expired"
 REASON_APPROVAL_CLASS_ABOVE_CEILING = "approval_class_above_ceiling"
 REASON_TASK_MODE_NOT_PERMITTED = "task_mode_not_permitted"
 REASON_EXECUTION_AUTHORIZED_INCONSISTENT = "execution_authorized_inconsistent"
-REASON_EXECUTION_AGENT_NOT_HERMES = "execution_agent_not_hermes"
+REASON_EXECUTION_AGENT_NOT_PERMITTED = "execution_agent_not_permitted"
 REASON_PATH_OUTSIDE_SCOPE = "path_outside_scope"
 REASON_MODE_SCOPE_VIOLATION = "mode_scope_violation"
 REASON_PROTECTED_DOMAIN = "protected_domain"
@@ -196,7 +200,7 @@ CHECK_REASON_CODES = {
     "approval_ceiling": REASON_APPROVAL_CLASS_ABOVE_CEILING,
     "task_mode": REASON_TASK_MODE_NOT_PERMITTED,
     "execution_authorized_consistent": REASON_EXECUTION_AUTHORIZED_INCONSISTENT,
-    "execution_agent": REASON_EXECUTION_AGENT_NOT_HERMES,
+    "execution_agent": REASON_EXECUTION_AGENT_NOT_PERMITTED,
     "objective": REASON_OBJECTIVE_MISSING,
     "allowed_paths_declared": REASON_ALLOWED_PATHS_MISSING,
     "scope.inside_class_b_envelope": REASON_PATH_OUTSIDE_SCOPE,
@@ -238,7 +242,9 @@ BRIDGE_REQUIRED_FIELDS = (
     "authorization",
 )
 EXECUTION_AUTHORIZED_MODE = "EXECUTION_AUTHORIZED"
-CLASS_B_ROOT_FOR_EXECUTION = "control_plane/"
+# Execution mode has no scope root of its own: the Class-B repository envelope
+# belongs to the bridge (``hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS``) and this
+# module deliberately keeps no copy of it -- see ``_mode_scope_violation()``.
 
 
 class BridgeServiceError(Exception):
@@ -754,17 +760,29 @@ REQUEST_FIELDS_EXCLUDING_AUTHORIZATION = tuple(
 )
 
 
-def _mode_scope_violation(authorization: dict[str, Any], declared: list[str]) -> list[str]:
-    """EXECUTION_AUTHORIZED stays inside control_plane/ (queue policy §4)."""
+def _mode_scope_violation(authorization: dict[str, Any], declared: list[str], bridge) -> list[str]:
+    """EXECUTION_AUTHORIZED stays inside the Class-B envelope (queue policy §4).
+
+    The envelope is the bridge's, never a second copy of it: each declared path
+    is tested with ``hermes_dispatcher_bridge._scope_envelope_root()``, the very
+    predicate behind the gate's ``scope.inside_class_b_envelope`` check.  Paths
+    are passed through untouched -- an earlier ``lstrip("./")`` normalisation here
+    stripped the dots off ``../tests/x`` and accepted it, which the bridge's
+    separator-anchored test refuses.
+    """
     mode = str(authorization.get("task_mode") or "").strip().upper()
     if mode != EXECUTION_AUTHORIZED_MODE:
         return []
-    return [
-        path
-        for path in declared
-        if not str(path).replace("\\", "/").lstrip("./").startswith(CLASS_B_ROOT_FOR_EXECUTION)
-    ]
+    envelope_root = getattr(bridge, "_scope_envelope_root")
+    return [path for path in declared if envelope_root(path) is None]
 
+
+def _envelope_roots(root: Path) -> list[str] | None:
+    """The bridge's Class-B envelope, or ``None`` when the bridge is unloadable."""
+    try:
+        return list(load_bridge(root).CLASS_B_SCOPE_ROOTS)
+    except BridgeServiceError:
+        return None
 
 def _first_failed_check(gate) -> Any:
     for check in gate.checks:
@@ -824,13 +842,18 @@ def precheck(request: Any, *, root: Path | None = None, now: datetime | None = N
             "mode_scope_violations": [],
         }
     declared = [str(p) for p in list(request.get("allowed_paths") or []) + list(request.get("targets") or [])]
-    violations = _mode_scope_violation(authorization if isinstance(authorization, dict) else {}, declared)
+    bridge = load_bridge(base)
+    violations = _mode_scope_violation(
+        authorization if isinstance(authorization, dict) else {}, declared, bridge
+    )
     if violations:
         return {
             "ok": False,
             "status": "blocked",
             "reason_code": REASON_MODE_SCOPE_VIOLATION,
-            "reason": "EXECUTION_AUTHORIZED requests are confined to control_plane/: {0}".format(", ".join(violations)),
+            "reason": "EXECUTION_AUTHORIZED requests are confined to the Class-B envelope ({0}): {1}".format(
+                ", ".join(bridge.CLASS_B_SCOPE_ROOTS), ", ".join(violations)
+            ),
             "missing_fields": [],
             "gate": None,
             "checks": [],
@@ -839,7 +862,6 @@ def precheck(request: Any, *, root: Path | None = None, now: datetime | None = N
     gate_request = {key: request.get(key) for key in BRIDGE_REQUIRED_FIELDS}
     gate_request["expected_receipt_path"] = request.get("expected_receipt_path")
     gate_request["requested_at"] = request.get("requested_at")
-    bridge = load_bridge(base)
     gate = bridge.evaluate_gate(gate_request, base, moment)
     failed = _first_failed_check(gate)
     checks = [check.as_dict() for check in gate.checks]
@@ -1535,7 +1557,10 @@ def describe_capabilities(root: Path | None = None) -> dict[str, Any]:
             "approval_ceiling": "B",
             "approval_classes": ["A", "B"],
             "task_modes": ["READ_ONLY", "PROPOSAL_ONLY", "EXECUTION_AUTHORIZED"],
-            "execution_authorized_scope": CLASS_B_ROOT_FOR_EXECUTION,
+            # read from the bridge so the capability surface cannot drift from the gate
+            # it describes: this used to be a control_plane/-only string that
+            # contradicted the class_b_envelope entry right below it
+            "execution_authorized_scope": _envelope_roots(base),
             "class_b_envelope": ["control_plane/", "tests/", "docs/"],
             "authorization_authority": "controller_supplied_verified_on_disk",
             "duplicate_protection": True,

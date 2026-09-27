@@ -1,0 +1,123 @@
+{
+  "task_id": "POLARIS-P0-QUEUE-RUNNER-V0",
+  "title": "Polaris P0: persistent queue runner v0",
+  "objective": "Implement a control-plane-only queue runner that scans pending task cards, applies policy decisions, atomically locks and transitions eligible A/B tasks, dispatches through a registered executor, records outcomes, and recovers safely after restart.",
+  "objective_frozen_statement": "Implement a control-plane-only queue runner that scans pending task cards, applies policy decisions, atomically locks and transitions eligible A/B tasks, dispatches through a registered executor, records outcomes, and recovers safely after restart.",
+  "status": "completed",
+  "bucket": "completed",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "execution_agent": "Perplexity",
+  "approval_class": "standard",
+  "priority": "P0",
+  "depends_on": [
+    "POLARIS-P0-POLICY-ENGINE-V0"
+  ],
+  "allowed_paths": [
+    "control_plane/runtime/",
+    "control_plane/tasks/",
+    "control_plane/receipts/",
+    "control_plane/events/",
+    "control_plane/contracts/",
+    "tests/"
+  ],
+  "allowed_actions": [
+    "read",
+    "create_control_plane_files",
+    "edit_within_allowed_paths",
+    "run_local_validation",
+    "write_receipts"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy",
+    "production trading",
+    "broker execution",
+    "external capital movement",
+    "live order routing",
+    "portfolio mutation",
+    "production scheduling",
+    "scoring mathematics modification"
+  ],
+  "prohibited_actions": [
+    "execute trades",
+    "modify holdings",
+    "move capital",
+    "enable unrestricted shell execution",
+    "connect live broker APIs",
+    "change business-domain source-of-truth files"
+  ],
+  "required_deliverables": [
+    "Runner entrypoint and lifecycle contract",
+    "Atomic lock and state-transition mechanism",
+    "Pending-queue scan and policy gate",
+    "Timeout/retry/restart-recovery behavior",
+    "Structured dispatch and outcome receipt",
+    "Implementation/validation receipt"
+  ],
+  "acceptance": [
+    "Without manual task-card selection, the runner discovers eligible A/B cards in pending and advances them through executing to completed, blocked, failed, or awaiting_approval according to recorded outcomes.",
+    "A task cannot be dispatched twice while its lock is valid.",
+    "Runner restart does not lose task state and can identify stale locks safely.",
+    "Tasks denied by policy or requiring approval never invoke an executor.",
+    "The implementation does not modify trading, holdings, scoring, market-data, or production-workflow facts."
+  ],
+  "status_authority": "kaka.continuous_ab_control_plane_authorization",
+  "status_reason": "Queue Runner v0 implementation and local end-to-end validation completed: 50 tests passed; A auto-complete, C approval routing, policy denial, locks, events, and stale-lock recovery verified.",
+  "status_updated_at": "2026-09-27T12:25:00+08:00",
+  "status_history": [
+    {
+      "status": "pending",
+      "previous_status": null,
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:18:00+08:00",
+      "reason": "Bundle created under explicit user authorization."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T12:19:19+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:20:00+08:00",
+      "reason": "User explicitly authorized protected-domain repair. Normalized required identifiers and restored pending state; predecessor remains executing."
+    },
+    {
+      "status": "running",
+      "previous_status": "pending",
+      "authority": "dispatcher.dispatch",
+      "at": "2026-09-27T12:20:51+08:00",
+      "reason": "claimed by the control-plane dispatcher"
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "running",
+      "authority": "agent_receipt.status",
+      "at": "2026-09-27T12:22:09+08:00",
+      "reason": "Agent receipt declares status: awaiting_approval (agent exit code 0)."
+    },
+    {
+      "status": "executing",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.continuous_ab_control_plane_authorization",
+      "at": "2026-09-27T12:23:00+08:00",
+      "reason": "Dependency POLARIS-P0-POLICY-ENGINE-V0 completed; task is B-class and remains within authorized control-plane-only scope."
+    },
+    {
+      "status": "completed",
+      "previous_status": "executing",
+      "authority": "kaka.continuous_ab_control_plane_authorization",
+      "at": "2026-09-27T12:25:00+08:00",
+      "reason": "Implementation receipt records successful lifecycle, safety, and end-to-end validation."
+    }
+  ],
+  "risk_class": "B"
+}

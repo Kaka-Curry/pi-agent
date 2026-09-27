@@ -1,0 +1,40 @@
+- Task ID: 20260923-CONTROL-PLANE-RUNTIME-ACCEPTANCE-REVIEW
+主人，控制面运行时验收卡 `20260923_control_plane_runtime_acceptance_review` 已执行完毕（READ_ONLY），回执已落盘——本次会话唯一的写动作。
+
+落盘件（1 件，位于 allowed_paths 内）
+  /Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260923_control_plane_runtime_acceptance_review_agent_receipt.md
+  199+11 行 / 24,201+ B；回执声明 `status: completed`
+
+取值理由：三件交付物全部只读产出，无角色/授权冲突，未触发停止条件。唯一不可自证项（本卡自身终态归档）属结构性限制，已登记为缺口、不以预测冒充观测。
+
+RUN-1 真实归档核验
+  · 本卡认领态三者一致：目录 tasks/running/ ↔ JSON 状态字段 running ↔ 四字段齐备。
+  · status_authority = dispatcher.dispatch、status_reason = "claimed by the control-plane dispatcher"（与实现 L650 入参逐字一致）、status_updated_at = 2026-09-23T11:16:43+08:00、status_history 首条保留 previous_status=pending ⇒ 认领路径四字段已实证生效。
+  · 终态归档（→completed/）发生在回执落盘之后（L700-711），本卡禁止运行调度器 ⇒ 不可在本卡内观测，只给确定性预测，列为 G-2。
+  · 逐项列明的不一致（按 acceptance[3]，全部为既有历史态，我未改动）
+      L-1 实现卡：目录 awaiting_approval / JSON pending / 旧格式回执 awaiting_approval → 不一致
+      L-2 fix_c13_b_proposal：在 completed/，agent 回执却声明 awaiting_approval（09:57:52 旧格式）
+      L-3 fix_c13_b_acceptance_review：同上（10:24:51）
+      L-4 control_plane_consistency_gate_review：同上（10:29:37）
+      L-5 fix_c13_b_hermes_proposal：语义一致，但 JSON 状态字段从未回填
+      L-6 5 张历史卡全部缺四个 status_* 字段（与 README「不做历史迁移」一致，设计后果非缺陷）
+    根因对照：L-2/3/4 是修复前「只看退出码与回执是否存在」的遗留（4 份 dispatcher 回执均为旧格式可证），不是新状态机缺陷。
+  · 运行时覆盖矩阵：pending→running 已实证；running→completed 待本卡收尾；回执语义→awaiting_approval 修复后 0 实例；→failed 0 实例（tasks/failed/ 目录不存在）；不迁移历史已实证。
+
+RUN-2 负面影响检查（集合级实测，非预期）
+  · control_plane/ 27 → 28 项 = 基线 ∪ {本回执}，receipts/ 15 → 16 项逐项相同 + 1；tasks/ 10 项未变（pending/ 仍 0 张卡、awaiting_approval/ 仍为那张实现卡、completed/ 仍 4 卡）。
+  · 业务文件 zero touch：会话内全部动作 = 只读读取 + 1 次回执写入；未跑调度器/日链/刷新器/发布器/优化器/apply/patch/git，未读任何凭证。
+  · 边界如实标注：无 shell，无法做时间戳级对账；空目录不可枚举，已在 §8 记为不可核验项（写入工具虽回报 dirs_created 标记，集合对账未见任何其他新增）。
+
+RUN-3 最小剩余缺口（建议均已登记、未应用）
+  G-1 归档两步非事务化：先回填 JSON（L536）再搬移（L543）再写回执（L546），中途失败会留下「JSON 已终态而卡仍在 running/」的假终态且无回执。建议改为先搬移后回填，或搬移后回读核对再写回执。
+  G-2 终态无收尾自校验：建议 dispatch_pending 收尾回读归档卡的 JSON 状态与目录名，把结果写进 dispatcher 回执新字段，不一致则另落 warning 件。
+  G-3 历史遗留 5 卡未收口（含本卡 supersedes 对象），须主人显式授权另开「历史一致性收口」卡，本卡不执行。
+  G-4 README 把「单行多状态词」称为矛盾，实现返回 unknown（两者同为 awaiting_approval，纯措辞级偏差）。
+  观察项：validate() 仅 5 项与已登记缺口一致、本卡在未校验字段上自洽；supersedes 关系与「新实现已上线」的时序断层仅登记不推断；围栏内声明被解析器忽略（fail-safe，建议保持）。
+
+受保护域：holdings / trading / scoring_math / production_scheduling / publish_policy 五域零改动，未修改任何任务卡、历史回执、生产代码、配置或调度。
+
+接下来由派发器在 Hermes 退出后完成归档（回执声明 completed 且 rc=0 ⇒ 应归 completed/，JSON 同步为 completed 并追加 history 第二条）——这一步及其三处一致性需要外部事后复核，正是 G-2 的内容。
+
+--- STDERR ---

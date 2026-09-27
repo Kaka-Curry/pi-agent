@@ -1,0 +1,66 @@
+{
+  "task_id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+  "title": "正式化 queue / task lifecycle governance",
+  "objective": "把 pending/running/completed/awaiting_approval/failed 的允许迁移、终态条件、谁可写入与改派规则写成正式控制面治理规范。",
+  "status": "completed",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": false,
+  "execution_agent": "perplexity",
+  "approval_class": "B",
+  "priority": "P1",
+  "sequence": 10,
+  "blocking": true,
+  "dependencies": [],
+  "allowed_paths": [
+    "control_plane/governance/",
+    "control_plane/queue/",
+    "control_plane/tasks/pending/",
+    "control_plane/tasks/ready/",
+    "control_plane/tasks/completed/",
+    "control_plane/receipts/"
+  ],
+  "deliverables": [
+    "输出 task status 与 queue bucket 的正式映射表。",
+    "定义每个状态的允许迁移、唯一写入主体、终态条件和回退/改派规则。",
+    "明确 awaiting_approval 与 execution_authorized 的边界。"
+  ],
+  "required_deliverables": [
+    "状态映射表",
+    "状态迁移矩阵",
+    "写入主体与改派规则",
+    "审批闸门边界说明"
+  ],
+  "acceptance": [
+    "queue README、governance 文档与 task JSON 状态语义一致。",
+    "能解释 inbox/ready/running/completed/failed 与状态机之间的关系。",
+    "不修改历史任务事实，只补治理规则。"
+  ],
+  "notes": "先文档化与校准，再考虑自动校验。",
+  "status_authority": "user_authorized_governance_closeout",
+  "status_reason": "Declared deliverables and acceptance reviewed; user authorized minimal governance exception for READY -> COMPLETED closeout.",
+  "status_updated_at": "2026-09-26T19:43:36+08:00",
+  "status_history": [
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-26T19:43:36+08:00",
+      "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+    },
+    {
+      "status": "completed",
+      "previous_status": "READY",
+      "authority": "user_authorized_governance_closeout",
+      "at": "2026-09-27T11:32:00+08:00",
+      "reason": "Acceptance evidence reviewed and explicit minimal governance closeout exception granted."
+    }
+  ],
+  "bucket": "completed",
+  "approved_at": "2026-09-26T21:17:06+08:00",
+  "updated_at": "2026-09-27T11:32:00+08:00",
+  "approval_evidence": "control_plane/governance/POLARIS_QUEUE_LIFECYCLE_GOVERNANCE_DRAFT.md",
+  "implementation_scope": "Approved staged rollout: inventory, metadata correction, lifecycle validation, dashboard projection, tests, and closeout within control_plane/.",
+  "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+  "completed_at": "2026-09-27T11:32:00+08:00",
+  "closeout_receipt": "control_plane/receipts/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE__CLOSEOUT.md"
+}

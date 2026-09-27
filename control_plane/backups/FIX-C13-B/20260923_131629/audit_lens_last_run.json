@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-09-20T11:17:12",
+  "python": "/Users/kaka/miniconda3/bin/python",
+  "counts": {
+    "ok": 9,
+    "fail": 0,
+    "missing": 0,
+    "skip": 1
+  },
+  "attention": [],
+  "log_dir": "/tmp/audit_lens_20260920_111534",
+  "lenses": [
+    {
+      "lens": "github_ai_trader",
+      "status": "成功",
+      "note": "-",
+      "duration": "3s"
+    },
+    {
+      "lens": "kronos_forecast",
+      "status": "成功",
+      "note": "-",
+      "duration": "2s"
+    },
+    {
+      "lens": "a_stock_ml",
+      "status": "成功",
+      "note": "-",
+      "duration": "2s"
+    },
+    {
+      "lens": "ml_rank",
+      "status": "成功",
+      "note": "-",
+      "duration": "16s"
+    },
+    {
+      "lens": "limitup_t1",
+      "status": "成功",
+      "note": "-",
+      "duration": "57s"
+    },
+    {
+      "lens": "banhou_radar",
+      "status": "成功",
+      "note": "-",
+      "duration": "10s"
+    },
+    {
+      "lens": "trading_agents",
+      "status": "跳过",
+      "note": "默认关闭",
+      "duration": "0s"
+    },
+    {
+      "lens": "sell_counterfactual",
+      "status": "成功",
+      "note": "-",
+      "duration": "1s"
+    },
+    {
+      "lens": "external_systems",
+      "status": "成功",
+      "note": "-",
+      "duration": "0s"
+    },
+    {
+      "lens": "us_peer",
+      "status": "成功",
+      "note": "-",
+      "duration": "7s"
+    }
+  ]
+}

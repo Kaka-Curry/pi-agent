@@ -1,0 +1,317 @@
+{
+  "generated_at": "2026-09-22T20:30:08+08:00",
+  "signal_date": "2026-09-22",
+  "model_status": "ok",
+  "backend": "lightgbm",
+  "train_start": "2023-08-03",
+  "train_end": "2026-09-14",
+  "n_train_rows": 141473,
+  "oos_ic_mean": 0.039687502806091485,
+  "oos_top10_avg_5d": 0.014155261177238355,
+  "oos_top10_hit_5d": 0.5330158730158729,
+  "model_path": "/Users/kaka/stock 0518/adaptive_factor_search/output/models/ml_rank_latest.joblib",
+  "overlap_prod_top10": 0,
+  "emit_list": true,
+  "skip_reason": null,
+  "top_sector5": 0.08715507127170002,
+  "pool_sector5": 0.058423917526473565,
+  "ml_top": [
+    {
+      "ts_code": "603893.SH",
+      "name": "瑞芯微",
+      "score_ml": 1.0,
+      "score_v3": 0.5191251376201772,
+      "score_v3_ml": 0.9,
+      "in_prod_top": false,
+      "fund_block": true,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "688146.SH",
+      "name": "中船特气",
+      "score_ml": 0.9948717948717949,
+      "score_v3": 0.2899466124830671,
+      "score_v3_ml": 0.36025641025641025,
+      "in_prod_top": false,
+      "fund_block": true,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "688702.SH",
+      "name": "盛科通信-U",
+      "score_ml": 0.9897435897435898,
+      "score_v3": 0.4316760800768913,
+      "score_v3_ml": 0.7128205128205128,
+      "in_prod_top": false,
+      "fund_block": true,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "688525.SH",
+      "name": "佰维存储",
+      "score_ml": 0.9846153846153847,
+      "score_v3": 0.4258307183257919,
+      "score_v3_ml": 0.676923076923077,
+      "in_prod_top": false,
+      "fund_block": true,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "301183.SZ",
+      "name": "东田微",
+      "score_ml": 0.9794871794871794,
+      "score_v3": 0.4523315221581562,
+      "score_v3_ml": 0.7602564102564102,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "301319.SZ",
+      "name": "唯特偶",
+      "score_ml": 0.9743589743589743,
+      "score_v3": 0.4993117439668175,
+      "score_v3_ml": 0.8474358974358975,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "688048.SH",
+      "name": "长光华芯",
+      "score_ml": 0.9692307692307692,
+      "score_v3": 0.42973804640919055,
+      "score_v3_ml": 0.6961538461538461,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "301200.SZ",
+      "name": "大族数控",
+      "score_ml": 0.9641025641025641,
+      "score_v3": 0.2959522588123657,
+      "score_v3_ml": 0.36025641025641025,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "002008.SZ",
+      "name": "大族激光",
+      "score_ml": 0.958974358974359,
+      "score_v3": 0.31016753205128206,
+      "score_v3_ml": 0.382051282051282,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    },
+    {
+      "ts_code": "300570.SZ",
+      "name": "太辰光",
+      "score_ml": 0.9538461538461539,
+      "score_v3": 0.5828494788376676,
+      "score_v3_ml": 0.9576923076923077,
+      "in_prod_top": false,
+      "fund_block": false,
+      "oqs_red": false
+    }
+  ],
+  "prod_top": [
+    {
+      "ts_code": "603256.SH",
+      "name": "宏和科技",
+      "score_v3": 0.7133502452670719,
+      "score_ml": 0.6512820512820513,
+      "ml_rank": 69
+    },
+    {
+      "ts_code": "688795.SH",
+      "name": "摩尔线程-U",
+      "score_v3": 0.6544942835595777,
+      "score_ml": 0.4666666666666667,
+      "ml_rank": 105
+    },
+    {
+      "ts_code": "688008.SH",
+      "name": "澜起科技",
+      "score_v3": 0.6472013693560732,
+      "score_ml": 0.9487179487179487,
+      "ml_rank": 11
+    },
+    {
+      "ts_code": "002957.SZ",
+      "name": "科瑞技术",
+      "score_v3": 0.6469913250854289,
+      "score_ml": 0.15897435897435896,
+      "ml_rank": 165
+    },
+    {
+      "ts_code": "688548.SH",
+      "name": "广钢气体",
+      "score_v3": 0.6137602600191199,
+      "score_ml": 0.16923076923076924,
+      "ml_rank": 163
+    },
+    {
+      "ts_code": "300274.SZ",
+      "name": "阳光电源",
+      "score_v3": 0.47284375,
+      "score_ml": 0.28205128205128205,
+      "ml_rank": 141
+    },
+    {
+      "ts_code": "688167.SH",
+      "name": "炬光科技",
+      "score_v3": 0.4244613914027149,
+      "score_ml": 0.6820512820512821,
+      "ml_rank": 63
+    },
+    {
+      "ts_code": "688261.SH",
+      "name": "东微半导",
+      "score_v3": 0.5924646260961138,
+      "score_ml": 0.6102564102564103,
+      "ml_rank": 77
+    },
+    {
+      "ts_code": "688312.SH",
+      "name": "燕麦科技",
+      "score_v3": 0.5662701558982648,
+      "score_ml": 0.14358974358974358,
+      "ml_rank": 168
+    },
+    {
+      "ts_code": "300672.SZ",
+      "name": "国科微",
+      "score_v3": 0.5601627425230491,
+      "score_ml": 0.841025641025641,
+      "ml_rank": 32
+    }
+  ],
+  "holdings": [
+    {
+      "ts_code": "688001.SH",
+      "name": "华兴源创",
+      "score_ml": 0.18461538461538463,
+      "ml_rank": 160
+    },
+    {
+      "ts_code": "002916.SZ",
+      "name": "深南电路",
+      "score_ml": 0.26153846153846155,
+      "ml_rank": 145
+    },
+    {
+      "ts_code": "688700.SH",
+      "name": "东威科技",
+      "score_ml": 0.35384615384615387,
+      "ml_rank": 127
+    },
+    {
+      "ts_code": "601869.SH",
+      "name": "长飞光纤",
+      "score_ml": 0.3384615384615385,
+      "ml_rank": 130
+    },
+    {
+      "ts_code": "688766.SH",
+      "name": "普冉股份",
+      "score_ml": 0.5076923076923077,
+      "ml_rank": 97
+    },
+    {
+      "ts_code": "300567.SZ",
+      "name": "精测电子",
+      "score_ml": 0.9025641025641026,
+      "ml_rank": 20
+    },
+    {
+      "ts_code": "688535.SH",
+      "name": "华海诚科",
+      "score_ml": 0.6666666666666666,
+      "ml_rank": 66
+    },
+    {
+      "ts_code": "002281.SZ",
+      "name": "光迅科技",
+      "score_ml": 0.9179487179487179,
+      "ml_rank": 17
+    },
+    {
+      "ts_code": "600488.SH",
+      "name": "津药药业",
+      "score_ml": 0.36923076923076925,
+      "ml_rank": 124
+    },
+    {
+      "ts_code": "002821.SZ",
+      "name": "凯莱英",
+      "score_ml": 0.02564102564102564,
+      "ml_rank": 191
+    },
+    {
+      "ts_code": "300760.SZ",
+      "name": "迈瑞医疗",
+      "score_ml": 0.2205128205128205,
+      "ml_rank": 153
+    },
+    {
+      "ts_code": "600186.SH",
+      "name": "莲花控股",
+      "score_ml": 0.3076923076923077,
+      "ml_rank": 136
+    }
+  ],
+  "top_features": [
+    {
+      "name": "fc_recent",
+      "importance": 589.0
+    },
+    {
+      "name": "fc_surprise",
+      "importance": 528.0
+    },
+    {
+      "name": "sector_ret_20d",
+      "importance": 459.0
+    },
+    {
+      "name": "vol_60d",
+      "importance": 413.0
+    },
+    {
+      "name": "ret_120d",
+      "importance": 364.0
+    },
+    {
+      "name": "rzye",
+      "importance": 342.0
+    },
+    {
+      "name": "macd_trend",
+      "importance": 338.0
+    },
+    {
+      "name": "vol_20d",
+      "importance": 323.0
+    },
+    {
+      "name": "max_ret20",
+      "importance": 316.0
+    },
+    {
+      "name": "ma60_slope",
+      "importance": 297.0
+    },
+    {
+      "name": "ma20_to_ma60",
+      "importance": 291.0
+    },
+    {
+      "name": "hk_ratio",
+      "importance": 288.0
+    }
+  ],
+  "note": "audit-only; paper arms experiment_ml_rank (always) / experiment_ml_rank_gated / experiment_v3_ml"
+}

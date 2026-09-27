@@ -1,0 +1,633 @@
+{
+  "generated_at": "2026-09-20T11:15:39+08:00",
+  "signal_date": "20260918",
+  "audit_only": true,
+  "primary_score": "score_v3",
+  "model_path": "/Users/kaka/Kronos/models/kronos-mini",
+  "tokenizer_path": "/Users/kaka/Kronos/tokenizers/tokenizer-base",
+  "pred_len": 5,
+  "n_total": 31,
+  "n_ok": 31,
+  "rows": [
+    {
+      "ts_code": "688766.SH",
+      "name": "普冉股份",
+      "status": "ok",
+      "last_close": 430.0,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0523,
+      "fwd_end_ret": -0.0823,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        407.495,
+        555.829,
+        428.008,
+        386.754,
+        394.625
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "002281.SZ",
+      "name": "光迅科技",
+      "status": "ok",
+      "last_close": 195.4,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0275,
+      "fwd_end_ret": -0.4402,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        213.636,
+        185.208,
+        192.584,
+        190.028,
+        109.389
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "688535.SH",
+      "name": "华海诚科",
+      "status": "ok",
+      "last_close": 112.3,
+      "pred_len": 5,
+      "fwd_median_ret": 0.0782,
+      "fwd_end_ret": -0.0247,
+      "direction": "up",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        124.519,
+        126.01,
+        121.08,
+        120.509,
+        109.53
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "688048.SH",
+      "name": "长光华芯",
+      "status": "ok",
+      "last_close": 342.0,
+      "pred_len": 5,
+      "fwd_median_ret": 0.0013,
+      "fwd_end_ret": -0.1413,
+      "direction": "flat",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        351.002,
+        363.438,
+        342.44,
+        322.564,
+        293.69
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "301358.SZ",
+      "name": "湖南裕能",
+      "status": "ok",
+      "last_close": 53.89,
+      "pred_len": 5,
+      "fwd_median_ret": 0.216,
+      "fwd_end_ret": 0.216,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        52.318,
+        60.784,
+        81.785,
+        71.943,
+        65.528
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "600186.SH",
+      "name": "莲花控股",
+      "status": "ok",
+      "last_close": 12.61,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1076,
+      "fwd_end_ret": -0.0744,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        10.384,
+        10.983,
+        11.254,
+        12.78,
+        11.671
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "603256.SH",
+      "name": "宏和科技",
+      "status": "ok",
+      "last_close": 148.79,
+      "pred_len": 5,
+      "fwd_median_ret": 0.1507,
+      "fwd_end_ret": 0.5617,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        89.195,
+        143.684,
+        174.199,
+        171.21,
+        232.365
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "688261.SH",
+      "name": "东微半导",
+      "status": "ok",
+      "last_close": 81.37,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1425,
+      "fwd_end_ret": -0.1991,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        82.722,
+        72.981,
+        69.775,
+        67.727,
+        65.171
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "688548.SH",
+      "name": "广钢气体",
+      "status": "ok",
+      "last_close": 32.9,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1877,
+      "fwd_end_ret": -0.3439,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        29.386,
+        26.441,
+        26.725,
+        30.653,
+        21.586
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "688313.SH",
+      "name": "仕佳光子",
+      "status": "ok",
+      "last_close": 170.38,
+      "pred_len": 5,
+      "fwd_median_ret": -0.2567,
+      "fwd_end_ret": -0.27,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        124.764,
+        177.428,
+        148.33,
+        126.646,
+        124.377
+      ],
+      "source": "top10"
+    },
+    {
+      "ts_code": "300456.SZ",
+      "name": "赛微电子",
+      "status": "ok",
+      "last_close": 36.58,
+      "pred_len": 5,
+      "fwd_median_ret": 0.1437,
+      "fwd_end_ret": 0.2255,
+      "direction": "up",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        40.214,
+        41.835,
+        40.23,
+        50.807,
+        44.829
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "600330.SH",
+      "name": "天通股份",
+      "status": "ok",
+      "last_close": 29.37,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0723,
+      "fwd_end_ret": -0.0868,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        27.245,
+        26.436,
+        30.157,
+        31.702,
+        26.822
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "603688.SH",
+      "name": "石英股份",
+      "status": "ok",
+      "last_close": 49.66,
+      "pred_len": 5,
+      "fwd_median_ret": 0.1196,
+      "fwd_end_ret": 0.2931,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        55.598,
+        30.02,
+        44.569,
+        70.301,
+        64.217
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "603650.SH",
+      "name": "彤程新材",
+      "status": "ok",
+      "last_close": 73.55,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1054,
+      "fwd_end_ret": -0.1404,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        65.795,
+        71.803,
+        68.209,
+        63.167,
+        63.226
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688530.SH",
+      "name": "欧莱新材",
+      "status": "ok",
+      "last_close": 63.17,
+      "pred_len": 5,
+      "fwd_median_ret": -0.2305,
+      "fwd_end_ret": -0.5336,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        48.609,
+        73.685,
+        37.303,
+        56.554,
+        29.461
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688362.SH",
+      "name": "甬矽电子",
+      "status": "ok",
+      "last_close": 64.79,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0115,
+      "fwd_end_ret": -0.0374,
+      "direction": "flat",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        63.765,
+        64.297,
+        64.045,
+        71.557,
+        62.37
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688001.SH",
+      "name": "华兴源创",
+      "status": "ok",
+      "last_close": 75.37,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0727,
+      "fwd_end_ret": -0.0727,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        70.429,
+        29.25,
+        54.596,
+        70.299,
+        69.89
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "002008.SZ",
+      "name": "大族激光",
+      "status": "ok",
+      "last_close": 99.6,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0505,
+      "fwd_end_ret": -0.3325,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        105.428,
+        94.572,
+        110.777,
+        89.795,
+        66.481
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688700.SH",
+      "name": "东威科技",
+      "status": "ok",
+      "last_close": 65.18,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1268,
+      "fwd_end_ret": -0.0173,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        56.916,
+        53.642,
+        55.653,
+        59.511,
+        64.052
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "601869.SH",
+      "name": "长飞光纤",
+      "status": "ok",
+      "last_close": 454.99,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0913,
+      "fwd_end_ret": -0.4122,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        466.935,
+        433.993,
+        396.309,
+        413.446,
+        267.425
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "300620.SZ",
+      "name": "光库科技",
+      "status": "ok",
+      "last_close": 297.41,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0762,
+      "fwd_end_ret": -0.0762,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        283.887,
+        272.641,
+        305.065,
+        260.592,
+        274.738
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688807.SH",
+      "name": "优迅股份",
+      "status": "ok",
+      "last_close": 369.9,
+      "pred_len": 5,
+      "fwd_median_ret": -0.3183,
+      "fwd_end_ret": -0.4064,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        341.041,
+        256.274,
+        236.966,
+        252.146,
+        219.555
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "002428.SZ",
+      "name": "云南锗业",
+      "status": "ok",
+      "last_close": 93.5,
+      "pred_len": 5,
+      "fwd_median_ret": -0.0318,
+      "fwd_end_ret": 0.0635,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        95.048,
+        81.135,
+        86.455,
+        90.531,
+        99.436
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "301312.SZ",
+      "name": "智立方",
+      "status": "ok",
+      "last_close": 87.37,
+      "pred_len": 5,
+      "fwd_median_ret": 0.1687,
+      "fwd_end_ret": -0.1264,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        102.113,
+        98.393,
+        115.351,
+        105.822,
+        76.329
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "300408.SZ",
+      "name": "三环集团",
+      "status": "ok",
+      "last_close": 130.96,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1902,
+      "fwd_end_ret": -0.1902,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        110.58,
+        93.201,
+        112.185,
+        89.942,
+        106.056
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "002916.SZ",
+      "name": "深南电路",
+      "status": "ok",
+      "last_close": 384.5,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1017,
+      "fwd_end_ret": -0.148,
+      "direction": "down",
+      "wild": false,
+      "usable_mag": true,
+      "pred_closes": [
+        345.384,
+        254.15,
+        359.597,
+        349.137,
+        327.585
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "603156.SH",
+      "name": "养元饮品",
+      "status": "ok",
+      "last_close": 44.5,
+      "pred_len": 5,
+      "fwd_median_ret": -0.2161,
+      "fwd_end_ret": -0.3054,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        40.69,
+        34.881,
+        45.869,
+        33.508,
+        30.908
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "301308.SZ",
+      "name": "江波龙",
+      "status": "ok",
+      "last_close": 346.96,
+      "pred_len": 5,
+      "fwd_median_ret": 0.4277,
+      "fwd_end_ret": 0.3876,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        509.655,
+        516.229,
+        426.537,
+        495.368,
+        481.434
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "301666.SZ",
+      "name": "大普微",
+      "status": "ok",
+      "last_close": 400.3,
+      "pred_len": 5,
+      "fwd_median_ret": 0.4521,
+      "fwd_end_ret": 0.1436,
+      "direction": "up",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        929.26,
+        581.271,
+        752.458,
+        467.942,
+        457.768
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "688205.SH",
+      "name": "德科立",
+      "status": "ok",
+      "last_close": 219.85,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1867,
+      "fwd_end_ret": -0.2074,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        202.827,
+        173.95,
+        197.029,
+        178.807,
+        174.263
+      ],
+      "source": "holding"
+    },
+    {
+      "ts_code": "300548.SZ",
+      "name": "长芯博创",
+      "status": "ok",
+      "last_close": 238.8,
+      "pred_len": 5,
+      "fwd_median_ret": -0.1934,
+      "fwd_end_ret": -0.1934,
+      "direction": "down",
+      "wild": true,
+      "usable_mag": false,
+      "pred_closes": [
+        207.462,
+        180.766,
+        151.64,
+        195.241,
+        192.604
+      ],
+      "source": "holding"
+    }
+  ]
+}
