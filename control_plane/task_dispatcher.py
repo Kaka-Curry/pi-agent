@@ -20,6 +20,15 @@ Rules implemented here
    ``completed/``, ``failed/`` or ``awaiting_approval/`` are never re-read,
    re-archived or rewritten: historical migration stays a separate, explicitly
    authorised operation.
+7. The legacy ``running`` claim is gated by a policy file
+   (``policies/polaris_dispatch_lane_policy_v0.json``) and is fail-closed. The
+   lane is written only when that policy explicitly permits it *and* records who
+   authorised it. A missing, unreadable, unparsable or non-permitting policy
+   blocks the lane, and a blocked lane writes nothing at all: the card is left
+   exactly where it was found. The live dispatcher path expresses work in
+   ``executing``; ``running`` is a legacy expression, kept here as a
+   compatibility path until the owner converts this writer into an explicitly
+   controlled compatibility adapter.
 
 Test/dry-run overrides (never set in production): ``CONTROL_PLANE_ROOT``
 (default ``<repo>/control_plane``), ``CONTROL_PLANE_WORKDIR`` (default the repo
@@ -74,6 +83,24 @@ AUTHORITY_AGENT_RECEIPT = "agent_receipt.status"
 AUTHORITY_DISPATCH = "dispatcher.dispatch"
 AUTHORITY_VALIDATION = "dispatcher.validation"
 AUTHORITY_MECHANICS = "dispatcher.mechanics"
+AUTHORITY_RUNNING_LANE_GATE = "dispatcher.running_lane_gate"
+
+# --- the legacy ``running`` lane gate (A-1c) ----------------------------------
+# Authority for a control-plane lane lives in a policy file, never in a caller
+# argument, and the gate is fail-closed: anything other than an explicit
+# ``permitted`` entry carrying its own authorization record blocks the lane.
+LANE_POLICY_FILENAME = "polaris_dispatch_lane_policy_v0.json"
+LANE_POLICY_DIRECTORY = "policies"
+LANE_DECISION_PERMITTED = "permitted"
+LANE_DECISION_BLOCKED = "blocked"
+LANE_POLICY_ID_ABSENT = "absent"
+LANE_POLICY_ID_UNPARSABLE = "unparsable"
+LANE_AUTHORIZATION_FIELDS = ("authorized_by", "authorized_at")
+
+# The outcome label of a lane-refused dispatch. Deliberately *not* added to
+# CANONICAL_STATUSES: it is what the dispatcher reports, not a state a card may
+# be written with.
+OUTCOME_BLOCKED = "blocked"
 
 # Outcomes of parsing the agent receipt's explicit status.
 RECEIPT_DECLARED = "declared"
@@ -609,6 +636,129 @@ The receipt must include:
 """
 
 
+@dataclass(frozen=True)
+class LaneDecision:
+    """The verdict of the legacy running-lane gate, with its evidence."""
+
+    permitted: bool
+    decision: str
+    policy_id: str
+    policy_path: str
+    reason: str
+
+
+def lane_policy_path(paths, lane=STATUS_RUNNING):
+    return paths.control_plane / LANE_POLICY_DIRECTORY / LANE_POLICY_FILENAME
+
+
+def decide_running_lane(paths, lane=STATUS_RUNNING):
+    """Decide whether the legacy ``running`` lane may be written. Fail closed.
+
+    Reads ``<control_plane>/policies/polaris_dispatch_lane_policy_v0.json`` and
+    returns a decision. Every doubt -- no file, unreadable file, invalid JSON,
+    missing lane entry, a decision other than ``permitted``, or a ``permitted``
+    entry with no authorization record -- resolves to *blocked*. Nothing in this
+    function writes to disk.
+    """
+    path = lane_policy_path(paths, lane)
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return LaneDecision(
+            False,
+            LANE_DECISION_BLOCKED,
+            LANE_POLICY_ID_ABSENT,
+            str(path),
+            "no dispatch-lane policy at {0} ({1}); the legacy {2} lane stays "
+            "blocked".format(path, exc.__class__.__name__, lane),
+        )
+    try:
+        policy = json.loads(raw)
+    except Exception as exc:
+        return LaneDecision(
+            False,
+            LANE_DECISION_BLOCKED,
+            LANE_POLICY_ID_UNPARSABLE,
+            str(path),
+            "dispatch-lane policy is not valid JSON ({0}); the legacy {1} lane "
+            "stays blocked".format(exc, lane),
+        )
+    if not isinstance(policy, dict):
+        return LaneDecision(
+            False,
+            LANE_DECISION_BLOCKED,
+            LANE_POLICY_ID_UNPARSABLE,
+            str(path),
+            "dispatch-lane policy is not a JSON object; the legacy {0} lane "
+            "stays blocked".format(lane),
+        )
+    policy_id = str(policy.get("policy_id") or LANE_POLICY_ID_UNPARSABLE)
+    lanes = policy.get("lanes")
+    entry = lanes.get(lane) if isinstance(lanes, dict) else None
+    if not isinstance(entry, dict):
+        return LaneDecision(
+            False,
+            LANE_DECISION_BLOCKED,
+            policy_id,
+            str(path),
+            "policy {0} has no entry for the legacy {1} lane; it stays "
+            "blocked".format(policy_id, lane),
+        )
+    decision = str(entry.get("decision") or LANE_DECISION_BLOCKED)
+    if decision != LANE_DECISION_PERMITTED:
+        return LaneDecision(
+            False,
+            decision,
+            policy_id,
+            str(path),
+            "policy {0} does not permit the legacy {1} lane (decision={2}); it "
+            "stays blocked".format(policy_id, lane, decision),
+        )
+    missing = [
+        field for field in LANE_AUTHORIZATION_FIELDS if not str(entry.get(field) or "").strip()
+    ]
+    if missing:
+        return LaneDecision(
+            False,
+            LANE_DECISION_BLOCKED,
+            policy_id,
+            str(path),
+            "policy {0} permits the legacy {1} lane without an authorization "
+            "record ({2}); a permission with no author is refused".format(
+                policy_id, lane, ", ".join(missing)
+            ),
+        )
+    return LaneDecision(
+        True,
+        LANE_DECISION_PERMITTED,
+        policy_id,
+        str(path),
+        "policy {0} permits the legacy {1} lane (authorized_by={2}, ref={3})".format(
+            policy_id,
+            lane,
+            entry.get("authorized_by"),
+            entry.get("authorization_ref") or "unspecified",
+        ),
+    )
+
+
+def blocked_outcome(task_id, card_path, task, lane):
+    """The outcome of a lane-refused dispatch: reported, never written."""
+    on_disk = task.get("status") if isinstance(task, dict) else None
+    return DispatchOutcome(
+        task_id=task_id,
+        status=OUTCOME_BLOCKED,
+        authority=AUTHORITY_RUNNING_LANE_GATE,
+        receipt_state=RECEIPT_NOT_READ,
+        card_json_status=str(on_disk) if on_disk is not None else "",
+        archived_path=str(card_path),
+        detail=(
+            "legacy running lane is closed; the card was neither moved nor "
+            "rewritten. {0}".format(lane.reason)
+        ),
+    )
+
+
 def dispatch_card(card_path, paths, hermes_bin=None, timeout=DEFAULT_TIMEOUT_SECONDS, workdir=None):
     """Dispatch a single pending task card through the state machine."""
     card_path = Path(card_path)
@@ -642,6 +792,13 @@ def dispatch_card(card_path, paths, hermes_bin=None, timeout=DEFAULT_TIMEOUT_SEC
             reason,
             task_id=task_id,
         )
+
+    # (3a) legacy running-lane gate (A-1c).  Step (3) below is the only writer of
+    # the legacy ``running`` state, so it is the only thing this gate has to
+    # close.  A shut lane writes nothing: no move, no status sync, no receipt.
+    lane = decide_running_lane(paths)
+    if not lane.permitted:
+        return blocked_outcome(task_id, card_path, task, lane)
 
     # (3) claim the card: pending -> running (dispatcher is the only writer here)
     running_file = paths.running / card_path.name

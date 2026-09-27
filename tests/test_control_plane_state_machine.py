@@ -96,6 +96,25 @@ def dispatcher():
     return load_dispatcher()
 
 
+LANE_POLICY_FILENAME = "polaris_dispatch_lane_policy_v0.json"
+
+
+def lane_policy_document(decision):
+    """A-1c dispatch-lane policy for a *sandbox* control-plane root.
+
+    ``permitted`` re-opens the legacy `running` lane for this sandbox only, so
+    the tests below can keep exercising the dispatcher's claim/archive/receipt
+    semantics through it.  ``blocked`` mirrors the shipped production policy.
+    The gate refuses a `permitted` entry with no authorization record, and a
+    missing policy file blocks, so tests may also omit the file entirely.
+    """
+    entry = {"decision": decision}
+    if decision == "permitted":
+        entry["authorized_by"] = "test fixture (sandbox only, not an owner decision)"
+        entry["authorized_at"] = "test fixture"
+    return {"policy_id": "polaris.dispatch_lane.v0", "version": 1, "lanes": {"running": entry}}
+
+
 class Sandbox:
     """A disposable control-plane tree plus a fake agent command."""
 
@@ -118,6 +137,16 @@ class Sandbox:
             self.receipts,
         ):
             folder.mkdir(parents=True, exist_ok=True)
+        # A-1c: the legacy `running` lane is closed unless a policy opens it.  This
+        # sandbox drives the dispatcher through that legacy path on purpose, so it
+        # declares the compatibility authorization explicitly in its own root
+        # instead of relying on the shipped policy (which blocks the lane).
+        self.policies = root / "policies"
+        self.policies.mkdir(parents=True, exist_ok=True)
+        (self.policies / LANE_POLICY_FILENAME).write_text(
+            json.dumps(lane_policy_document("permitted"), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
         self.argv_log = root / "fake_agent_argv.log"
         self.body_file = root / "fake_agent_body.txt"
         self.fake_agent = self._write_fake_agent()

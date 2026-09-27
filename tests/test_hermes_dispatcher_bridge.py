@@ -103,12 +103,32 @@ def load_bridge():
     return module
 
 
+LANE_POLICY_FILENAME = "polaris_dispatch_lane_policy_v0.json"
+
+
+def lane_policy_document(decision):
+    """A-1c dispatch-lane policy for a *sandbox* control-plane root.
+
+    ``permitted`` re-opens the legacy `running` lane for this sandbox only, so
+    the tests below can keep exercising the dispatcher's claim/archive/receipt
+    semantics through it.  ``blocked`` mirrors the shipped production policy.
+    The gate refuses a `permitted` entry with no authorization record, and a
+    missing policy file blocks, so tests may also omit the file entirely.
+    """
+    entry = {"decision": decision}
+    if decision == "permitted":
+        entry["authorized_by"] = "test fixture (sandbox only, not an owner decision)"
+        entry["authorized_at"] = "test fixture"
+    return {"policy_id": "polaris.dispatch_lane.v0", "version": 1, "lanes": {"running": entry}}
+
+
 class Sandbox:
     """Temporary control plane with a fake agent, driven through the bridge CLI."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, lane_policy: str = "permitted"):
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
+        self.lane_policy = lane_policy
         # The bridge loads <root>/task_dispatcher.py, so every sandbox gets a copy.
         self.dispatcher_path = self.root / "task_dispatcher.py"
         self.dispatcher_path.write_text(DISPATCHER.read_text(encoding="utf-8"), encoding="utf-8")
@@ -125,6 +145,16 @@ class Sandbox:
             "receipts",
         ):
             (self.root / lane).mkdir(parents=True, exist_ok=True)
+        # A-1c: the legacy `running` lane is closed unless a policy opens it.  The
+        # default sandbox declares the compatibility authorization in its own root
+        # so it can keep driving the dispatcher end to end; `lane_policy="blocked"`
+        # reproduces the shipped production policy for the isolation test.
+        self.policies = self.root / "policies"
+        self.policies.mkdir(parents=True, exist_ok=True)
+        (self.policies / LANE_POLICY_FILENAME).write_text(
+            json.dumps(lane_policy_document(lane_policy), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
         implementation = self.root / "fake_agent_impl.py"
         implementation.write_text(FAKE_AGENT_SOURCE, encoding="utf-8")
         self.agent = self.root / "fake_agent"
@@ -289,6 +319,12 @@ class Sandbox:
 @pytest.fixture()
 def sandbox(tmp_path):
     return Sandbox(tmp_path / "control_plane")
+
+
+@pytest.fixture()
+def blocked_sandbox(tmp_path):
+    """A sandbox carrying the shipped lane policy: the legacy lane is closed."""
+    return Sandbox(tmp_path / "control_plane_blocked", lane_policy="blocked")
 
 
 # --------------------------------------------------------------------------- #
@@ -539,6 +575,51 @@ def test_bridge_never_calls_dispatch_pending(sandbox, monkeypatch):
     )
     assert outcome.status == "completed", outcome.detail
     assert sandbox.lane("completed") == ["BRIDGE-CASE-NOSWEEP.json"]
+
+
+def test_bridge_route_cannot_write_the_legacy_running_lane(blocked_sandbox):
+    """A-1c scope (c): the live bridge route cannot claim or move a running card.
+
+    The sandbox carries the *shipped* lane policy (``blocked``), so the bridge may
+    stage its card -- that is ingress, not dispatch -- but its dispatch leg must be
+    refused, and a refusal writes nothing: no card in ``tasks/running/``, no archive
+    lane, no dispatcher log, no agent receipt, and the agent is never invoked.
+    """
+    task_id = "BRIDGE-CASE-LANE-CLOSED"
+    blocked_sandbox.authorization_doc(task_id)
+    inbox = blocked_sandbox.write_request(task_id)
+
+    rc, payload, _ = blocked_sandbox.run_bridge(inbox)
+
+    # the refusal, reported with the gate as its authority
+    assert rc == 4, payload
+    assert payload["status"] == "blocked"
+    assert payload["status_authority"] == "dispatcher.running_lane_gate"
+    assert payload["card_json_status"] == "pending"
+    assert "does not permit the legacy running lane" in payload["detail"]
+    # the card the bridge staged is the card that stays put, untouched by the dispatcher
+    assert payload["archive_path"] == payload["card_path"] == "tasks/pending/{0}.json".format(task_id)
+
+    # nothing was claimed, moved or archived
+    assert blocked_sandbox.lane("running") == []
+    assert blocked_sandbox.lane("completed") == []
+    assert blocked_sandbox.lane("failed") == []
+    assert blocked_sandbox.lane("awaiting_approval") == []
+    assert blocked_sandbox.lane("pending") == [task_id + ".json"]
+
+    # the dispatch leg wrote no evidence of its own, and never reached the agent
+    assert not (blocked_sandbox.root / "receipts" / (task_id + "_dispatcher.log")).exists()
+    assert not (blocked_sandbox.root / "receipts" / (task_id + "_dispatcher_receipt.md")).exists()
+    assert not (blocked_sandbox.root / "receipts" / (task_id + "_agent_receipt.md")).exists()
+    assert blocked_sandbox.agent_invocations() == []
+
+    # the staged card carries no verdict from the dispatcher
+    card = json.loads(
+        (blocked_sandbox.root / "tasks" / "pending" / (task_id + ".json")).read_text(encoding="utf-8")
+    )
+    assert card["status"] == "pending"
+    assert "status_history" not in card
+    assert "status_authority" not in card
 
 
 def test_state_machine_suite_still_passes():

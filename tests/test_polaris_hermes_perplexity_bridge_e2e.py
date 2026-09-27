@@ -126,6 +126,24 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+LANE_POLICY_FILENAME = "polaris_dispatch_lane_policy_v0.json"
+
+
+def lane_policy_document(decision):
+    """A-1c dispatch-lane policy for a *sandbox* control-plane root.
+
+    ``permitted`` re-opens the legacy `running` lane inside this sandbox only, so
+    the end-to-end flows below can keep driving the dispatcher claim/archive
+    path; ``blocked`` mirrors the shipped production policy.  The gate refuses a
+    `permitted` entry with no authorization record, and a missing policy blocks.
+    """
+    entry = {"decision": decision}
+    if decision == "permitted":
+        entry["authorized_by"] = "test fixture (sandbox only, not an owner decision)"
+        entry["authorized_at"] = "test fixture"
+    return {"policy_id": "polaris.dispatch_lane.v0", "version": 1, "lanes": {"running": entry}}
+
+
 class Sandbox:
     """Temporary control plane with a fake agent: the bridge service is driven
     in-process, the bridge itself is driven through its CLI."""
@@ -161,6 +179,14 @@ class Sandbox:
             "receipts",
         ):
             (self.root / lane).mkdir(parents=True, exist_ok=True)
+        # A-1c: the legacy `running` lane is closed unless a policy opens it.  This
+        # sandbox declares the compatibility authorization in its own root.
+        self.policies = self.root / "policies"
+        self.policies.mkdir(parents=True, exist_ok=True)
+        (self.policies / LANE_POLICY_FILENAME).write_text(
+            json.dumps(lane_policy_document("permitted"), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
         implementation = self.root / "fake_agent_impl.py"
         implementation.write_text(FAKE_AGENT_SOURCE, encoding="utf-8")
         self.agent = self.root / "fake_agent"
