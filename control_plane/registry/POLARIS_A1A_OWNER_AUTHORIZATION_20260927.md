@@ -327,3 +327,24 @@ INV-1 零写入（`tasks/` 27 + `receipts/` 66 文件指纹一致，`unchanged=T
 - **§14.3.1 包 3 组成待 owner 单独表态（本轮先询问，未擅自执行）**：草案「明确排除」节载明「`tests/test_control_plane_*.py` 等属 A-1c 实施面，**须 owner 单独就『是否随 A-1c 包提交』表态**」；本文件据此**不代为包含**，包 3 的 `tests/` 部分暂停。
 
 **§14.4 不因授权而松动的边界（继续适用）**：`control_plane/tasks/**`、`control_plane/receipts/**` 零写入；`polaris_dashboard.py`（含外部写入者在制改动）**排除在包外**；`data/`、`output/`、业务域（holdings/trading/scoring_math/production_scheduling/publish_policy）**一律不提交**；其余 tracked `M` **不提交**；不 push / 不 reset / 不 rebase / 不 clean。
+
+
+### §15 本地提交记录（三包 · 2026-09-27 · 追加）
+> owner 授权见 §14.3（**甲**：三包分别本地提交、**不 push**）。**包 1 / 包 2 已执行**；**包 3 未执行**（组成含 `tests/` 文件，草案「明确排除」节要求 owner 单独表态，见 §14.3.1）。
+
+| 包 | commit（全值） | 内容 | 文件数 / 变更 |
+|---|---|---|---|
+| **包 1｜证据 / 授权** | `19a4ec2111273dda97edb33b050f5b40688c2cab` | 24 件 registry/reports 登记与证据件 + 准入 sweep JSON | **25 files / +** |
+| **包 2｜A-1a 实施** | `ac3b003d0576df70629831715380d10f31ea54bf` | 契约 + 两 checker + 两 lane 归一 + 3 runtime 消费面 + 只读自检 | **9 files / +862 −22** |
+| **包 3｜A-1c 实施** | **未提交**（待 §14.3.1 裁定） | `task_dispatcher.py` + lane policy + 4 个 `tests/` 文件 | — |
+
+- **提交后实测（工作树未变）**：`runtime/check_lifecycle_canonicalization_readonly.py` **exit 0 / 0 BLOCKER / 0 WARN**；`git diff --cached` **空**；HEAD = `ac3b003d0576df70629831715380d10f31ea54bf`。
+- **未 push**：`main` **无 upstream**（`fatal: no upstream configured for branch 'main'`）⇒ 物理上不存在 push 目标。
+- **排除项实测仍在工作树、未被误提交**：`control_plane/runtime/polaris_dashboard.py`（` M`）、`control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json`（` M`）；`control_plane/tasks/**`、`control_plane/receipts/**` **零写入基线保持**（未出现在任何提交中）。
+- **边界**：未执行 `git reset` / `rebase` / `clean` / `checkout` / `push`；`git add` 全程**逐条显式路径**（无 `-A` / `.`）。
+
+#### §15.1 更正记录（包 1 变更量的空值 · 追加）
+§15 表格「包 1」行「文件数 / 变更」列**被写成空值**（`+` 后无数）。**§15 原文保留、本记录为生效值**：
+
+- 包 1 commit `19a4ec2111273dda97edb33b050f5b40688c2cab` — **25 files changed / +6,858 insertions(+) / −0**（取自提交本身输出，非估算）。
+- 其余各行数值与 §15 一致，无需更正。

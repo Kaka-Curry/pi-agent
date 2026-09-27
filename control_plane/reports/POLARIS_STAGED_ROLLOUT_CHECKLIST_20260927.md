@@ -954,3 +954,13 @@ Perplexity 否证前半句：先让 A-1a 改契约并把 `task_dispatcher` 只�
 - **§10.21.3 实测**：目标子集 **205 passed**；**全仓 892 passed / 2 failed**（2 失败＝`data/rec_backfill_topN.csv` 09-26 21:24 + `output/paper_ab_picks.csv` 09-23 18:05 两份冻结基线漂移，**非改动面**）；新自检 INV-1…4 **exit 0 / 0 BLOCKER / 0 WARN**；admission sweep **0 BLOCKER / 1 HOLD / 25 WARN**；archive **17 卡 0 blocker**。
 - **§10.21.4 唯一剩余项**：`change_plan[12]`（n=13 新增 `tests/test_polaris_lifecycle_canonicalization.py`）**受 `tests/` 冻结令约束未施工**，待 owner 裁（授权写入该冻结面，或以 `runtime/check_lifecycle_canonicalization_readonly.py` 作等价回归载体）。
 - **§10.21.5 凭证**：4 文件「后」值全值见授权登记件 §13.8；行号勘误见清点表 §校正记录 D。
+
+
+## §10.22 owner 两条裁定落地 + 本地提交执行（2026-09-27 · 追加）
+- **§10.22.1 n=13 处置（裁定 甲）**：`change_plan[12]` 以 `control_plane/runtime/check_lifecycle_canonicalization_readonly.py`（`21,535 B / 496c575464e0b3ed98591d8671a5b33d302a15e141cc2c2603f7a665da7ddb13`）为**等价回归载体**，标记 `waived_by_equivalent_carrier` ⇒ **A-1a `change_plan` 剩余待施工项 = 0**；`tests/` 冻结令**未被改写、也不再需要为 A-1a 解冻**。
+- **§10.22.2 技术验收结论**：`technical_acceptance: satisfied_with_recorded_deviations`（偏离：① tests 冻结偏离＝外部写入者，**已裁接受并记录、不回退、不重基**；② 全仓 2 失败＝`data/`、`output/` 内 score-history 冻结基线漂移，**非改动面**）。**卡状态迁移不由我方执行**（唯一权威＝受控 dispatcher path）；本清单只登记结论。
+- **§10.22.3 本地提交（裁定 甲：三包、不 push）**：
+  - 包 1｜证据/授权 → `19a4ec2111273dda97edb33b050f5b40688c2cab`（25 files / +6,858 −0）
+  - 包 2｜A-1a 实施 → `ac3b003d0576df70629831715380d10f31ea54bf`（9 files / +862 −22）
+  - 包 3｜A-1c 实施 → **未提交**：组成含 4 个 `tests/` 文件，草案「明确排除」节要求 owner 单独表态 ⇒ 待裁后即执行。
+  - 提交后：`git diff --cached` 空、自检 exit 0、工作树内容未变；`main` **无 upstream**（未 push、也无法 push）；`tasks/**`、`receipts/**`、`polaris_dashboard.py`（外部写入者在制改动）、`data/`、`output/` 均**未入任何提交**。
