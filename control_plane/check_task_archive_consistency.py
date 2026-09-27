@@ -5,9 +5,14 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-DEFAULT_CANONICAL_DIRS = ["pending", "running", "completed", "awaiting_approval", "failed"]
+DEFAULT_CANONICAL_DIRS = ["pending", "ready", "executing", "running", "completed", "awaiting_approval", "failed"]
 DEFAULT_TERMINAL = {"completed", "awaiting_approval", "failed"}
 DEFAULT_STATUS_BUCKET_MAPPING = {status: status for status in DEFAULT_CANONICAL_DIRS}
+# A-1a canonicalization: `executing` is the only canonical active status; `running` survives as a
+# legacy readonly detection input whose canonical equivalent is `executing`.
+DEFAULT_ACTIVE_STATUSES = {"executing"}
+DEFAULT_LEGACY_STATUSES = {"running"}
+DEFAULT_LEGACY_CANONICAL_EQUIVALENT = {"running": "executing"}
 RECEIPT_STATUS_RE = re.compile(r"(?im)^[-* ]*status:\s*`?([^\n`]+)")
 RECEIPT_TASK_RE = re.compile(r"(?im)^[-* ]*task[_ -]?id:\s*`?([^\n`]+)")
 
@@ -28,6 +33,9 @@ def load_lifecycle_contract(repo_root: Path):
             "canonical_dirs": list(DEFAULT_CANONICAL_DIRS),
             "terminal_statuses": set(DEFAULT_TERMINAL),
             "status_bucket_mapping": dict(DEFAULT_STATUS_BUCKET_MAPPING),
+            "active_statuses": set(DEFAULT_ACTIVE_STATUSES),
+            "legacy_statuses": set(DEFAULT_LEGACY_STATUSES),
+            "legacy_canonical_equivalent": dict(DEFAULT_LEGACY_CANONICAL_EQUIVALENT),
         }
 
     data, err = load_json(contract_path)
@@ -38,12 +46,23 @@ def load_lifecycle_contract(repo_root: Path):
             "canonical_dirs": list(DEFAULT_CANONICAL_DIRS),
             "terminal_statuses": set(DEFAULT_TERMINAL),
             "status_bucket_mapping": dict(DEFAULT_STATUS_BUCKET_MAPPING),
+            "active_statuses": set(DEFAULT_ACTIVE_STATUSES),
+            "legacy_statuses": set(DEFAULT_LEGACY_STATUSES),
+            "legacy_canonical_equivalent": dict(DEFAULT_LEGACY_CANONICAL_EQUIVALENT),
             "load_error": err or "contract was not an object",
         }
 
     canonical_dirs = data.get("canonical_statuses") or list(DEFAULT_CANONICAL_DIRS)
     terminal_statuses = set(data.get("terminal_statuses") or list(DEFAULT_TERMINAL))
     status_bucket_mapping = data.get("status_bucket_mapping") or dict(DEFAULT_STATUS_BUCKET_MAPPING)
+    active_statuses = set(data.get("active_statuses") or list(DEFAULT_ACTIVE_STATUSES))
+    legacy_statuses = set(data.get("legacy_statuses") or list(DEFAULT_LEGACY_STATUSES))
+    legacy_canonical_equivalent = dict(DEFAULT_LEGACY_CANONICAL_EQUIVALENT)
+    legacy_policy = data.get("legacy_status_policy") or {}
+    if isinstance(legacy_policy, dict):
+        for legacy_key, legacy_value in legacy_policy.items():
+            if isinstance(legacy_value, dict) and legacy_value.get("canonical_equivalent"):
+                legacy_canonical_equivalent[str(legacy_key)] = str(legacy_value["canonical_equivalent"])
 
     if not isinstance(canonical_dirs, list) or not all(isinstance(x, str) for x in canonical_dirs):
         canonical_dirs = list(DEFAULT_CANONICAL_DIRS)
@@ -60,6 +79,9 @@ def load_lifecycle_contract(repo_root: Path):
         "canonical_dirs": canonical_dirs,
         "terminal_statuses": terminal_statuses,
         "status_bucket_mapping": status_bucket_mapping,
+        "active_statuses": active_statuses,
+        "legacy_statuses": legacy_statuses,
+        "legacy_canonical_equivalent": legacy_canonical_equivalent,
     }
 
 
@@ -171,6 +193,8 @@ def main() -> int:
     canonical_dirs = contract["canonical_dirs"]
     terminal_statuses = contract["terminal_statuses"]
     status_bucket_mapping = contract["status_bucket_mapping"]
+    legacy_statuses = contract["legacy_statuses"]
+    legacy_canonical_equivalent = contract["legacy_canonical_equivalent"]
     tasks_root = repo_root / "control_plane" / "tasks"
     receipts_root = repo_root / "control_plane" / "receipts"
     if not tasks_root.exists():
@@ -275,6 +299,18 @@ def main() -> int:
                 continue
 
             canonical_bucket = status_bucket_mapping.get(card_status, card_status)
+
+            if card_status in legacy_statuses:
+                # A-1a: a legacy status is a readonly detection input, never a canonical write target.
+                issues.append(make_finding(
+                    base,
+                    severity="warn",
+                    type="legacy_status_in_use",
+                    message=(
+                        f"card declares legacy status {card_status!r} (readonly detection input); "
+                        f"canonical equivalent is {legacy_canonical_equivalent.get(card_status)!r}"
+                    ),
+                ))
 
             if canonical_bucket != state_dir:
                 issues.append(make_finding(

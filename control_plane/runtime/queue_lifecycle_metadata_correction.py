@@ -17,7 +17,9 @@ CANONICAL_STATUS_TO_BUCKET = {
     'PENDING': 'pending',
     'AWAITING_APPROVAL': 'awaiting_approval',
     'READY': 'ready',
-    'IN_PROGRESS': 'running',
+    # A-1a canonicalization: historical IN_PROGRESS normalises onto the canonical status
+    # `executing`. `running` is a legacy wire token only (see contracts/task_lifecycle_contract.json).
+    'IN_PROGRESS': 'executing',
     'BLOCKED': 'blocked',
     'COMPLETED': 'completed',
     'FAILED': 'failed',

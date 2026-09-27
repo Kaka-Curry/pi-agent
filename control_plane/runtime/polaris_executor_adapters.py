@@ -36,9 +36,13 @@ def _normalize_poll_status(lane: str | None, task_card: dict[str, Any] | None, r
     if lane == 'awaiting_approval' or task_status == 'awaiting_approval':
         return 'awaiting_approval', 'task card is awaiting approval'
     if lane == 'executing' or task_status == 'executing':
+        # A-1a (2026-09-27): the active execution state is reported under its
+        # canonical spelling ``executing``.  ``running`` is a legacy on-disk lane
+        # spelling only -- read-only, never a lane this adapter may write -- so it
+        # is never emitted as an outbound poll/fetch status from here.
         if has_dispatcher or has_agent:
-            return 'running', 'task is executing with receipt evidence present'
-        return 'running', 'task is executing without receipt evidence yet'
+            return 'executing', 'task is executing with receipt evidence present'
+        return 'executing', 'task is executing without receipt evidence yet'
     if lane == 'pending' or task_status == 'pending':
         return 'submitted', 'task is pending in queue'
     if has_dispatcher or has_agent:

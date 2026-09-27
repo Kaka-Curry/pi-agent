@@ -86,9 +86,15 @@ ROOT = Path(__file__).resolve().parents[1]
 RECEIPTS = ROOT / "receipts"
 QUEUE = ROOT / "queue"
 
-# Card lanes.  ``running`` is kept because the dispatcher's own legacy duplicate
-# scan uses it; ``failed`` was missing from the previous adapter lane list, which
-# made failed tasks invisible to poll_status/fetch_result.
+# Card lanes.  ``running`` is a **read-only legacy lane spelling**: it appears in
+# the dispatcher's historical duplicate scan and in pre-canonicalization cards
+# already on disk, so it must stay *readable*; it carries no writable meaning.
+# A-1a (2026-09-27): the canonical active/writable state is ``executing``.  Both
+# maps below resolve ``running`` towards ``executing``, never the reverse, and
+# this module contains no write path into ``tasks/running/`` (see
+# control_plane/reports/POLARIS_A1A_ACCEPTANCE_EVIDENCE_20260927.md).
+# ``failed`` was missing from the previous adapter lane list, which made failed
+# tasks invisible to poll_status/fetch_result.
 CARD_LANES = (
     "pending",
     "executing",
@@ -1504,6 +1510,9 @@ def cancel(task_id: str, root: Path | None = None) -> dict[str, Any]:
             reason_code=REASON_CANCELLATION_NEEDS_APPROVAL,
             details=details,
         )
+    # Lane membership is read-only.  ``running`` is the legacy spelling of an
+    # active card (canonical ``executing``); accepting it here decides only how a
+    # cancellation *intent* is answered -- it never authorizes writing that lane.
     if lane in {"pending", "executing", "running", "failed"}:
         reason = "control-plane cancellation intent recorded; live Hermes cancellation channel not proven"
         details["reason"] = reason

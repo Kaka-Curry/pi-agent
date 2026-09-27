@@ -35,7 +35,9 @@ TASK_STATUS_ALIASES = {
     'proposal_only': 'PENDING',
     'awaiting_approval': 'AWAITING_APPROVAL',
     'execution_authorized': 'READY',
-    'running': 'ACTIVE',
+    # A-1a (2026-09-27): ``running`` is a legacy read-only spelling of
+    # ``executing``; it is never presented as a currently-active execution.
+    'running': 'LEGACY_READONLY',
     'active': 'ACTIVE',
     'executing': 'ACTIVE',
     'in_progress': 'ACTIVE',
@@ -591,7 +593,7 @@ def task_board(tasks_state: dict[str, Any], receipts_state: dict[str, Any]) -> d
         row = dict(item)
         row['receipt_count'] = len(receipt_map.get(item['id'], []))
         lanes.setdefault(item['status'], []).append(row)
-    lane_order = ['PENDING', 'READY', 'AWAITING_APPROVAL', 'ACTIVE', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED']
+    lane_order = ['PENDING', 'READY', 'AWAITING_APPROVAL', 'ACTIVE', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'LEGACY_READONLY']
     return {'lane_order': lane_order, 'lanes': lanes}
 
 
@@ -1082,11 +1084,14 @@ def status_class(value: str | None) -> str:
         return 'ok'
     if token in {'FAILED', 'ERROR', 'BAD'}:
         return 'bad'
+    if token == 'LEGACY_READONLY':
+        # A-1a: legacy ``running`` is a read-only fact, never "currently active".
+        return 'warn'
     return 'warn'
 
 
 def render_badges(status_counts: dict[str, int]) -> str:
-    order = ['ACTIVE', 'READY', 'AWAITING_APPROVAL', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'PENDING']
+    order = ['ACTIVE', 'READY', 'AWAITING_APPROVAL', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'PENDING', 'LEGACY_READONLY']
     chunks = []
     for key in order:
         if key in status_counts:
