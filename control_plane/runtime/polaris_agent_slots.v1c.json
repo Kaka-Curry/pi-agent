@@ -1,0 +1,285 @@
+{
+  "schema_version": "1.0",
+  "generated_from": [
+    "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+    "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md"
+  ],
+  "slots": [
+    {
+      "schema_version": "1.0",
+      "slot_id": "perplexity",
+      "agent_key": "perplexity",
+      "identity": {
+        "agent_key": "perplexity",
+        "display_name": "Perplexity",
+        "agent_class": "controller",
+        "provider": "Perplexity"
+      },
+      "display_name": "Perplexity",
+      "role": "controller",
+      "status": "idle",
+      "status_reason": "Planning, specification and validation slot. Holds no execution grant after the 2026-09-27 route-1 role realignment (PROPOSAL_ONLY only).",
+      "current_task": null,
+      "evidence": {
+        "receipt_paths": [
+          "control_plane/receipts/20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+        ],
+        "runtime_artifact_paths": [
+          "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md",
+          "control_plane/runtime/polaris_dashboard.static.html"
+        ],
+        "summary": "Schema contract and static shell artifacts are available while implementation receipt is pending."
+      },
+      "capabilities": [
+        {
+          "key": "planning",
+          "label": "Planning",
+          "availability": "available",
+          "detail": "Plans and specifies bounded control-plane work and emits PROPOSAL_ONLY artifacts."
+        },
+        {
+          "key": "validation",
+          "label": "Validation",
+          "availability": "available",
+          "detail": "Reviews contracts, acceptance criteria and completion evidence; confers no execution authority."
+        }
+      ],
+      "handoff": {
+        "state": "not_required",
+        "target_agent_key": null,
+        "reason": "No handoff is currently required.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Primary controller for the active bounded task.",
+        "highlights": [
+          "Authority-file-backed",
+          "Read-only pane contract"
+        ],
+        "labels": [
+          "controller",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [
+          "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json"
+        ],
+        "derived_at": "2026-09-27T07:30:43+00:00"
+      },
+      "updated_at": "2026-09-27T07:30:43+00:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "hermes",
+      "agent_key": "hermes",
+      "identity": {
+        "agent_key": "hermes",
+        "display_name": "Hermes",
+        "agent_class": "bridge",
+        "provider": "local_adapter"
+      },
+      "display_name": "Hermes",
+      "role": "bridge",
+      "status": "idle",
+      "status_reason": "Available only for bounded bridge work when explicitly required.",
+      "current_task": null,
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "restricted_bridge",
+          "label": "Restricted bridge",
+          "availability": "limited",
+          "detail": "Supports bounded environment-specific actions without changing authority order."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "No active handoff.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Bounded bridge adapter.",
+        "highlights": [
+          "No authority escalation"
+        ],
+        "labels": [
+          "bridge",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T07:30:43+00:00"
+      },
+      "updated_at": "2026-09-27T07:30:43+00:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "pi_agent",
+      "agent_key": "pi_agent",
+      "identity": {
+        "agent_key": "pi_agent",
+        "display_name": "Pi Agent",
+        "agent_class": "investment_adapter",
+        "provider": "local_adapter"
+      },
+      "display_name": "Pi Agent",
+      "role": "investment_adapter",
+      "status": "idle",
+      "status_reason": "Read-only analysis adapter; no execution surface is enabled.",
+      "current_task": null,
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "investment_analysis",
+          "label": "Investment analysis",
+          "availability": "limited",
+          "detail": "Presents bounded research context only; it cannot trade or move capital."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "No active handoff.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Read-only investment-analysis adapter.",
+        "highlights": [
+          "No broker execution",
+          "No capital movement"
+        ],
+        "labels": [
+          "adapter",
+          "read-only"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T07:30:43+00:00"
+      },
+      "updated_at": "2026-09-27T07:30:43+00:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "cursor",
+      "agent_key": "cursor",
+      "identity": {
+        "agent_key": "cursor",
+        "display_name": "Cursor",
+        "agent_class": "editor_adapter",
+        "provider": "local_adapter"
+      },
+      "display_name": "Cursor",
+      "role": "editor_adapter",
+      "status": "active",
+      "status_reason": "Designated executor for authorized control-plane changes inside the Class-B envelope (route-1 role realignment, 2026-09-27).",
+      "current_task": {
+        "task_id": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+        "title": "Polaris P1: Perplexity local and Hermes executor adapters v0",
+        "status": "EXECUTING",
+        "task_mode": "PROPOSAL_ONLY",
+        "path": "control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json"
+      },
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No active task linkage."
+      },
+      "capabilities": [
+        {
+          "key": "code_context",
+          "label": "Code context",
+          "availability": "available",
+          "detail": "Workspace hands: applies bounded changes, runs tests and returns receipts inside allowed paths."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "Executor slot holds an executing-lane card; the read model claims no implementation evidence.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Editor/workspace adapter.",
+        "highlights": [
+          "Context only",
+          "No task-state mutation"
+        ],
+        "labels": [
+          "editor",
+          "bounded"
+        ]
+      },
+      "source": {
+        "authority_paths": [],
+        "derived_at": "2026-09-27T07:30:43+00:00"
+      },
+      "updated_at": "2026-09-27T07:30:43+00:00"
+    },
+    {
+      "schema_version": "1.0",
+      "slot_id": "workbuddy",
+      "agent_key": "workbuddy",
+      "display_name": "WorkBuddy",
+      "role": "ops_adapter",
+      "identity": {
+        "agent_key": "workbuddy",
+        "display_name": "WorkBuddy",
+        "agent_class": "ops_adapter",
+        "provider": "WorkBuddy"
+      },
+      "status": "unavailable",
+      "status_reason": "Auxiliary operations slot; no live channel and no authority-backed card assigned to it.",
+      "current_task": null,
+      "evidence": {
+        "receipt_paths": [],
+        "runtime_artifact_paths": [],
+        "summary": "No authority-backed receipts or runtime artifacts are surfaced for this slot."
+      },
+      "capabilities": [
+        {
+          "key": "ops_context",
+          "label": "Ops context",
+          "availability": "unavailable",
+          "detail": "Auxiliary operations slot for environment and housekeeping context when surfaced by authority files."
+        }
+      ],
+      "handoff": {
+        "state": "informational_only",
+        "target_agent_key": null,
+        "reason": "Declared ops adapter: no control-plane card is assigned to this slot.",
+        "handoff_artifact_path": null
+      },
+      "inspector": {
+        "summary": "Auxiliary operations slot for environment and housekeeping context when surfaced by authority files.",
+        "highlights": [
+          "Ops adapter",
+          "Optional auxiliary context"
+        ],
+        "labels": [
+          "adapter",
+          "ops",
+          "auxiliary"
+        ]
+      },
+      "source": {
+        "authority_paths": [
+          "control_plane/contracts/agent_slot_schema_contract.json"
+        ],
+        "derived_at": "2026-09-27T07:25:40+00:00"
+      },
+      "updated_at": "2026-09-27T07:25:40+00:00"
+    }
+  ]
+}

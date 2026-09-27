@@ -1,0 +1,127 @@
+{
+  "task_id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+  "title": "收口 agent slot schema 并补最小校验",
+  "objective": "为 Perplexity、Hermes、Pi Agent、Cursor 与 future adapters 固定统一 slot 契约，避免 capability/inspector/evidence 结构漂移。",
+  "status": "executing",
+  "task_mode": "PROPOSAL_ONLY",
+  "execution_authorized": false,
+  "execution_agent": "Cursor",
+  "approval_class": "B",
+  "priority": "P1",
+  "sequence": 20,
+  "blocking": true,
+  "dependencies": [
+    "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE"
+  ],
+  "allowed_paths": [
+    "control_plane/runtime/",
+    "control_plane/contracts/",
+    "control_plane/tasks/pending/"
+  ],
+  "deliverables": [
+    "定义 slot 最小字段契约：display_name、role、status、current_task、handoff、capabilities、evidence、inspector、updated_at。",
+    "补 schema source 与最小校验函数，保证缺字段时可降级显示而非结构漂移。",
+    "明确 future adapters 的保留字段与空值语义。"
+  ],
+  "required_deliverables": [
+    "slot 字段契约",
+    "future adapter 空值语义",
+    "最小 schema 校验逻辑",
+    "dashboard 降级显示规则"
+  ],
+  "acceptance": [
+    "现有 dashboard 渲染不因 slot 字段缺失而报错。",
+    "Perplexity/Hermes/Pi Agent/Cursor/future adapter 五类 slot 可被统一序列化。",
+    "不触碰交易、评分、持仓与行情事实源。"
+  ],
+  "notes": "优先做只读 schema 收口，不引入新调度副作用。",
+  "status_authority": "kaka.execution_authorization",
+  "status_reason": "Execution started after explicit user instruction; scope is limited to agent-slot contract, minimal validation, and dashboard-safe degradation behavior.",
+  "status_updated_at": "2026-09-27T12:11:17+08:00",
+  "status_history": [
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-26T19:43:36+08:00",
+      "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_approval_migration",
+      "at": "2026-09-27T11:36:00+08:00",
+      "reason": "Approval granted; normalized to EXECUTION_AUTHORIZED and moved to pending for standard readiness evaluation. No implementation started."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T11:37:44+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_atomic_governance_repair",
+      "at": "2026-09-27T11:41:00+08:00",
+      "reason": "Atomic relocation to pending plus canonical status/bucket/authorization field repair; implementation is not started."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T11:42:45+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_three_card_atomic_governance_repair",
+      "at": "2026-09-27T11:43:00+08:00",
+      "reason": "Atomic relocation to pending plus canonical status/bucket/authorization repair; no implementation started by this repair."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T11:43:45+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.authorization",
+      "at": "2026-09-27T12:10:58+08:00",
+      "reason": "User confirmed the next awaiting_approval task for execution readiness; no implementation started by this promotion."
+    },
+    {
+      "status": "executing",
+      "previous_status": "pending",
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:11:17+08:00",
+      "reason": "User instructed to start the pending agent-slot schema closure task."
+    }
+  ],
+  "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+  "bucket": "executing",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Add missing structural identifiers only; lifecycle and authorization facts unchanged."
+  },
+  "updated_at": "2026-09-27T12:11:17+08:00",
+  "approval_evidence": "Explicit user authorization for three-card atomic governance repair on 2026-09-27; prior approvals retained in status_history.",
+  "role_realignment": {
+    "reference": "POLARIS-ROLE-REALIGN-V1",
+    "at": "2026-09-27T07:25:40+00:00",
+    "authorized_by": "kaka (owner, in-session approval 2026-09-27)",
+    "rule": "A planning-only controller does not hold execution grants; the Class-B envelope executor is Cursor. This note revokes a grant; it does not grant one.",
+    "prior": {
+      "execution_agent": "perplexity",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true
+    },
+    "lane_status_field_changed": false
+  }
+}

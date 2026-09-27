@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "task_id": "POLARIS-ROLE-REALIGN-V1",
+  "title": "角色归位：Perplexity 降为规划/审阅，Class-B 信封施工权归 Cursor，清 5 项既有失败与多 lane 登记",
+  "requested_by": "kaka",
+  "objective": "按 2026-09-27 主人批准的只读审计清单 §2/§3/§6 执行角色归位与账本清洁：Perplexity 不再持有任何执行授权（新卡一律 PROPOSAL_ONLY），control_plane/ 信封内的施工身份统一登记为 Cursor，修正槽位面板与测试口径使其与 agent_slot_schema_contract.json 一致，登记 C1/C2 多 lane 陈旧影子，并按批准修 G7 政策漂移与 G8 模板缺键。",
+  "objective_frozen_statement": "Role realignment only: revoke execution grants held by a planning-only controller slot, name the Class-B envelope executor, align the slot panel and its tests to the slot schema contract, and record lane/policy drift. No grant is created by this card.",
+  "status": "awaiting_approval",
+  "bucket": "awaiting_approval",
+  "task_mode": "PROPOSAL_ONLY",
+  "execution_authorized": false,
+  "execution_agent": "Cursor",
+  "approval_class": "B",
+  "priority": "P1",
+  "sequence": 40,
+  "risk_class": "B",
+  "targets": [
+    "control_plane/runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md",
+    "control_plane/runtime/polaris_agent_slots.v1c.json",
+    "control_plane/runtime/polaris_dashboard.py",
+    "control_plane/hermes_dispatcher_bridge.py",
+    "control_plane/queue/POLARIS_QUEUE_DISPATCH_POLICY.md",
+    "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+    "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+    "control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json",
+    "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+    "tests/test_polaris_agent_slots_v1c.py",
+    "tests/test_polaris_dynamic_read_model.py"
+  ],
+  "allowed_paths": [
+    "control_plane/",
+    "tests/",
+    "docs/"
+  ],
+  "non_goals": [
+    "不改打分数学、不碰受保护域（holdings/trading/scoring_math/production_scheduling/publish_policy）",
+    "不为 Perplexity 新增任何执行权限；本卡只撤权、不授权",
+    "不移动、不删除任何 lane 文件（C1/C2 影子仅登记）",
+    "不删除历史任务卡、回执或日志",
+    "不执行交易、持仓、行情、评分、发布或生产调度",
+    "不回写 A 库、不触发 holdings sync、不运行任何 apply 脚本"
+  ],
+  "stop_conditions": [
+    "路径越界（信封外）",
+    "触及五个受保护域之一",
+    "需要扩大授权或提升 approval_class",
+    "lane 状态冲突无法安全恢复",
+    "需要移动或删除 lane 文件"
+  ],
+  "acceptance": [
+    "四条开放卡的 execution_agent 均为 Cursor 且 execution_authorized=false（A1/A2）",
+    "槽位面板 5 槽与 agent_slot_schema_contract.json 一致，含 workbuddy/ops_adapter（A3）",
+    "POLARIS_QUEUE_DISPATCH_POLICY.md 的 G7 漂移与 hermes_dispatcher_bridge.py 的 G8 模板缺键已修（A4）",
+    "execution_agent 受控词汇已落地（ALLOWED_EXECUTION_AGENTS）且大小写不敏感分组（A5）",
+    "tests/ 全套 204 项 0 失败（此前 5 项既有失败归零），junitxml 取证"
+  ],
+  "rollback": "按 control_plane/backups/role_realign_v1/MANIFEST_preimage.txt 的 13 份前像逐条还原（含 sha256 与字节数）；本卡不移动 lane 文件，回滚不需要状态机动作。",
+  "expected_receipt_path": "control_plane/receipts/POLARIS-ROLE-REALIGN-V1_receipt.md",
+  "authorization": {
+    "controller_id": "polaris-controller",
+    "authorized_by": "Kaka",
+    "authorization_ref": "control_plane/receipts/POLARIS-ROLE-REALIGN-V1_receipt.md",
+    "authorized_at": "2026-09-27T15:25:40+08:00",
+    "expires_at": "2026-10-04T23:59:59+08:00",
+    "approval_class": "B",
+    "task_mode": "PROPOSAL_ONLY",
+    "execution_authorized": false,
+    "execution_agent": "Cursor",
+    "acceptance": [
+      "见本卡 acceptance 字段"
+    ],
+    "rollback": "见本卡 rollback 字段"
+  },
+  "role_realignment": {
+    "reference": "POLARIS-ROLE-REALIGN-V1",
+    "authorized_by": "kaka (owner, in-session approval 2026-09-27)",
+    "rule": "规划者不持施工权：controller 槽只发 PROPOSAL_ONLY；Class-B 信封内的施工身份是 Cursor；Hermes 只做监理与闸门，不代签授权；WorkBuddy 记数据工程，不进执行链。",
+    "revoked": [
+      {
+        "task_id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+        "prior_execution_agent": "perplexity",
+        "prior_task_mode": "EXECUTION_AUTHORIZED"
+      },
+      {
+        "task_id": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+        "prior_execution_agent": "Perplexity",
+        "prior_task_mode": "EXECUTION_AUTHORIZED"
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+        "prior_execution_agent": "Perplexity",
+        "prior_task_mode": "EXECUTION_AUTHORIZED"
+      },
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "prior_execution_agent": "Perplexity",
+        "prior_task_mode": "EXECUTION_AUTHORIZED"
+      }
+    ],
+    "granted": []
+  },
+  "owner_decisions": [
+    {
+      "id": "G7",
+      "owner": "kaka",
+      "recorded_at": "2026-09-27T15:41:20+08:00",
+      "question": "Class-B 信封内是否允许 EXECUTION_AUTHORIZED：政策文本（禁止）与代码（按 ≤B + 授权块放行）冲突。",
+      "ruling": "改政策文本：承认 Class-B 信封内可 EXECUTION_AUTHORIZED；审批上限仍为 B、五个受保护域仍拦、授权仍须主人事前签发、路径仍限三根。",
+      "implemented_in": "control_plane/queue/POLARIS_QUEUE_DISPATCH_POLICY.md（item 4 + Governance closure + §Dispatch outcomes 重写为代码现实，附 8 例闸门实测表）",
+      "state": "closed"
+    },
+    {
+      "id": "C1-C2-SHADOWS",
+      "owner": "kaka",
+      "recorded_at": "2026-09-27T15:41:20+08:00",
+      "question": "C1 三副本 / C2 双副本的 .promoted 陈旧影子如何处置。",
+      "ruling": "维持现状：权威源为 tasks/executing/*.json；.promoted 影子留在仓内、仅登记为 stale remnant，不移动、不删除、不改名。",
+      "implemented_in": "本卡 role_realignment + 回执 §5（无文件动作，纯登记）",
+      "state": "closed"
+    },
+    {
+      "id": "UNTRACKED-ROLLBACK",
+      "owner": "kaka",
+      "recorded_at": "2026-09-27T15:41:20+08:00",
+      "question": "未跟踪文件（git checkout 不可回滚）如何处理。",
+      "ruling": "授权 Hermes 做本地 git add + commit 纳入版本控制，不 push；提交范围限本卡相关文件。",
+      "implemented_in": "git 本地提交（提交哈希由终端返回，写入回执 §5）",
+      "state": "closed"
+    }
+  ],
+  "created_at": "2026-09-27T15:25:40+08:00",
+  "updated_at": "2026-09-27T15:41:20+08:00",
+  "approval_evidence": "kaka「都批准」（2026-09-27 会话内，批准只读审计清单 §6 全部五项最小动作）+ 三项开放项裁决（同会话内逐条点选）；执行体为 Hermes（bridge），施工权登记给 Cursor。",
+  "status_history": [
+    {
+      "at": "2026-09-27T07:25:40+00:00",
+      "from": null,
+      "to": "awaiting_approval",
+      "by": "Hermes",
+      "note": "角色归位执行完毕并取证；本卡停在 awaiting_approval，等待主人对 G7 / C1-C2 影子 / 未跟踪文件回滚风险三项裁决。"
+    },
+    {
+      "at": "2026-09-27T07:41:20+00:00",
+      "from": "awaiting_approval",
+      "to": "awaiting_approval",
+      "by": "Hermes",
+      "note": "主人三项裁决已落盘：G7 按「改政策文本」方向实现（政策 MD 重写为代码现实 + 8 例闸门实测表）；C1/C2 影子维持现状并登记为 stale remnant；授权本地 git 纳入版本控制。本卡仍未写 completed —— 完成态由主人裁决。"
+    }
+  ]
+}
