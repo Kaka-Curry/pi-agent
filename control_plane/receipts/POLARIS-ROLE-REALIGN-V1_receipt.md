@@ -29,10 +29,10 @@
 | Q5 | `current_task` 取卡规则 | 落地「`executing/` 中 status 非空且最新；`.promoted` 影子永不作为任何槽的当前任务」 | `runtime/polaris_dashboard.py::pick_current_task` | 读模型实测：`cursor` = `POLARIS-P1-EXECUTOR-ADAPTERS-V0`（executing 车道），`perplexity/hermes/pi_agent` = `null` |
 | Q6 | schema 文件名口径 | 改测试字符串 `…_SCHEMA_V1C_DRAFT.md` → `…_SCHEMA_V1C.md`（文件即事实） | `tests/test_polaris_dynamic_read_model.py` | 该测试通过 |
 | Q7/G7 | 政策漂移 | **主人裁决：改政策文本** → 政策重写为代码现实 + 记录裁决 + 附实测表，**G7 closed** | `queue/POLARIS_QUEUE_DISPATCH_POLICY.md`（5 处） | §3.1 八例实测表 |
-| Q7/G8 | 模板缺键 | 模板授权块补 `"execution_authorized": false` | `hermes_dispatcher_bridge.py` `REQUEST_TEMPLATE` | 模板与 `AUTHORIZATION_REQUIRED_KEYS` 键集一致 |
+| Q7/G8 | 模板缺键 | **复核结论：不成立（误诊）→ 零改动** | `hermes_dispatcher_bridge.py` `REQUEST_TEMPLATE` | 模板第 214 行本就含 `"execution_authorized": false`；`read_request(模板原样)` 解出全部 10 个 `AUTHORIZATION_REQUIRED_KEYS` 键（另加 `execution_agent`），`execution_authorized=False` / `task_mode=PROPOSAL_ONLY` / `approval_class=B`；`tests/test_hermes_dispatcher_bridge.py:892` 已断言 `$defs.controllerAuthorization.required == bridge.AUTHORIZATION_REQUIRED_KEYS`，信封子集 204/0 通过 |
 | A1/A2 | 4 张开放卡执行位转 Cursor + 降 `PROPOSAL_ONLY` | 逐卡改 3 个字段并**追加 `role_realignment` 审计块**（保留 prior 原值） | 4 张卡 JSON | 4/4 = `Cursor` / `PROPOSAL_ONLY` / `false`；`lane_status_field_changed: false` |
 | A3 | 补 `workbuddy` + `future_adapter` 去留 | 见 Q4 | 同 Q4 | 同上 |
-| A4 | G7/G8 | 见 Q7 | 政策 MD + 桥模板 | 见 §3.1 |
+| A4 | G7/G8 | G7 已按裁决修（见 Q7）；**G8 复核为误诊、零改动** | 政策 MD（5 处 patch） | 见 §3.1；G8 证据见 Q7/G8 行 |
 | A5 | `execution_agent` 受控词汇 + 大小写归一 | 新增 `ALLOWED_EXECUTION_AGENTS = ("Hermes", "Cursor")` 并大小写不敏感校验；分组键 `casefold()` | `hermes_dispatcher_bridge.py`、`runtime/polaris_dashboard.py` | 桥 57 用例通过；面板 `Perplexity/perplexity` 不再分裂成两组 |
 
 **权限方向声明**：本轮全部改动是**撤权与登记**。`role_realignment.granted = []`，没有任何一处为 Perplexity、Hermes、PI Agent 或 WorkBuddy 新增执行权；五个受保护域的分界未动一个字。
@@ -141,7 +141,7 @@ PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -
 | `control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json`（C2，权威副本） | 7,994 | `d67c930c475b1f3c032134b7c97dbb1809486143ee6b6ba59993ec86f4781ba3` |
 | `control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json` | 4,411 | `0083628c910bfb1b950c3d73c9a8274d383378c94b7783cb5e56fa53598f04f9` |
 | `control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json` | 4,197 | `6df24e466cc17d672e5d04bb86eb19b8e51c02a8fe44823bda5a90f1d8340a90` |
-| `control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json`（本卡；三项裁决落盘后终值，裁决前 6,577 B / `c01a6fe9…54ed0e`） | 7,925 | `810372c29cb386a7ff191fec87e0e3ff7aa90b8e244fd278c3fb286574dfdd00` |
+| `control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json`（本卡；G8 更正后终值。演进：裁决前 6,577 B / `c01a6fe9…54ed0e` → 四项裁决落盘 7,925 B / `810372c2…4dfdd00` → H1 提交 → G8 更正 **9,251 B / `d718a4d9…800494b20`**） | 9,251 | `d718a4d937e5e697ee0f895cae79e7d021f6da8c27a5049a31020db800494b20` |
 | `tests/test_polaris_agent_slots_v1c.py` | 5,543 | `d7c1c9b829acfee18f159f5833b66f4b329b77748eef27a647dbce11e8c841de` |
 | `tests/test_polaris_dynamic_read_model.py` | 6,450 | `6bb449ff8bd6800d5a0b51e3826f85ce4d2c414f70c08d0f5a5cb9993cdf8ea7` |
 
@@ -156,7 +156,11 @@ PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -
 - 前像目录：`control_plane/backups/role_realign_v1/`，**13 份前像 + `MANIFEST_preimage.txt`**（含每份 sha256 与字节数，2026-09-27）。
 - 覆盖清单（前像 → 现文件）：`runtime/polaris_agent_slots.v1c.json`、`runtime/POLARIS_AGENT_SLOT_SCHEMA_V1C.md`、`runtime/polaris_dashboard.py`、`runtime/polaris_dashboard.validation_probe.py`、`hermes_dispatcher_bridge.py`、`queue/POLARIS_QUEUE_DISPATCH_POLICY.md`、`contracts/agent_slot_schema_contract.json`（未改，作基准）、4 张卡、2 个测试文件。
 - 回滚方式：按 MANIFEST 逐条 copy 回原位，再跑 `tests/` 全套应回到「199 passed / 5 failed」的修前基线。
-- **回滚风险**：`polaris_executor_adapters.py`、`polaris_queue_runner.py`、`polaris_bridge_service.py`、`agent_slot_schema_contract.json` 等为 `git status ??` 未跟踪 → `git checkout` **无效**，只能靠前像 + 反向 patch。
+- **回滚风险 —— 已按主人裁决处置（2026-09-27）**：本批文件此前全部为 `git status ??` 未跟踪 → `git checkout` **无效**，只能靠前像 + 反向 patch。**主人授权后已本地纳入版本控制**：
+  - 提交 **H1 = `dc2564c2d00236247dadf604901cd7fb795391aa`**（`dc2564c`），**18 件 / 8,936 insertions / 全部为新增**（含本回执、本卡、桥接 runtime 三件与 `contracts/agent_slot_schema_contract.json`）；**未 push**。
+  - 自此 `git checkout H1 -- <path>` 成为可用回滚；前像目录仍是「回到本卡之前」的回滚手段，两者并存、互不替代。
+  - **范围诚实披露**：`control_plane/` 整棵树在本提交**之前从未进过 git**（本提交前 `git ls-files control_plane` = 0；提交后 = 16，即 18 件中除 2 件在 `tests/` 外全部落在此树）；本次**只提交上列 18 件**，树内其余内容（`backups/`、其余 `receipts/`、lane 文件、contracts 其余件）**仍未跟踪** —— 是否做整树 baseline 提交，属未决事项，交主人裁决。
+- **`git status` 计数说明（非新增写入）**：`--porcelain` 行数 160 → 289 的变化，来自被折叠的 `?? control_plane/` 目录条目在 18 件转跟踪后展开为逐文件列举（实测：折叠口径 289 行 / `-uall` 467 行；未跟踪文件实数现在 390，提交前 408 —— 即只有 18 件由未跟踪转为已跟踪，无新增写入），**不是**本卡新写了文件。
 - 本卡不移动 lane 文件，回滚**不需要**状态机动作；`.promoted` 影子全程未触。
 
 ---
@@ -175,6 +179,6 @@ PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -
 ## §7 边界声明（本回执自证）
 
 - 全程**只读写** `control_plane/` + `tests/`（信封内），**未**触碰 `holdings` / `trading` / `scoring_math` / `production_scheduling` / `publish_policy` 五域，**未**执行交易、持仓、行情、评分、发布或生产调度。
-- **未**运行 `HOLDINGS_SYNC_MODE=event`、`HOLDINGS_SYNC_APPLY=on`、任何 B dual 写入或任何 apply 脚本；**未**动 cron/launchd；**未**做 git 写操作（仅 `status` / `diff` / `rev-parse` 只读）；**未**读取或输出任何密钥取值。
+- **未**运行 `HOLDINGS_SYNC_MODE=event`、`HOLDINGS_SYNC_APPLY=on`、任何 B dual 写入或任何 apply 脚本；**未**动 cron/launchd；git **仅**按主人 2026-09-27 的明示授权做本地 `add` + `commit`（H1；未 push、未 reset / clean / rebase / checkout / filter-branch、未改写历史、未动分支），其余 git 操作全程只读（`status` / `diff` / `ls-files` / `rev-parse`）；**未**读取或输出任何密钥取值。
 - **未**删除任何历史任务卡、回执或日志；**未**移动任何 lane 文件。
 - `authorization` 由主人提供，Hermes 只校验；**本卡不签发、不改写授权**，`granted: []` 可为证。
