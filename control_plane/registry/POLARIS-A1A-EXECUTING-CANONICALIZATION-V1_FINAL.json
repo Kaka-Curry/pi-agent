@@ -1,0 +1,604 @@
+{
+  "schema_version": "1.0",
+  "artifact_kind": "TASK_CARD_FINAL",
+  "task_id": "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1",
+  "title": "A-1a 生命周期状态事实收敛：executing canonical 化 + running 降为只读遗留检测项",
+  "requested_by": "kaka",
+  "objective": "按 Perplexity 2026-09-27 裁定「A-1 应先行进入最小实施…A-1a：executing canonical 化——可先实施」执行 A-1a：把契约、目录校验、桥接/适配/仪表盘与准入引擎对「活跃状态」的解释统一到 **executing 为唯一可写 active canonical status/lane**，**running 保留为只读遗留检测项**（零对象不建工具、不迁移既有卡）。本卡**只做 A-1a 状态事实收敛**，不含 A-1b（revision 语义）。",
+  "objective_frozen_statement": "Contract-code alignment for the active lifecycle status only: make `executing` the single writable active canonical status and lane, demote `running` to a read-only legacy detection item, and align every consumer (archive consistency checker, bridge service, executor adapters, dashboard, admission instrument) plus a resident test to that one model — without touching any existing task card, receipt, or lane content.",
+  "status": "pending",
+  "bucket": "pending",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "execution_agent": "Hermes",
+  "approval_class": "B",
+  "priority": "P1",
+  "risk_class": "B",
+  "revision": null,
+  "revision_note": "本卡为草案，尚无 revision。按 Perplexity A-1b 裁定「revision 不得由 Cursor、Hermes 或 Perplexity 自签；历史缺失 revision 的卡不回填、不猜测、不自动构造」，本卡**不伪造 revision**；落卡时由 owner 定义的产生路径赋予。",
+  "targets": [
+    "control_plane/contracts/task_lifecycle_contract.json",
+    "control_plane/check_task_archive_consistency.py",
+    "control_plane/check_task_admission_readonly.py",
+    "control_plane/runtime/polaris_executor_adapters.py",
+    "control_plane/runtime/polaris_bridge_service.py",
+    "control_plane/runtime/polaris_dashboard.py",
+    "tests/ (新增 test_polaris_lifecycle_canonicalization.py)"
+  ],
+  "allowed_paths": [
+    "control_plane/contracts/",
+    "control_plane/runtime/",
+    "control_plane/backups/",
+    "control_plane/receipts/",
+    "tests/"
+  ],
+  "allowed_paths_denied": [
+    "control_plane/tasks/ (任何 lane；本卡不得新增、移动、改写任何卡)",
+    "control_plane/queue/",
+    "output/",
+    "data/",
+    "holdings / trading / scoring_math / production_scheduling / publish_policy 相关任何路径"
+  ],
+  "non_goals": [
+    "不给历史 18 张卡回填 revision（属 A-1b，且 Perplexity 明令不回填）",
+    "不落 A-1b revision schema / payload hash 定义（本卡只做 A-1a 状态事实收敛）",
+    "不新增、不移动、不改写任何 tasks/ 卡、receipt、lane 内容或路径",
+    "不建 tasks/running/ 之外的任何新 lane；tasks/running/ 保持仅 .gitkeep",
+    "不接通 B-1 决策引擎、不接 Cursor、不启用任何派发通道",
+    "不改 P5 / D-1 已落地产物与其测试语义",
+    "不写业务域（holdings / trading / scoring / 行情 / 发布 / 生产调度）",
+    "不改 score_v3、写回白名单、生产调度、PIT 快照与 chain.jsonl"
+  ],
+  "stop_conditions": [
+    "发现任何现有 active card 因 schema 变更无法读取 → 停（输出 blocked）",
+    "任何实现要求修改既有 card / receipt 或迁移 lane → 停（输出 blocked）",
+    "revision 语义需要替历史卡自动补值 → 停（属 A-1b 且被明令禁止）",
+    "需要连接 Cursor、启用派发或写业务域 → 停（输出 awaiting_approval）",
+    "若 `ready` 卡归属必须由本卡裁定而 owner 尚未裁定 → 停并 HOLD（见 owner_rulings_pending R1）",
+    "若契约 hash 变更未被 owner 在批准时书面确认 → 停（契约冻结将被打破，须显式确认）",
+    "若发现契约/代码/磁盘三方对 active state 的解释无法用单一模型表达 → 停并回报，不得静默默认",
+    "若消费者清点发现**另一个写入 `running` 的活跃路径** → 立即停止并报 awaiting_approval",
+    "若发现外部接口的 wire compatibility 需要改变、而其消费者/协议未清楚界定 → 停止并报 awaiting_approval，**不得在 A-1a 中猜测协议兼容策略**"
+  ],
+  "change_plan": [
+    {
+      "n": 1,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 9-15 (canonical_statuses)",
+      "old": "\"canonical_statuses\": [\"pending\",\"running\",\"completed\",\"awaiting_approval\",\"failed\"]",
+      "new": "\"canonical_statuses\": [\"pending\",\"executing\",\"completed\",\"awaiting_approval\",\"failed\"]，并新增 \"active_writable_status\": \"executing\" 与 \"legacy_readonly_statuses\": [\"running\"]"
+    },
+    {
+      "n": 2,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 21-27 (status_bucket_mapping)",
+      "old": "\"running\": \"running\"",
+      "new": "\"executing\": \"executing\"；移除 \"running\" 的可写映射（legacy 只读项由 legacy_readonly_statuses 声明，不进 bucket mapping）"
+    },
+    {
+      "n": 3,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 37-40 (derived_scheduler_views.running)",
+      "old": "\"running\": {\"durable_status\": true, \"maps_to\": \"running\"}",
+      "new": "降级为 legacy 只读视图声明（durable_status 不再表示可写活性），或移入 legacy_readonly_statuses 并在 derived_scheduler_views 中标注 read_only: true"
+    },
+    {
+      "n": 4,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 50-73 (allowed_transitions) + line 74-80 (disallowed_terminal_reopens)",
+      "old": "键 \"running\" 及其 4 条出边（completed/failed/awaiting_approval/pending）；各状态的入边列表含 \"running\"",
+      "new": "键改为 \"executing\"，出边集合不变；所有入边列表中的 \"running\" 改为 \"executing\"。legacy \"running\" 不再出现在任何可写转移中"
+    },
+    {
+      "n": 5,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 81-88 (write_authority) + line 130-135 (normalization_rules)",
+      "old": "write_authority 无 active status 专属条目",
+      "new": "新增 \"status_transition_authority\"：可写入或迁移 `executing` 的唯一主体是**经有效任务授权与桥接验证后的受控 dispatcher path**；**receipt writer 只能记录与已发生状态迁移相一致的证据，不得单独创造、回写或重开 `executing` 状态**；bridge/dispatcher 是**执行路径，不是 owner 授权来源** —— 任何状态迁移仍须受有效 owner authorization + 任务卡 + 契约 + gate decision 共同约束。`running` 是只读 legacy 检测值，**不可作为新建、迁移或派发目标**；新增规范化规则：内部不得把 canonical `executing` 无条件转换为 `running`，除非存在**被隔离且显式命名**的 boundary adapter，并要求同时输出 canonical_status=executing 与 wire_status=running，二者不得混为内部事实。",
+      "perp_narrowing": "Perplexity 复核（2026-09-27）要求收窄：原措辞「dispatcher or receipt writer may write executing only」会把 receipt writer 误授状态修改能力，且违背「能力不等于授权」。已改为上述状态迁移权威。"
+    },
+    {
+      "n": 6,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "loc": "line 98-129 (checker_alignment; canonical_dirs 见 :99-105, audited_issue_types 见 :111)",
+      "old": "\"canonical_dirs\": [\"pending\",\"running\",\"completed\",\"awaiting_approval\",\"failed\"]",
+      "new": "\"canonical_dirs\": [\"pending\",\"executing\",\"completed\",\"awaiting_approval\",\"failed\"]；audited_issue_types 新增 \"legacy_status_card_in_running_lane\""
+    },
+    {
+      "n": 7,
+      "file": "control_plane/check_task_archive_consistency.py",
+      "loc": "line 8 (DEFAULT_CANONICAL_DIRS)",
+      "old": "DEFAULT_CANONICAL_DIRS = [\"pending\", \"running\", \"completed\", \"awaiting_approval\", \"failed\"]",
+      "new": "DEFAULT_CANONICAL_DIRS = [\"pending\", \"executing\", \"completed\", \"awaiting_approval\", \"failed\"]（line 44 自动跟随契约）"
+    },
+    {
+      "n": 8,
+      "file": "control_plane/check_task_archive_consistency.py",
+      "loc": "line 171-191 (遍历 state_dir)",
+      "old": "只遍历 canonical_dirs，tasks/running/ 不在集合内则完全不检查",
+      "new": "显式检查 legacy lane：tasks/running/ 下出现任何 *.json 任务卡即输出 lifecycle_inconsistency（issue type legacy_status_card_in_running_lane），不得静默跳过。.gitkeep 不报"
+    },
+    {
+      "n": 9,
+      "file": "control_plane/runtime/polaris_executor_adapters.py",
+      "loc": "line 38-41 (_normalize_poll_status)",
+      "old": "if lane == 'executing' or task_status == 'executing': ... return 'running', 'task is executing ...'",
+      "new": "对外 poll 状态收敛为 'executing'（与契约 canonical 一致）；若为兼容既有消费者需保留 'running' 作为**只读对外别名**，必须在同处注释声明「running 不是 lane，仅对外展示别名」并由 T-A1A-05 断言其不可被反写为 lane"
+    },
+    {
+      "n": 10,
+      "file": "control_plane/runtime/polaris_bridge_service.py",
+      "loc": "line 89-100 (CARD_LANES) + line 107-124 (LANE_STATUS / LANE_CARD_STATUS)",
+      "old": "CARD_LANES 含 \"running\"；LANE_STATUS/LANE_CARD_STATUS 各有 \"running\": \"executing\"",
+      "new": "保留 \"running\" 仅为**只读遗留读取项**并加注释（read-only legacy；dispatcher 历史重复扫描需要），删除其任何可写含义；:1507 是 cancel-intent 的 lane 判定（集合含 running），须与 executing 语义对齐，但不得成为写 running lane 的路径；实测桥接层**无任何**向 tasks/running/ 的写入路径（grep 写操作命中 0）"
+    },
+    {
+      "n": 11,
+      "file": "control_plane/runtime/polaris_dashboard.py + control_plane/runtime/polaris_dashboard.validation_probe.py",
+      "loc": "line 75-77 (状态→显示态映射)",
+      "old": "'running': 'ACTIVE', ... 'executing': 'ACTIVE',",
+      "new": "'executing': 'ACTIVE' 保留；'running' 降为 'LEGACY_READONLY'。凡是 `running -> ACTIVE`、状态徽标、计数器、筛选器或路径展示，一律不得把 `running` 呈现为当前活跃执行。"
+    },
+    {
+      "n": 12,
+      "file": "control_plane/check_task_admission_readonly.py",
+      "loc": "line 45 (ACTIVE_STATUSES, 已实测) + line 159 (报错文案, 已实测)",
+      "old": "ACTIVE_STATUSES = frozenset({'executing', 'ready', 'running', 'awaiting_approval'})",
+      "new": "active 集改为契约驱动：{executing, awaiting_approval}；'running' 移入 legacy 只读集（单列报告，不计入 active）；'ready' 按 owner 裁定 R1（2026-09-27）= 乙：**A-1a 不认领** —— 契约不为 ready 新增 canonical 条目，准入引擎对 status=ready 的卡一律输出 HOLD 且报告中显式标注 admission_eligibility_reason = ready_status_unresolved_by_a1a，**不得静默纳入 active、也不得静默判为违规**。⚠️ 该 HOLD 规则是 **A-1a 过渡期规则**：契约注释与测试须明确标注它**不决定** ready 未来的最终 canonical/非 canonical 定义，也**不预先绑定** B-1 对 ready 的长期状态机设计。",
+      "perp_narrowing": "Perplexity 复核要求：把该 HOLD 规则明确限定为 A-1a 过渡期规则，不得预先绑定 B-1 的长期 ready 设计。"
+    },
+    {
+      "n": 13,
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "loc": "新增",
+      "old": "（无）",
+      "new": "新增 T-A1A-01..06 六条常驻回归（见 tests_plan）；另须新增 T-A1A-07：status=ready 的卡在准入引擎下输出 HOLD + ready_status_unresolved_by_a1a，且不出现于 active 集"
+    },
+    {
+      "n": 14,
+      "file": "control_plane/**（全仓只读清点，不改码）",
+      "loc": "跨文件：grep 全部字符串常量 \"running\"、状态枚举、目录映射、ACTIVE 集合、status_bucket_mapping、状态迁移表、fixture factory、测试 helper、reporting/monitoring、队列展示、archive consistency、runtime validation",
+      "old": "仅假定 9 处错位（本卡 discovery_evidence 所列）",
+      "new": "A-1a 施工**前先做一次只读消费者清点**（不得先假定仅有 9 处），产出一张**清点表**作为交付物：每个命中必须有处置分类 —— `changed` / `legacy-boundary-exception` / `not-a-state-reference` / `out-of-scope`；**任何未分类命中阻止验收**。清点范围必须显式覆盖：polaris_dashboard.py、任意 reporting/monitoring、队列展示、archive consistency、runtime validation、fixture factory、测试 helper、所有反向适配器（特别检查 `executing -> running` 出站映射）、以及任何**会根据 receipt 或目录自动推断状态**的逻辑（防止其重新引入 running 或把 ready 误归为 active）。",
+      "perp_required": "Perplexity 复核（2026-09-27）要求：错位面补全必须以只读消费者清点代替假定，且清点表须逐项处置。"
+    }
+  ],
+  "tests_plan": [
+    {
+      "id": "T-A1A-01",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "负例：新任务/新迁移把 status 或 lane 写成 \"running\" ⇒ 契约校验或常驻测试失败（executing 是唯一可写 active）"
+    },
+    {
+      "id": "T-A1A-02",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "人工 fixture 在 tasks/running/ 放 *.json ⇒ 被显式报告为 lifecycle_inconsistency / legacy_status_card_in_running_lane，绝不静默接受为 active state"
+    },
+    {
+      "id": "T-A1A-03",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "三张活跃 executing 卡的 path + sha256 + 字节数 + receipt 引用在本卡变更前后全等（见 frozen_historical_cards）"
+    },
+    {
+      "id": "T-A1A-04",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "同一 fixture 在契约、目录校验、准入引擎三处判出**同一个** active state（三方解释一致）；任一不一致即失败"
+    },
+    {
+      "id": "T-A1A-05",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "互斥断言：executing ∉ legacy_readonly_statuses 且 running ∉ canonical_statuses 可写集；running 不得出现在任何 allowed_transitions 的出边中"
+    },
+    {
+      "id": "T-A1A-06",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "回归基线不回退：tests/ ≥ 322 passed / 0 failed"
+    },
+    {
+      "id": "T-A1A-07",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "R1 落地：status=ready 的卡经准入引擎判定为 HOLD 且 reason=ready_status_unresolved_by_a1a；不出现在 active 集；契约 canonical_statuses 中无 'ready' 条目"
+    },
+    {
+      "id": "T-A1A-08",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "INV-1：跑完全部 A-1a 检查器/准入仪器/一致性测试后，tasks/ 与 receipts/ 的文件集合 + sha256 + size + mtime_ns 快照与跑前全等"
+    },
+    {
+      "id": "T-A1A-09",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "INV-2：构造既有 HOLD 与 REJECT 卡，A-1a 前后结论不变；仅「executing 不在 canonical statuses」这一 blocker 被消除，无其它 severity 下降"
+    },
+    {
+      "id": "T-A1A-10",
+      "file": "tests/test_polaris_lifecycle_canonicalization.py",
+      "assert": "INV-4：消费者清点表所有命中均有四类处置之一；注入一条未分类命中时验收失败"
+    }
+  ],
+  "acceptance": [
+    "change_plan 1-13 逐条落地，回执对每条给出 old→new 原文取证（不得只写「已改」）",
+    "T-A1A-01..06 全绿",
+    "tests/ 基线 ≥ 322 passed / 0 failed，不回退",
+    "三张活跃 executing 卡变更前后 sha256/字节/receipt 引用全等：d67c930c475b1f3c032134b7c97dbb1809486143ee6b6ba59993ec86f4781ba3 / d1b4e310371eb9891ec22a92547026698f02e27b9bedbff4d8303c8e46d62dc6 / 0083628c910bfb1b950c3d73c9a8274d383378c94b7783cb5e56fa53598f04f9",
+    "契约新 hash 登记在回执中，且 owner 对「契约冻结被打破」已书面确认（原 hash 0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e / 3,848 B）",
+    "未改动 tasks/ 内任何卡、未新增/移动 lane、未动任何 receipt",
+    "A-1a 与 A-1b 边界清楚：回执须显式声明本卡**未**引入 revision 语义、**未**回填历史 revision",
+    "R1 落地可验：契约 canonical_statuses 未新增 'ready'；准入引擎对 ready 卡输出 HOLD + admission_eligibility_reason=ready_status_unresolved_by_a1a（T-A1A-07 全绿）",
+    "R2 边界可验：本卡**未**实现 revision schema、**未**产生任何 revision 值；回执须显式声明 revision 格式已定为「递增整数 + task_payload_sha256 并存」并归属 A-1b",
+    "R3 登记可验：回执含契约新旧 sha256 双值 + owner 书面确认引用（原文「确认。A-1a 必然改写契约，0b873e86…b40e 将失效 —— 须 owner 书面确认后 Cursor 才可动手」）",
+    "INV-1..4 四条不变量全部以可证伪测试落地（T-A1A-08/09/10 + 边界 adapter fixture）",
+    "只读消费者清点表已产出，每个命中均有四类处置之一，无未分类命中",
+    "契约 status_transition_authority 措辞未把状态修改能力授予 receipt writer；bridge/dispatcher 未被表述为 owner 授权来源",
+    "ready 的 HOLD 规则在契约注释与测试中明确标注为 A-1a 过渡期规则，未绑定 B-1 长期设计"
+  ],
+  "blocking_preconditions": [],
+  "owner_rulings_pending": [
+    {
+      "id": "R1",
+      "question": "现存的 1 张 status=ready 卡，是否随 A-1a 一并承认其 canonical 归属？",
+      "context": "契约 :33-36 已把 ready 写死为 derived_scheduler_views（durable_status=false）⇒ 依 P1 裁定「ready 是派生视图」，它本不应作为 card status 存在；admission sweep 现把它报为 4 条 BLOCKER 之一（status \"ready\" is not in canonical_statuses）。",
+      "options": [
+        "甲：A-1a 认领——契约写明 ready 是 lane/派生视图而非 card status，该条 BLOCKER 随之消解",
+        "乙：交 B-1 判定分支处理，A-1a 不碰（保持最小范围）"
+      ],
+      "hermes_recommendation": "乙，理由：Perplexity 明令「不扩大工程范围」，且 ready 的语义归属属 L3a 准入判定（B-1）；但需 owner 确认，本卡裁定前对 ready 一律 HOLD + 显式 unresolved。"
+    },
+    {
+      "id": "R2",
+      "question": "revision 格式（A-1b 前置，影响本卡落卡时的 revision 字段）",
+      "options": [
+        "Perplexity 推荐：人类可读递增 revision + task_payload_sha256 并存",
+        "UUID",
+        "纯内容哈希"
+      ],
+      "hermes_recommendation": "采纳 Perplexity 推荐（递增整数 + payload hash 并存）：前者便于治理审计，后者防「revision 不变、内容已变」。"
+    },
+    {
+      "id": "R3",
+      "question": "契约冻结被打破的书面确认",
+      "context": "A-1a 必然改写 control_plane/contracts/task_lifecycle_contract.json，其 sha256 将不再是 0b873e86…b40e。按本轮冻结纪律，须 owner 显式确认后 Cursor 才可改。",
+      "hermes_recommendation": "确认，且要求回执登记新旧 hash 双值。"
+    }
+  ],
+  "discovery_evidence": [
+    "契约 line 9-15：canonical_statuses = [pending, running, completed, awaiting_approval, failed] —— **不含 executing**；而线上有 3 张 status=executing 的卡 ⇒ 契约与磁盘事实分叉（A-1a 的靶心）",
+    "契约 line 33-36：derived_scheduler_views.ready.durable_status=false ⇒ 「ready 是派生视图」已写死在契约（P1 裁定依据已落地）",
+    "契约 line 81-88 write_authority：task.status 由 dispatcher 控制；无 active status 专属可写声明 ⇒ A-1a 需补",
+    "契约 line 98-105 checker_alignment.canonical_dirs 同样不含 executing ⇒ 目录校验与磁盘分叉",
+    "control_plane/check_task_archive_consistency.py:8 DEFAULT_CANONICAL_DIRS 硬编码 running；:44 自动跟随契约 canonical_statuses ⇒ 契约改则校验跟随，但 DEFAULT 回退值须同步",
+    "control_plane/runtime/polaris_bridge_service.py:92-100 CARD_LANES 已含 executing 与 running；:109-110 与 :118-119 LANE_STATUS/LANE_CARD_STATUS 把 running 映射为 executing；:139-141 CARD_STATUS_ALIASES 把 EXECUTING/RUNNING/IN_PROGRESS 归一到 executing ⇒ 桥接层事实上已视 executing 为 canonical、running 为别名，A-1a 是把这一事实写进契约",
+    "control_plane/runtime/polaris_bridge_service.py:1507 cancel-intent lane 判定含 running（非写路径）；全文件 grep 写操作（write/dump/mkdir/rename/replace）对 running lane 命中数 = 0 ⇒ 桥接层无向 tasks/running/ 的写入路径，A-1a 只需去掉其可写含义、无需拆写路径",
+    "control_plane/check_task_admission_readonly.py:43-44 注释自陈「non-terminal 卡应被 live authorization 支撑」而 :45 却把派生视图 ready 与遗留 running 一并列为 ACTIVE ⇒ 注释与实现自相矛盾，A-1a 收敛后与契约 :33-36 一致",
+    "control_plane/runtime/polaris_executor_adapters.py:38-41 反向错位：executing 被对外映射成 'running' ⇒ 与契约 canonical 方向相反，须收敛",
+    "control_plane/runtime/polaris_dashboard.py:75-77 把 running 与 executing 并列为 'ACTIVE' ⇒ 活性语义不区分",
+    "control_plane/check_task_admission_readonly.py:45 ACTIVE_STATUSES 含 ready 与 running ⇒ 把派生视图 ready 当作 active（与契约 :33-36 冲突），A-1a 须一并收敛",
+    "control_plane/tasks/running/ 实测仅 .gitkeep、零张卡 ⇒ legacy lane 空，无需迁移（Perplexity「零对象不建工具」成立）",
+    "admission sweep 29 findings 中 4 条 BLOCKER 里有 3 条为「status \\\"executing\\\" is not in canonical_statuses」、1 条为「status \\\"ready\\\" is not in canonical_statuses」⇒ A-1a 至少直接消解 3 条（executing），第 4 条取决 R1",
+    "3 张活跃 executing 卡均 revision=None、execution_authorized=False，且各有 dispatcher receipt ⇒ 冻结基线与不变量可测"
+  ],
+  "frozen_historical_cards": {
+    "rule": "本卡不得新增、移动、改写任何 tasks/ 卡、receipt 或 lane；上列三张活跃 executing 卡为**冻结不变量**，变更前后 path + sha256 + 字节 + receipt 引用必须全等。",
+    "cards": [
+      {
+        "task_id": "20260926_polaris_control_panel_v1c_agent_slots",
+        "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+        "sha256": "d67c930c475b1f3c032134b7c97dbb1809486143ee6b6ba59993ec86f4781ba3",
+        "bytes": 7994,
+        "status": "executing",
+        "revision": null,
+        "execution_authorized": false,
+        "receipt": "control_plane/receipts/20260926_polaris_control_panel_v1c_agent_slots_dispatcher_receipt.md"
+      },
+      {
+        "task_id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+        "path": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+        "sha256": "d1b4e310371eb9891ec22a92547026698f02e27b9bedbff4d8303c8e46d62dc6",
+        "bytes": 5396,
+        "status": "executing",
+        "revision": null,
+        "execution_authorized": false,
+        "receipt": "control_plane/receipts/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA_dispatcher_receipt.md"
+      },
+      {
+        "task_id": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+        "path": "control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json",
+        "sha256": "0083628c910bfb1b950c3d73c9a8274d383378c94b7783cb5e56fa53598f04f9",
+        "bytes": 4411,
+        "status": "executing",
+        "revision": null,
+        "execution_authorized": false,
+        "receipt": "control_plane/receipts/POLARIS-P1-EXECUTOR-ADAPTERS-V0_dispatcher_receipt.md"
+      }
+    ]
+  },
+  "rollback": "按 control_plane/backups/ 下本卡新建的 preimage 目录逐文件反向 patch（须在建备份后开始改动）；契约回退到 0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e / 3,848 B；新增测试文件删除；三张活跃卡本卡全程未碰，无需回退。",
+  "expected_receipt_path": "control_plane/receipts/POLARIS-A1A-EXECUTING-CANONICALIZATION-V1_receipt.md",
+  "provenance": {
+    "source": "Perplexity 2026-09-27 裁定（B-1 完成回报的回复，归档 PERPLEXITY_REPLY_20260927_B1B_ARCHITECTURE.md）：『A-1 应先行进入最小实施，且优先级高于 B-1 的完整实现…A-1a：executing canonical 化——可先实施』",
+    "owner_decision": "owner 2026-09-27 会话内选定①：出 A-1a 施工卡 DRAFT（只出 DRAFT，不落 tasks/、不动契约）",
+    "dependency_position": "依赖序 A-1a → A-1b → B-1 → B-3；本卡是 B-1 完整实现的唯一解阻器",
+    "drafted_by": "Hermes（只读建模与规范起草；不施工、不签授权）"
+  },
+  "schema_deviation": "无。本卡含完整 `authorization` 块（owner 2026-09-27 书面签发）。",
+  "created_at": "2026-09-27T19:45:34+08:00",
+  "updated_at": "2026-09-27T20:57:30+08:00",
+  "status_history": [
+    {
+      "at": "2026-09-27T11:45:34+00:00",
+      "from": null,
+      "to": "DRAFT_PROPOSAL",
+      "by": "Hermes",
+      "note": "按 Perplexity A-1a 裁定 + owner 选定①起草，落 control_plane/registry/（非 tasks/）。契约与磁盘分叉已实测取证；A-1b 明确排除在外；R1/R2/R3 三项待 owner 裁。"
+    },
+    {
+      "at": "2026-09-27T20:05:00+08:00",
+      "from": "DRAFT_PROPOSAL (draft_rev 1)",
+      "to": "DRAFT_PROPOSAL (draft_rev 2)",
+      "by": "Hermes",
+      "note": "吸收 owner 对 R1/R2/R3 的裁定：R1=乙（ready 交 B-1，A-1a 不认领，准入 HOLD + 显式 unresolved）；R2=递增整数 + task_payload_sha256 并存（属 A-1b，本卡不实现）；R3=owner 书面确认契约冻结将被打破（回执须登记新旧 hash 双值）。新增 T-A1A-07 与 3 条验收。仍为 DRAFT_PROPOSAL，仍在 registry/，未落 tasks/、未动契约。旧 draft 哈希已登记于 supersedes_draft_sha256。"
+    },
+    {
+      "from": "DRAFT_PROPOSAL (draft_rev 2)",
+      "to": "DRAFT_PROPOSAL (draft_rev 3)",
+      "by": "Hermes",
+      "note": "吸收 Perplexity 复核意见：① 主收窄——status_transition_authority 改为受控 dispatcher path，receipt writer 不得创造/回写/重开 executing；② ready HOLD 限定为 A-1a 过渡期规则；③ 新增 change_plan n=14 只读消费者清点（清点表逐项处置，未分类阻止验收）；④ 新增 INV-1..4 四不变量 + T-A1A-08/09/10；⑤ 停止条件 7→9；⑥ 新增 deblocking_role / file_placement_ruling。仍为 DRAFT_PROPOSAL，仍在 registry/，未落 tasks/、未动契约。",
+      "at_original_draft_value": "2026-09-27T20:40:00+08:00",
+      "at": "2026-09-27T20:09:01+08:00",
+      "at_correction": "草案内该时间戳为起草期**构造值**（未取自系统时钟，且大于当时时钟）；本最终版据实际时钟更正。为保草案已登记 hash（`f59c6af53aec0c35`）有效，**草案原文不改**，更正以本卡 + 清单 §更正记录 C 为准。"
+    },
+    {
+      "at": "2026-09-27T20:09:01+08:00",
+      "from": "DRAFT_PROPOSAL (draft_rev 3)",
+      "to": "pending（可落卡最终版 · 已授权）",
+      "by": "Hermes",
+      "note": "owner 书面签发「授权 A-1a 施工，接受契约 0b873e86…b40e 失效，交 Cursor 执行」⇒ 出可落卡最终版交 Cursor。**未落 tasks/、契约仍未动、未执行任何代码改动**。"
+    },
+    {
+      "at": "2026-09-27T20:12:33+08:00",
+      "from": "pending（execution_agent=Cursor）",
+      "to": "pending（execution_agent=Hermes）",
+      "by": "Hermes",
+      "note": "owner 裁定「说了cursor要到10/2 才可用，这之前你可以代为执行」⇒ 执行人改 Hermes，至 10/2 前。**授权性字段变更已由 owner 授权并在此留痕**（对照 C-A1b-3：`queue_lifecycle_metadata_correction.py` 无授权改写授权性字段，是缺陷；本变更为对照面）。**未落 tasks/、契约仍未动**。"
+    }
+  ],
+  "draft_revision": 3,
+  "supersedes_draft_sha256": "5c09300847c46139ff26e670bc0f97cb5865bbbebeb508621675a469c1972a9f",
+  "owner_rulings_resolved": {
+    "resolved_by": "kaka (owner)",
+    "resolved_at": "2026-09-27（本会话内，精确到日）",
+    "note": "以上 owner_rulings_pending R1/R2/R3 已由 owner 于 2026-09-27 本会话内逐条裁定；owner 原话见各条 owner_text（逐字转引）。本块为裁定登记与落地映射，pending 块保留作历史，不得删除。",
+    "R1": {
+      "verdict": "乙 —— 交 B-1",
+      "owner_text": "乙：交 B-1 —— ready 半属 L3a 准入判定；A-1a 裁定前一律 HOLD + 显式 unresolved",
+      "landing": [
+        "A-1a **不认领** status=ready 的 canonical 归属；契约不为 ready 新增 canonical status 条目",
+        "准入引擎对 status=ready 的卡一律输出 HOLD，并在报告中显式标注 admission_eligibility_reason = ready_status_unresolved_by_a1a",
+        "ready 的 canonical 归属、以及契约 :33-36 派生视图语义如何映射为 card status 判据，**全部移交 B-1** 处理",
+        "sweep 中第 4 条 BLOCKER（status \"ready\" is not in canonical_statuses）**不因 A-1a 消解**，由 B-1 认领"
+      ]
+    },
+    "R2": {
+      "verdict": "采纳 Perplexity 推荐：递增整数 + task_payload_sha256 并存",
+      "owner_text": "采纳 Perplexity 推荐：递增整数 + task_payload_sha256 并存",
+      "landing": [
+        "revision 格式定为：人类可读**递增整数** + **task_payload_sha256** 并存（前者便于治理审计，后者防「revision 不变、内容已变」）",
+        "该格式属 **A-1b** 定义与实现范围；A-1a **不实现** revision schema、不产生 revision 值",
+        "本卡落 tasks/ 时的 revision 由 owner 定义的产生路径赋予；Cursor / Hermes / Perplexity **均不得自签**"
+      ]
+    },
+    "R3": {
+      "verdict": "确认 —— 契约冻结将被打破，须 owner 书面确认后 Cursor 才可动手",
+      "owner_text": "确认。A-1a 必然改写契约，0b873e86…b40e 将失效 —— 须 owner 书面确认后 Cursor 才可动手",
+      "landing": [
+        "owner 已作出书面确认；本条即为该确认的登记依据",
+        "执行回执**必须**登记契约新旧 sha256 双值（旧 0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e / 3,848 B；新值以实测为准）",
+        "该确认**不构成执行授权**：施工授权仍须 owner 另行签发（见 authorization_pending）"
+      ]
+    }
+  },
+  "revision_format_ruling": {
+    "ruled_by": "kaka (owner)",
+    "ruled_at": "2026-09-27",
+    "format": "递增整数 + task_payload_sha256 并存",
+    "applies_to": "A-1b（本卡 A-1a 不实现）",
+    "self_signing_forbidden": [
+      "Cursor",
+      "Hermes",
+      "Perplexity"
+    ]
+  },
+  "invariants": [
+    {
+      "id": "INV-1",
+      "name": "零写入不变量（验证/准入工具）",
+      "statement": "所有 A-1a 检查器、admission 仪器与状态一致性测试，运行前后 `tasks/` 与 `receipts/` 的**文件集合、sha256、size、mtime_ns 全部相同**。",
+      "verify": "T-A1A-08",
+      "source": "Perplexity 复核 2026-09-27"
+    },
+    {
+      "id": "INV-2",
+      "name": "单调性不变量",
+      "statement": "A-1a **不得**把任何既有 REJECT 或 HOLD 自动降级为 eligible；只允许消除「`executing` 不在 canonical statuses」这一**特定语义 blocker**，其他 blocker 的 severity 与结论不得被间接降低。",
+      "verify": "T-A1A-09",
+      "source": "Perplexity 复核（原「升不可降」的精确化）"
+    },
+    {
+      "id": "INV-3",
+      "name": "反向映射禁止",
+      "statement": "内部模型与对外报告不得把 canonical `executing` 无条件转换为 `running`；若存在显式 legacy wire adapter，须被**隔离、显式命名**，并有单独 fixture 证明其不污染内部 canonical state。",
+      "verify": "T-A1A-05 + 边界 adapter fixture",
+      "source": "Perplexity 复核 2026-09-27"
+    },
+    {
+      "id": "INV-4",
+      "name": "消费者完整性",
+      "statement": "消费者清点表中每个命中必须有处置：`changed` / `legacy-boundary-exception` / `not-a-state-reference` / `out-of-scope`。**任何未分类命中阻止验收。**",
+      "verify": "T-A1A-10",
+      "source": "Perplexity 复核 2026-09-27"
+    }
+  ],
+  "deblocking_role": {
+    "A_1a": "B-1「**可读可判**」的解阻器 —— 解除 3 条 sweep BLOCKER（executing 不在 canonical）+ bridge/adapter/archive checker/admission instrument 的 active status 语义冲突 + B-1 一致读取与保护活跃 executing 卡的前置障碍",
+    "A_1b": "B-1「**可安全给出 eligible / 接入派发**」的解阻器 —— 未落地前不得产生真实 eligible 的自动派发路径、不能构造可信 task_id+revision+dispatch_identity 幂等键、不能安全区分「同 task_id 新版本」与「同版本重放」，B-3 与任何真实 routing/dispatch 接入继续阻断",
+    "sequence": [
+      "1. 完成 A-1a DRAFT 的最后收窄（本 rev 3 已完成）→ 经 owner 授权后实施",
+      "2. **并行起草 A-1b DRAFT**（不回填历史卡；只定义新卡 revision、payload hash、immutable-field 规则、历史无 revision 的 HOLD 语义）",
+      "3. A-1a 实施完成后，实现 B-1 只读 engine + fixture/test matrix + reason-code 优先级 + 双维输出 + 现有任务 HOLD/REJECT 分支 + 活跃任务保护与零写入验证",
+      "4. **A-1b 实施完成后**，才评估 B-1 的正向 eligible 分支",
+      "5. B-3 继续冻结，直至 revision 语义、历史/候选卡处置、replay identity 与 owner 通道启用授权全部闭合"
+    ],
+    "source": "Perplexity 复核 2026-09-27"
+  },
+  "file_placement_ruling": {
+    "source": "Perplexity 复核 2026-09-27",
+    "rules": [
+      "本 A-1a DRAFT 继续以 `PROPOSAL_ONLY` 保留在 registry/",
+      "**不得与生效契约混放**，**不得被任何运行时工具读取为配置**",
+      "归档复核回复至 `perplexity_handoff/` 属证据操作；该目录只属 L5 evidence/handoff，归档件文件头须标 status/source/authority/applies_to"
+    ]
+  },
+  "perp_review_incorporated": {
+    "source": "Perplexity architecture review",
+    "received_at": "2026-09-27（本会话内）",
+    "archive": "perplexity_handoff/PERPLEXITY_REPLY_20260927_A1A_REVIEW.md",
+    "verdict": "认可 A-1a draft_rev 2 主方向；建议再收窄一处 + 补消费者清点 + 新增 4 条不变量与 1 条停止条件",
+    "incorporated": [
+      "状态迁移权威措辞收窄",
+      "ready HOLD 限定为过渡期规则",
+      "只读消费者清点（change_plan n=14）",
+      "INV-1..4 四条不变量 + T-A1A-08/09/10",
+      "停止条件 7 → 9 条",
+      "deblocking_role 五步顺序",
+      "file_placement_ruling"
+    ],
+    "endorsed_as_is": [
+      "executing 唯一 active canonical 可写状态",
+      "running 降 legacy readonly 检测值",
+      "tasks/running/ 仅允许 .gitkeep",
+      "3 张 executing 卡及其 dispatcher receipt 冻结（不得改写/移动/重派/补字段）",
+      "R1 落地正确，B-1 不会因此承接过宽"
+    ]
+  },
+  "final_note": "本件是**可落卡最终版**（owner 已书面签发，见 authorization 块）。存放于 `control_plane/registry/` **仅因落地动作属 Cursor 施工范围**；`landing` 块给出落位、顺序与例外边界。本件含**完整 authorization 块**（DRAFT 阶段「施工卡不得含 authorization 块」的约束随授权到达而解除）。",
+  "authorization": {
+    "controller_id": "kaka",
+    "authorized_by": "kaka",
+    "authority": "owner",
+    "authorization_ref": "control_plane/registry/POLARIS_A1A_OWNER_AUTHORIZATION_20260927.md",
+    "authorized_at": "2026-09-27T20:09:01+08:00",
+    "expires_at": "2026-10-04T23:59:59+08:00",
+    "expires_at_source": "owner 未指定有效期；本件**不自设**（不得推定补授权）",
+    "hermes_recommended_expires_at": "2026-10-04T23:59:59+08:00（沿用既有先例 7 天）",
+    "recommendation_confirmed": false,
+    "expires_at_effect": "确认前本授权**仅在本卡单一任务范围内**有效，不得外推至 A-1b / B-1 / B-3。",
+    "approval_class": "B",
+    "task_mode": "EXECUTION_AUTHORIZED",
+    "execution_authorized": true,
+    "authorized_revision": null,
+    "authorized_revision_note": "本卡 `revision=null`。按 A-1b 语义 **revision 不得由 Cursor / Hermes / Perplexity 自签**，且 A-1b 尚未实施 ⇒ **不伪造 revision**。该缺失使本卡在 B-1 下读为 `HOLD: revision_missing`（遗留语义，预期之内），**不影响** owner 已授权的 A-1a 施工本身（真实派发 L3b 本就冻结）。",
+    "contract_hash_invalidation_accepted": {
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "current_sha256": "0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e",
+      "current_size": 3848,
+      "acceptance": "owner 已知悉并**书面接受**该契约冻结被打破、上述 sha256 将失效。回执须登记新旧 hash 双值。"
+    },
+    "authorization_verbatim": "授权 A-1a 施工，接受契约 0b873e86…b40e 失效，交 Cursor 执行。",
+    "hermes_role_note": "Hermes 为**登记人非签发人**；本块仅为 owner 已作出的授权之登记，未新增、未扩大、未推定任何授权内容。",
+    "executor_ruling": {
+      "ruling_at": "2026-09-27T20:12:33+08:00",
+      "verbatim": "说了cursor要到10/2 才可用，这之前你可以代为执行",
+      "effect": "**执行人由 Cursor 改为 Hermes**（至 2026-10-02 之前）。`execution_agent` 由 `Cursor` 改为 `Hermes`。",
+      "basis": "owner 唯一授权权。`execution_agent` 的 `permitted_execution_agents` = **Hermes 或 Cursor**（task schema），故本变更**契约合法**，非越权。",
+      "window": "2026-09-27 起至 2026-10-02 之前（2026-10-02 起 Cursor 可用，执行人身份回到 Cursor）",
+      "scope": "**仅本卡（A-1a 施工）**。不含 A-1b / B-1 / B-3 / C-1 / D-2，亦不含 A-1b `change_plan[7]` 的冻结动作实施（后者仍属未获授权的 A-1b 范围）。",
+      "supersedes": "本卡先前 `execution_agent=Cursor` 及交接件「严禁由 Hermes 施工」之表述，均被本裁定取代。",
+      "expires_at_effect": "`expires_at` 仍为 `null`（owner 未给 A-1a 授权设期限）；本裁定只界定**执行人身份的时间窗**。",
+      "discipline": "Hermes 以执行人身份施工时，**仍受** `allowed_paths` / `allowed_paths_denied` / 停车条件 / INV-1…4 全部约束；**不得**因『有手』而扩权（不得改既有卡与回执、不得碰业务域、不得自批）。"
+    },
+    "authorization_amendments": [
+      {
+        "amendment": 1,
+        "registered_at": "2026-09-27T20:50:42+08:00",
+        "authorized_by": "kaka",
+        "authority": "owner",
+        "approval_class": "B",
+        "authorization_verbatim": "签发 A-1a 的最小施工授权（可含 acceptance #4 三文件子范围）；E5 先做只读影响评估；A-1c FINAL 卡按总指挥建议加三行 metadata（EVIDENCE_ONLY / completed_outside_task_lane / owner-authorized）。",
+        "arrival_evidence": "~/.hermes/logs/agent.log:11583 = 2026-09-27 20:48:22（系统日志，非自设值）",
+        "scope_effect": [
+          "A-1a 施工授权重申并收窄为最小范围（承 Perplexity §10.14.3-1 六条边界 + 验收 7 条）",
+          "acceptance #4 normalization_convergence 并入本卡受限子范围：control_plane/runtime/queue_lifecycle_inventory.py / queue_lifecycle_metadata_correction.py / polaris_bridge_service.py（三者均在 allowed_paths 内，已实测）；Perplexity 五条护栏同步生效",
+          "E5 只读影响评估获指令（只读；不含冻结/禁用/修改 E5，不含改历史卡）",
+          "A-1c FINAL 卡加三行 metadata 获授权（artifact_kind/execution_status/authority），owner 已接受其哈希变更"
+        ],
+        "carve_outs_unchanged": [
+          "tasks/ 任何写入",
+          "三张 executing 卡迁移",
+          "receipt 改写",
+          "Cursor 接通",
+          "A-1b / B-1 / B-3 / C-1 / D-2",
+          "L3b 全面解冻",
+          "backups 处置",
+          "改任何既有卡或回执（含 E5 已写的 4 卡）",
+          "commit / push"
+        ],
+        "registration_note": "Hermes 为登记人非签发人；本数组为追加，未改动 authorization 块既有字段一字。",
+        "amendment_evidence": "control_plane/registry/POLARIS_A1A_OWNER_AUTHORIZATION_20260927.md §8"
+      },
+      {
+        "amendment": 2,
+        "registered_at": "2026-09-27T20:57:30+08:00",
+        "authorized_by": "kaka",
+        "authority_verbatim": "A-1a 授权有效期7天，tests施工前冻结。我要睡觉了，你和 perplexity 互动进行接下来的步骤吧。",
+        "arrival_evidence": "~/.hermes/logs/agent.log:12090 = 2026-09-27 20:55:58（系统日志，非自设值）",
+        "items": [
+          {
+            "item": "授权有效期",
+            "before": {
+              "expires_at": null
+            },
+            "after": {
+              "expires_at": "2026-10-04T23:59:59+08:00"
+            },
+            "basis": "owner 逐字「A-1a 授权有效期7天」；基准＝签发时刻 2026-09-27 20:48:22（agent.log:11583）；7 个日历日，末日 23:59:59；口径保留项：若 owner 另有口径以 owner 为准"
+          },
+          {
+            "item": "tests/ 施工前冻结",
+            "before": null,
+            "after": {
+              "scope": "tests/ 全目录",
+              "baseline": "control_plane/registry/POLARIS_TESTS_FREEZE_MANIFEST_20260927.json",
+              "file_count": 17,
+              "total_bytes": 405023,
+              "combined_sha256": "b013bec50d2b905fbd9179139321e8482801bf93a889fe4bab31c5246216cfe7",
+              "frozen_at": "2026-09-27T20:57:30+08:00",
+              "deviation_rule": "任一文件 sha256 偏离 ⇒ 停车报 awaiting_approval，不得静默重取基线",
+              "unfreeze": "须 owner 裁定",
+              "pre_freeze_last_write": "tests/test_factor_discovery_no_lookahead.py @ 2026-09-27T20:48:47+08:00"
+            }
+          }
+        ],
+        "note": "只增：未改 authorization 其它字段、未改 status / allowed_paths / acceptance / stop_conditions；卡仍 pending、仍在 registry/、未落任何 lane。"
+      }
+    ]
+  },
+  "landing": {
+    "target_lane": "control_plane/tasks/pending/",
+    "target_path": "control_plane/tasks/pending/POLARIS-A1A-EXECUTING-CANONICALIZATION-V1.json",
+    "status_on_landing": "pending",
+    "bucket_on_landing": "pending",
+    "lane_rationale": "选 `pending`（契约内 canonical 状态）以免新增 findings 实例。草案原注曾写 `tasks/ready/`；但 `ready` **不在** `canonical_statuses`（契约 :33-36 已写死为 derived_scheduler_views，durable_status=false）⇒ 落 `ready` lane 会**新增一条 BLOCKER 实例**。如 owner 指定 ready lane，须先书面接受该后果。",
+    "ordering": "① 先改契约（change_plan 1-6）→ ② 契约新 hash 登记回执 → ③ 再落本卡；本卡不得在任何既有卡/receipt 被改动前落位。开工时置 status=`executing`（须在契约已含 executing 之后）。",
+    "single_exception": "`allowed_paths_denied` 明列 `control_plane/tasks/（任何 lane）`；**落本卡自身是该禁令的唯一例外**（不得成为改写既有卡的先例）。仍严禁改写/移动/删除任何既有卡与 receipt。",
+    "findings_impact_if_pending": "零新增（`pending` 属 canonical）。"
+  },
+  "finalized_from": {
+    "draft_file": "control_plane/registry/POLARIS-A1A-EXECUTING-CANONICALIZATION-V1_DRAFT.json",
+    "draft_revision": 3,
+    "draft_sha256": "f59c6af53aec0c352e93dc78fd34d68804f2c361f5e64c809f3d8a98cc46dca7",
+    "draft_size": 35732,
+    "note": "草案原文**保留不改**（只增不改）；本件为其可落卡派生。"
+  },
+  "finalized_at": "2026-09-27T20:09:01+08:00",
+  "timestamp_correction_note": "本最终版所有时间戳**取自系统时钟**（`date` 与 `datetime.now()` 双源一致：2026-09-27T20:09:01+08:00）。上游草案的 `updated_at`/`status_history` 含构造值 ['2026-09-27T20:40:00+08:00']；草案不改，更正见 status_history[].at_correction 与清单 §更正记录 C。",
+  "authorization_amendment_note": "承 owner 2026-09-27 20:48:22 授权修订 1；本卡 acceptance #4 子范围与 E5 只读评估、A-1c 三行 metadata 均已获授权。既有字段未改。"
+}
