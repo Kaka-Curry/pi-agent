@@ -99,6 +99,8 @@ PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -
 → tests=723 failures=2 errors=0 skipped=0
 ```
 
+两种 `addopts` 形态独立复跑**同为 723 / 2 / 0**（`role_align_final.xml` 覆盖 `-o addopts=`、`role_align_canonical.xml` 用仓内 `pytest.ini`）——即 723 并非 `addopts` 覆盖的产物；全仓 723/2 与信封 204/0 的差异**只来自收集范围**（`tests/` vs rootdir）。
+
 2 项失败**同一根因、且日期早于本卡**，都是「冻结指纹守卫」在如实报警，不是本卡引入的回归：
 
 | 失败测试 | 被断言的冻结源 | 冻结基线（2026-09-19 记录） | 现值 | 漂移时间 |
@@ -141,7 +143,7 @@ PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -
 | `control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json`（C2，权威副本） | 7,994 | `d67c930c475b1f3c032134b7c97dbb1809486143ee6b6ba59993ec86f4781ba3` |
 | `control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json` | 4,411 | `0083628c910bfb1b950c3d73c9a8274d383378c94b7783cb5e56fa53598f04f9` |
 | `control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json` | 4,197 | `6df24e466cc17d672e5d04bb86eb19b8e51c02a8fe44823bda5a90f1d8340a90` |
-| `control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json`（本卡；G8 更正后终值。演进：裁决前 6,577 B / `c01a6fe9…54ed0e` → 四项裁决落盘 7,925 B / `810372c2…4dfdd00` → H1 提交 → G8 更正 **9,251 B / `d718a4d9…800494b20`**） | 9,251 | `d718a4d937e5e697ee0f895cae79e7d021f6da8c27a5049a31020db800494b20` |
+| `control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json`（本卡；G8 更正后终值。演进：裁决前 6,577 B / `c01a6fe9…54ed0e` → 四项裁决落盘 7,925 B / `810372c2…4dfdd00` → H1 提交 → G8 更正 9,251 B / `d718a4d9…800494b20` → 口径改齐 **9,392 B / `dcde25a328c8d032fb5ede6d28926304a646d5ee34822756dc346cb41eda2f56`**） | 9,392 | `dcde25a328c8d032fb5ede6d28926304a646d5ee34822756dc346cb41eda2f56` |
 | `tests/test_polaris_agent_slots_v1c.py` | 5,543 | `d7c1c9b829acfee18f159f5833b66f4b329b77748eef27a647dbce11e8c841de` |
 | `tests/test_polaris_dynamic_read_model.py` | 6,450 | `6bb449ff8bd6800d5a0b51e3826f85ce4d2c414f70c08d0f5a5cb9993cdf8ea7` |
 
