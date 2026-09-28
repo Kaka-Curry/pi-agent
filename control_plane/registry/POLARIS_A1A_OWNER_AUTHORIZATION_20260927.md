@@ -348,3 +348,15 @@ INV-1 零写入（`tasks/` 27 + `receipts/` 66 文件指纹一致，`unchanged=T
 
 - 包 1 commit `19a4ec2111273dda97edb33b050f5b40688c2cab` — **25 files changed / +6,858 insertions(+) / −0**（取自提交本身输出，非估算）。
 - 其余各行数值与 §15 一致，无需更正。
+
+### §16 本地提交记录（续 · 2026-09-27 · 追加）
+owner 追加两条裁定（均 **甲**）：① 包 3 含 4 个 `tests/` 文件；② 登记补正单独一笔提交。
+
+| 序 | commit（全值） | 内容 | 变更 |
+|---|---|---|---|
+| 3 | `9e56a7aaa5f6a2cc90865c60ff4e2e1d546e44b4` | 登记补正：本文件 §15.1 + 清单 §10.22 | 2 files / +31 −0 |
+| 4 | `5dc09de912bea81818374ff65b0a7474f4af32b2` | **包 3｜A-1c 实施**：`task_dispatcher.py` + lane policy + 4 个 `tests/` 文件 | 6 files / +715 −1 |
+
+- 提交序（本地时间序）：`19a4ec2`（包 1）→ `ac3b003`（包 2）→ `9e56a7a`（补正）→ `5dc09de`（包 3）。全程 **未 push**（`main` 无 upstream）。
+- 包 3 预提交 sanity：`tests/test_control_plane_legacy_running_lane_isolation.py` **17 passed**。
+- **本段（§16 / 清单 §10.23）为提交后续写的登记尾，当前处于未提交状态**——不再自动追加提交，待 owner 下轮决定归属。

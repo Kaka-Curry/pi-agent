@@ -964,3 +964,24 @@ Perplexity 否证前半句：先让 A-1a 改契约并把 `task_dispatcher` 只�
   - 包 2｜A-1a 实施 → `ac3b003d0576df70629831715380d10f31ea54bf`（9 files / +862 −22）
   - 包 3｜A-1c 实施 → **未提交**：组成含 4 个 `tests/` 文件，草案「明确排除」节要求 owner 单独表态 ⇒ 待裁后即执行。
   - 提交后：`git diff --cached` 空、自检 exit 0、工作树内容未变；`main` **无 upstream**（未 push、也无法 push）；`tasks/**`、`receipts/**`、`polaris_dashboard.py`（外部写入者在制改动）、`data/`、`output/` 均**未入任何提交**。
+
+## §10.23 本地提交收口（2026-09-27 · 追加）
+owner 追加裁定（均甲）：包 3 含 4 个 `tests/` 文件；登记补正单独一笔。
+- 三包 + 补正 = **4 笔本地提交**：`19a4ec2`（包 1 证据/授权，25 files/+6,858）→ `ac3b003`（包 2 A-1a 实施，9 files/+862−22）→ `9e56a7a`（登记补正，2 files/+31）→ `5dc09de`（**包 3 A-1c 实施，6 files/+715−1**）。
+- 全程 **未 push**（`main` 无 upstream）；未 reset/rebase/clean/checkout；`git add` 逐条显式路径。
+- **未入任何提交**：`polaris_dashboard.py`（外部写入者在制改动）、`control_plane/tasks/**`（信封卡 ` M` 保持基线）、`control_plane/receipts/**`、`data/**`、`output/**`、以及 `tests/test_factor_discovery_no_lookahead.py`（tests 冻结偏离项）。
+- **本段为提交后续写，当前未提交**（与授权登记件 §16 同批），待 owner 决定。
+
+## §10.24 登记尾独立提交（第 5 笔 · 2026-09-28 · 按 PPX 回执 4甲）
+PPX v3 回执「4甲」＝登记尾**独立提交**（不与施工混提）。
+- **纳入本笔**（全部 `control_plane/**`，无 `feedback/**`、无 `tests/**`、无 `data/**`、无 `output/**`）：
+  - `control_plane/registry/POLARIS_A1A_OWNER_AUTHORIZATION_20260927.md`（§16 追加；`23a593df4f4714a8878cf5618befea0eec3eac641639fdcd565fde83bf7fac59`）
+  - `control_plane/reports/POLARIS_STAGED_ROLLOUT_CHECKLIST_20260927.md`（§10.24 追加；提交前值 `932834745333d9480a681c047ee6aff1947608113af3e0086a86080cd30909c1`）
+  - `control_plane/registry/POLARIS_LANGGRAPH_SIDECAR_OWNER_AUTHORIZATION_20260928.md`（§17/§17.8–§17.11/§18.3/§18.4；提交前值 `f9dff712bf6cc84808e0813bdee70144d792a4398e6326cef93ff284a180e124`）
+  - `control_plane/registry/WORKBUDDY_COSIGN_REQUEST_20260928.md`（§七 追加；`7c4f3e2065b556fd8aa151954a437334ea8deb09e61824b9a4475fde72f03407`）
+  - `control_plane/registry/WORKBUDDY_COSIGN_RECEIPT_20260928.md`（WorkBuddy 主签回执入账；`6668b211db3ef5fb45dee0b101f628442ce0ab562e32fef4de97b0624a451a46`）
+  - `control_plane/registry/PPX_DECISION_REQUEST_20260928_v3.md`（逐字复制自 scratch；`8bfe577420c02f12f9ae2460461c878dbd25baa51d842a6111c60aa62c661f62`）
+  - `control_plane/registry/PPX_REPLY_20260928_v3.md`（逐字复制；`1f65fb6bf543529bf502dfa506e75deaa3fc1c9b9498cb565418d9b6da86d43b`）
+  - `control_plane/runtime/check_gate4_structured_readonly.py`（9甲 只读复核器；`3d1d158ae118459a13acf250e3fee1ab5b558d104b71aacf64f62997ee1fc763`）
+- **排除（按 7乙）**：`feedback/trading_agents_lens.py`（1甲/2甲/8甲/9甲 改动保持工作区 modified，**不进本轮提交**）。
+- 未 push（`main` 无 upstream）；`git add` 仅逐条显式路径；未 reset/rebase/clean/checkout。
