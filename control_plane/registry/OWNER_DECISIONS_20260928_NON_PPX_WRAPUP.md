@@ -88,6 +88,13 @@
 
 见本件落盘后追加的提交行（`git log -1` 全值）。**范围**：仅 `control_plane/` 内助手产出，**不含** `feedback/ml_rank_lens.py` 与 `feedback/prewave_setup_buys.py`，**不 push**。
 
+**第 7 笔提交（已执行）**：
+
+- `e3bf47aa0cf1023c823b27dee14be71b127da14b`（短 `e3bf47a`，`2026-09-28 20:46:28 +0800`）— 22 files changed, **+2,114 −72**
+- 提交前校验：`git diff --cached --name-only | grep -v '^control_plane/'` → **(none outside control_plane)**
+- 含件：`check_canonical_artifacts_readonly.py`、`polaris_dashboard.py`、`POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json`（ENVELOPE 卡）、`queue_lifecycle_inventory.json`（regenerated）、6 张卡元数据回填、`queue_lifecycle_metadata_correction.py`（P-3）、7 张原卡备份、本件、`POLARIS_WRAPUP_BOARD_20260928.md`、`CARD_GOVERNANCE_REMEDIATION_PROPOSAL_20260928.md`、sidecar 授权件 §18.6。
+- **未含**：`feedback/` 下两件透镜、`tests/` 改动物、其余非 `control_plane/` 改动。**未 push**（`main` 无 upstream）。
+
 ---
 
 ## §5 D-5 E2E 阶段性证据（入账）
