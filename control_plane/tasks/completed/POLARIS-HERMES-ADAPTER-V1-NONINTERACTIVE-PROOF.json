@@ -109,5 +109,26 @@
       "at": "2026-09-27T12:40:28+08:00",
       "reason": "Explicit user acceptance at 2026-09-27T12:39 CST: Hermes Adapter v1 is accepted as a control-plane-only non-interactive proof; poll_status and fetch_result are read-only evidence normalization, cancel is cancellation intent only, and no Hermes live cancellation acknowledgement is claimed. Authorized closure after adapter and dispatcher-bridge pytest regression passed."
     }
-  ]
+  ],
+  "id": "POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF",
+  "updated_at": "2026-09-28T21:05:00+08:00",
+  "metadata_backfill": {
+    "at": "2026-09-28T21:05:00+08:00",
+    "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+    "reason": "Structural metadata backfill only; lifecycle and authorization facts unchanged.",
+    "id_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
+    },
+    "completion_metadata_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "completed_at taken verbatim from existing status_history[-1].at / status_updated_at; closeout_receipt points at a pre-existing receipt file (no new artifact invented).",
+      "completed_at_source": "status_history[-1].at",
+      "closeout_receipt_exists": true
+    }
+  },
+  "completed_at": "2026-09-27T12:40:28+08:00",
+  "closeout_receipt": "control_plane/receipts/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF_closure_receipt.md"
 }

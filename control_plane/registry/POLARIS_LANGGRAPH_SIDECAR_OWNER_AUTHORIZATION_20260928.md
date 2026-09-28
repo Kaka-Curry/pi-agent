@@ -426,3 +426,30 @@ PPX v3 回执「3乙」＝**暂不提交 fork patch**，待数据侧双签完成
    `_ohlcv_daily` 统走腾讯 qfq、provenance 头）＋ **新增 1甲/2甲 两类**待数据侧并入副签。
 
 **待办**：数据侧副签 → 再按 3乙 以单文件 patch 提交（不与 22 项无关改动混提）。
+
+---
+
+## §18.6 验收门②（`--mode full` CLI 端到端）中止取证 —— 主机重启（2026-09-28 20:12 · 只读实测）
+
+**结论**：本轮 full 模式端到端真跑**被主机 20:05 关机中止**，**非代码缺陷**；验收门② **仍 OPEN**（本件 §2 验收门 `CLI end-to-end success with mode=full` 未勾）。
+
+**只读铁证**：
+
+| 证据 | 实测值 | 命令 |
+|---|---|---|
+| 关/开机时刻 | shutdown **2026-09-28 20:05**、reboot **20:02** 与 **20:06** | `last reboot` |
+| 当前 uptime | **up 6 mins**（会话即重启后新起） | `uptime` |
+| E2E 日志 | `~/.hermes/cache/scratch/ta_full_run/e2e_full_20260928.log`，**7,001 B**，末次写入 **20:01**，**截断在进度条中途**（analyst 节点 0/7） | `ls -l` / `tail` |
+| 进程 | pid **39428 已不存在**（`ps -p 39428` 无输出） | `ps` |
+| 在盘透镜产物 | `output/trading_agents_lens.json` = **19:04:35** 那次 CLI 跑（`mode=full`、`rows: 0`、**无 `gates`/`substitute_input` 字段** ⇒ 早于 8甲/9甲 落码） | json 读取 |
+| 临时态件 | `/tmp/ppx_state_v3.json`、`/tmp/ppx_wins.json` **已随重启清空** | `ls /tmp` |
+
+**影响与前置条件（下一跑必须满足）**：
+
+1. **接电源**：full 模式加载本地 **`qwen3:14b`**，单票全图 **20–45 分钟**、GPU/内存重载 ⇒ **电池态禁止起跑**（当前 `pmset`：**25%、放电、剩 0:53**）。
+2. **解释器**：仅 **Python 3.13.12**（`/Users/kaka/miniconda3/bin/python3`）；3.14+ 已由透镜 **`:400` fail-closed 拒绝**。
+3. **入参**：生产 Top10 因 **DEFCON1 为空** ⇒ 继续走 8甲 **替身入参**并四处同标（`substitute_input=True`）。
+4. **成功判据**（本件 §2，逐条勾）：`mode=full` · `full_graph.status=success` · **无 `ollama_debate` 回退** · ≤1,800 s · 降级在 provenance 可追溯 · fork 数据侧双签 · hunk 级干净归属。
+5. **PPX 投递侧车**：`cua-driver` 守护 **需重启后重新拉起**（本次已重启 pid **2645**）；**Accessibility/屏幕录制权限待主人点「允许」**（`permissions status`：daemon_running=false、screen_recording=granted、accessibility=pending）⇒ 权限到位前 PPX 投递不可执行。
+
+**边界**：本节**只登记、零写入**其它文件；未跑 full 图、未改 launchd、未碰 `tests/**`、`data/**`、`output/**`。

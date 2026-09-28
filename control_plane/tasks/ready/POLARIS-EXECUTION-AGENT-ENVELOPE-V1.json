@@ -183,7 +183,7 @@
   "rollback": "按 control_plane/backups/execution_agent_envelope_v1/MANIFEST_preimage.txt 的逐文件前像反向 patch（含 sha256 与字节数）；本卡不移动 lane 文件，不需要状态机动作；更名回退即把常量与契约键同时改回旧名。",
   "expected_receipt_path": "control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md",
   "created_at": "2026-09-27T17:14:31+08:00",
-  "updated_at": "2026-09-27T17:44:40+0800",
+  "updated_at": "2026-09-28T21:05:00+08:00",
   "status_history": [
     {
       "at": "2026-09-27T09:14:31+00:00",
@@ -219,6 +219,13 @@
       "to": "ready",
       "by": "Hermes",
       "note": "主人 2026-09-27 会话内授权原地登记（不经 lane 迁移、不改 execution_agent）。本轮执行收口：①主施工 8 处已落（旧 reason code 更名 + permitted_execution_agents + 契约/schema 同步 + T1–T5）；②D-5 信封范围对齐（服务侧改为委托桥判据 _scope_envelope_root，不存信封副本）+ T6 四面断言，已落；③顺带修 lstrip 字符集剥离旁路与 describe_capabilities 自相矛盾。信封内全测 276 passed / 0 failed（exit 0）；回执 control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md（见 §10 与本条）。execution_agent 保持 Cursor（角色归位正确值）；卡仍在 tasks/ready/。"
+    },
+    {
+      "at": "2026-09-27T18:17:59+0800",
+      "from": "ready",
+      "to": "ready",
+      "by": "Hermes",
+      "note": "主人 2026-09-27 会话内第二次「授权」（同口径：只写 status_history + 执行结果登记；不动状态、不迁 lane、不改 execution_agent）。本轮四项已落：① P5 测试幂等化 —— 在 polaris_dashboard.py 建单点输出根重定向入口（表驱动取代四散常量）、publish_staged_artifacts 幂等化（重建时刻戳剔出发布等价比较，数据派生时间戳仍参与）、触发测试改用官方入口并补 report 落临时目录断言、新增 tests/test_polaris_artifact_publish_contract.py 回归守卫；可证伪验收＝干净树跑完 tests/ 全套后 canonical 四产物 sha256 与 mtime_ns 全不变、validation_report.json 的 M 消失、无 .tmp 残留（修复前同一动作必致该文件变 M）。② P3 BLOCKER-01 登记 —— control_plane/registry/POLARIS_BLOCKER_REGISTER.md，只增不修，owner=WorkBuddy（数据工程侧）。③ P6 只读 admission sweep —— control_plane/check_task_admission_readonly.py，信封判据借用 hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS 不另立；跑批前后 control_plane/tasks/ 全部 27 个文件 sha256+mtime_ns 逐条全等。④ P4 契约-磁盘-卡三方只读对照报告 —— control_plane/reports/POLARIS_CONTRACT_DISK_CARD_RECONCILIATION_20260927.md；对 Perplexity 的 P1（契约改 executing）监理不同意照做，真矛盾是双向的（executing×3 + ready×1），已呈甲/乙/丙三口径待 owner 裁。未动：P2 窄写口、契约词汇表落定、卡本体处置 —— 属扩权/改治理基础，先出提案。"
     }
   ],
   "approval_evidence": "主人 2026-09-27 会话内逐条点选：『B：契约放宽为 Hermes | Cursor（与服务代码一致，2 处都要改，且要补\"perplexity 永远只许 PROPOSAL_ONLY\"的断言）』—— 该句是本卡的设计裁决依据，不含执行授权（执行授权见 P-2）。",
@@ -348,6 +355,102 @@
       "sha256": "dc52507183b9d26671546d4bb69910c24e1e36c097981e1f0d3b526ef55d6671",
       "bytes": 21281
     },
-    "note": "登记不改授权语义：本卡仍是 ready / EXECUTION_AUTHORIZED / execution_agent=Cursor / authorized=true。执行结果放在本键与 status_history，不触碰 authorization 与 authorization_provenance。"
+    "note": "登记不改授权语义：本卡仍是 ready / EXECUTION_AUTHORIZED / execution_agent=Cursor / authorized=true。执行结果放在本键与 status_history，不触碰 authorization 与 authorization_provenance。",
+    "follow_up": {
+      "recorded_by": "Hermes",
+      "recorded_at": "2026-09-27T18:17:59+0800",
+      "authority": "主人 2026-09-27 会话内第二次「授权」：①只授权信封内、不动契约不扩权的四项（P5 测试幂等化／P3 BLOCKER-01 登记／P6 只读 admission sweep／P4 契约-磁盘-卡三方只读对照报告）；②不动状态与 lane，保持 ready + Cursor + 授权未过期，只在卡内追加本次处置登记（与上次同口径）。",
+      "deliverables": [
+        {
+          "id": "P5",
+          "kind": "信封内施工",
+          "note": "测试幂等化：单点重定向入口 + 发布等价比较剔除重建时刻戳 + 触发测试改口 + 新守卫测试",
+          "committed": false
+        },
+        {
+          "id": "P3",
+          "kind": "登记",
+          "path": "control_plane/registry/POLARIS_BLOCKER_REGISTER.md",
+          "note": "BLOCKER-01 只增登记，owner=WorkBuddy",
+          "committed": false
+        },
+        {
+          "id": "P6",
+          "kind": "只读工具",
+          "path": "control_plane/check_task_admission_readonly.py",
+          "note": "只读 admission sweep；信封判据借用桥常量",
+          "committed": false
+        },
+        {
+          "id": "P4",
+          "kind": "只读报告",
+          "path": "control_plane/reports/POLARIS_CONTRACT_DISK_CARD_RECONCILIATION_20260927.md",
+          "note": "契约-磁盘-卡三方对照；D-2/P1 呈三口径待裁",
+          "committed": false
+        }
+      ],
+      "changed_files": [
+        {
+          "path": "control_plane/runtime/polaris_dashboard.py",
+          "sha256": "a60c2ac264b40f15a9a32c21db8d1a3f79f2318ca1ecf631353f72876aee524a",
+          "bytes": 111948
+        },
+        {
+          "path": "tests/test_polaris_dynamic_read_model.py",
+          "sha256": "fa9670b0f474faa22005915dc584d2c11c75fa670d57c993a0415d8557e4f88c",
+          "bytes": 6531
+        },
+        {
+          "path": "tests/test_polaris_artifact_publish_contract.py",
+          "sha256": "eb8d2172a1680c33a14c9477d0b70116d0de423744a7de3216d7bd4e5fdad3d3",
+          "bytes": 6596
+        },
+        {
+          "path": "control_plane/check_task_admission_readonly.py",
+          "sha256": "bede423485a26708e08896e852932dab7fa9067e95670c03bb9d98b263ddceaa",
+          "bytes": 12106
+        },
+        {
+          "path": "control_plane/reports/task_admission_sweep_20260927T181721.json",
+          "sha256": "bcbe2fbc0bbd61566bf6e97f2b81ad2ef489840daa1fcedb902addc300388d00",
+          "bytes": 15600
+        },
+        {
+          "path": "control_plane/reports/POLARIS_CONTRACT_DISK_CARD_RECONCILIATION_20260927.md",
+          "sha256": "0049e7cd038e583f0872cd20c709a87a23e1e24fc93fcbca0b6a1726c5f59d34",
+          "bytes": 8360
+        },
+        {
+          "path": "control_plane/registry/POLARIS_BLOCKER_REGISTER.md",
+          "sha256": "7027e1b220911593d7dc86042ba108d836736244a7a5ffea612faae19c1c9af2",
+          "bytes": 5688
+        }
+      ],
+      "tests": {
+        "command": "PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -o addopts= -q",
+        "envelope_suite": "301 passed / 0 failed (21.09s)",
+        "new_guard_file": "6 passed",
+        "repo_root": "2 failed / 818 passed (33.29s) — 失败源 test_ranking_snapshot.py（仓根，非 tests/），根因见 P3 登记 BLOCKER-01，非本卡回归",
+        "idempotency_acceptance": "跑批后 canonical 四产物 sha256+mtime_ns 全不变；validation_report.json 不再变 M"
+      },
+      "not_done": [
+        "P2 窄写口（扩权）",
+        "契约词汇表落定（改治理基础）",
+        "卡本体处置（改任务事实）",
+        "本卡改动未提交（本次授权未含 commit 指令）"
+      ],
+      "note": "同前：登记不改授权语义。本卡仍是 ready / EXECUTION_AUTHORIZED / execution_agent=Cursor；authorization 与 authorization_provenance 未触碰。"
+    }
+  },
+  "id": "POLARIS-EXECUTION-AGENT-ENVELOPE-V1",
+  "metadata_backfill": {
+    "at": "2026-09-28T21:05:00+08:00",
+    "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+    "reason": "Structural metadata backfill only; lifecycle and authorization facts unchanged.",
+    "id_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
+    }
   }
 }

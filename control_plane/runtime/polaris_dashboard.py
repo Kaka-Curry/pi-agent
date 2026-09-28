@@ -19,10 +19,47 @@ CONTROL_PLANE = ROOT / 'control_plane'
 RUNTIME = CONTROL_PLANE / 'runtime'
 TASKS_DIR = CONTROL_PLANE / 'tasks'
 RECEIPTS_DIR = CONTROL_PLANE / 'receipts'
-STATE_JSON = RUNTIME / 'polaris_dashboard.state.json'
-HEALTH_JSON = RUNTIME / 'polaris_dashboard.health.json'
-STATIC_HTML = RUNTIME / 'polaris_dashboard.static.html'
-VALIDATION_REPORT_JSON = RUNTIME / 'polaris_dashboard.validation_report.json'
+# Every build artifact is addressed through this table so that a caller which needs to redirect the
+# output (tests, audit runs) can retarget all of them in one move instead of re-pointing module
+# constants by hand — re-pointing by hand is exactly how the validation report kept being written
+# into the canonical runtime directory from inside the test suite while the other three artifacts
+# were safely diverted.
+ARTIFACT_NAMES = {
+    'state': 'polaris_dashboard.state.json',
+    'health': 'polaris_dashboard.health.json',
+    'html': 'polaris_dashboard.static.html',
+    'validation_report': 'polaris_dashboard.validation_report.json',
+}
+ARTIFACT_CONSTANTS = {
+    'state': 'STATE_JSON',
+    'health': 'HEALTH_JSON',
+    'html': 'STATIC_HTML',
+    'validation_report': 'VALIDATION_REPORT_JSON',
+}
+STATE_JSON = RUNTIME / ARTIFACT_NAMES['state']
+HEALTH_JSON = RUNTIME / ARTIFACT_NAMES['health']
+STATIC_HTML = RUNTIME / ARTIFACT_NAMES['html']
+VALIDATION_REPORT_JSON = RUNTIME / ARTIFACT_NAMES['validation_report']
+
+
+def artifact_paths() -> dict[str, Path]:
+    """Current output path of every build artifact, read live from the module constants."""
+    return {kind: globals()[name] for kind, name in ARTIFACT_CONSTANTS.items()}
+
+
+def set_artifact_dir(directory: Path | str, *, create: bool = True) -> dict[str, Path]:
+    """Retarget *every* build artifact into one output root; returns the paths previously in force.
+
+    This is the single supported way to point a build at a scratch directory. Callers that mutate
+    the individual constants instead will keep writing whatever they forget into canonical paths.
+    """
+    target = Path(directory)
+    if create:
+        target.mkdir(parents=True, exist_ok=True)
+    previous = artifact_paths()
+    for kind, name in ARTIFACT_CONSTANTS.items():
+        globals()[name] = target / ARTIFACT_NAMES[kind]
+    return previous
 DEFAULT_HOST = '127.0.0.1'
 DEFAULT_PORT = 8765
 LOCAL_MODE = 'local-static-first'
@@ -35,7 +72,9 @@ TASK_STATUS_ALIASES = {
     'proposal_only': 'PENDING',
     'awaiting_approval': 'AWAITING_APPROVAL',
     'execution_authorized': 'READY',
-    'running': 'ACTIVE',
+    # A-1a (2026-09-27): ``running`` is a legacy read-only spelling of
+    # ``executing``; it is never presented as a currently-active execution.
+    'running': 'LEGACY_READONLY',
     'active': 'ACTIVE',
     'executing': 'ACTIVE',
     'in_progress': 'ACTIVE',
@@ -630,7 +669,7 @@ def task_board(tasks_state: dict[str, Any], receipts_state: dict[str, Any]) -> d
         row = dict(item)
         row['receipt_count'] = len(receipt_map.get(item['id'], []))
         lanes.setdefault(item['status'], []).append(row)
-    lane_order = ['PENDING', 'READY', 'AWAITING_APPROVAL', 'ACTIVE', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED']
+    lane_order = ['PENDING', 'READY', 'AWAITING_APPROVAL', 'ACTIVE', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'LEGACY_READONLY']
     return {'lane_order': lane_order, 'lanes': lanes}
 
 
@@ -1108,11 +1147,50 @@ def cleanup_staged_artifacts(staged: dict[str, Path]) -> None:
             pass
 
 
-def publish_staged_artifacts(staged: dict[str, Path]) -> None:
-    staged['state'].replace(STATE_JSON)
-    staged['health'].replace(HEALTH_JSON)
-    staged['html'].replace(STATIC_HTML)
-    staged['validation_report'].replace(VALIDATION_REPORT_JSON)
+# Rebuild stamps describe *when* a build ran, not what it produced. They are excluded from the
+# publish equivalence check so that rebuilding unchanged inputs does not rewrite the artifacts.
+# Everything else — including every timestamp derived from the data — stays inside the comparison,
+# so a genuine change can never be skipped.
+ARTIFACT_VOLATILE_KEYS = ('generated_at',)
+
+
+def deterministic_artifact_text(path: Path, kind: str) -> str | None:
+    """Artifact content with rebuild-stamp noise removed, for publish equivalence checks."""
+    try:
+        text = path.read_text(encoding='utf-8')
+    except FileNotFoundError:
+        return None
+    if kind == 'html':
+        # The HTML embeds real file mtimes as content, so it is compared byte-for-byte: normalising
+        # timestamps here could mask a genuine change.
+        return text
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    if isinstance(payload, dict):
+        for key in ARTIFACT_VOLATILE_KEYS:
+            payload.pop(key, None)
+    return dump_json_text(payload)
+
+
+def publish_staged_artifacts(staged: dict[str, Path]) -> dict[str, bool]:
+    """Atomically publish each staged artifact, dropping any that is equivalent to what is on disk.
+
+    Returns a per-kind flag saying whether the artifact was actually replaced. A skipped artifact
+    keeps its bytes and mtime, so a rebuild over unchanged inputs leaves the working tree — and the
+    git index — untouched instead of showing up as spurious churn.
+    """
+    published: dict[str, bool] = {}
+    for kind, staged_path in staged.items():
+        target = artifact_paths()[kind]
+        if deterministic_artifact_text(staged_path, kind) == deterministic_artifact_text(target, kind):
+            staged_path.unlink(missing_ok=True)
+            published[kind] = False
+            continue
+        staged_path.replace(target)
+        published[kind] = True
+    return published
 
 
 def status_class(value: str | None) -> str:
@@ -1121,11 +1199,14 @@ def status_class(value: str | None) -> str:
         return 'ok'
     if token in {'FAILED', 'ERROR', 'BAD'}:
         return 'bad'
+    if token == 'LEGACY_READONLY':
+        # A-1a: legacy ``running`` is a read-only fact, never "currently active".
+        return 'warn'
     return 'warn'
 
 
 def render_badges(status_counts: dict[str, int]) -> str:
-    order = ['ACTIVE', 'READY', 'AWAITING_APPROVAL', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'PENDING']
+    order = ['ACTIVE', 'READY', 'AWAITING_APPROVAL', 'COMPLETED', 'BLOCKED', 'FAILED', 'ARCHIVED', 'PENDING', 'LEGACY_READONLY']
     chunks = []
     for key in order:
         if key in status_counts:

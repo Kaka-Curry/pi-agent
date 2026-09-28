@@ -94,5 +94,26 @@
       "at": "2026-09-27T12:22:00+08:00",
       "reason": "Implementation receipt records successful validation and boundary confirmation."
     }
-  ]
+  ],
+  "id": "POLARIS-P0-POLICY-ENGINE-V0",
+  "updated_at": "2026-09-28T21:05:00+08:00",
+  "metadata_backfill": {
+    "at": "2026-09-28T21:05:00+08:00",
+    "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+    "reason": "Structural metadata backfill only; lifecycle and authorization facts unchanged.",
+    "id_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
+    },
+    "completion_metadata_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "completed_at taken verbatim from existing status_history[-1].at / status_updated_at; closeout_receipt points at a pre-existing receipt file (no new artifact invented).",
+      "completed_at_source": "status_history[-1].at",
+      "closeout_receipt_exists": true
+    }
+  },
+  "completed_at": "2026-09-27T12:22:00+08:00",
+  "closeout_receipt": "control_plane/receipts/POLARIS-P0-POLICY-ENGINE-V0_implementation_receipt.md"
 }

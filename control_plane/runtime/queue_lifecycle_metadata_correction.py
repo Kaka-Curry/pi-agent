@@ -68,13 +68,21 @@ def apply_fix(task_path: Path) -> dict[str, Any]:
     after['id'] = task_id
     after['status'] = 'COMPLETED'
     after['bucket'] = 'completed'
-    after['task_mode'] = 'EXECUTION_AUTHORIZED'
-    after['execution_authorized'] = True
+    # Owner decision 2026-09-28 (甲): this tool is FORBIDDEN from writing authorization
+    # fields. `task_mode` / `execution_authorized` keep their original values verbatim, so a
+    # historical metadata correction can never manufacture an "authorized" claim.
+    preserved_authorization = {
+        'task_mode': before.get('task_mode'),
+        'execution_authorized': before.get('execution_authorized'),
+    }
     after['updated_at'] = now_iso()
     correction = {
         'timestamp': now_iso(),
         'tool': 'queue_lifecycle_metadata_correction.py',
         'reason': 'Stage-2 metadata correction: normalize completed historical task card to canonical completed metadata.',
+        'authorization_write': 'forbidden_by_owner_decision_20260928',
+        'authorization_fields_preserved': preserved_authorization,
+        'fields_written': ['id', 'status', 'bucket', 'updated_at'],
     }
     history = after.get('metadata_corrections')
     if isinstance(history, list):

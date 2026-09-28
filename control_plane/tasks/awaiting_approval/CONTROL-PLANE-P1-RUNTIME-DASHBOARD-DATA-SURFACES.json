@@ -76,13 +76,18 @@
     }
   ],
   "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
-  "bucket": "pending",
+  "bucket": "awaiting_approval",
   "metadata_backfill": {
     "at": "2026-09-27T11:35:00+08:00",
     "authority": "user_authorized_historical_metadata_backfill",
-    "reason": "Add missing structural identifiers only; lifecycle and authorization facts unchanged."
+    "reason": "Add missing structural identifiers only; lifecycle and authorization facts unchanged.",
+    "bucket_correction_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Bucket field aligned to lane/canonical status (awaiting_approval). Authorization fields untouched."
+    }
   },
-  "updated_at": "2026-09-27T11:43:00+08:00",
+  "updated_at": "2026-09-28T21:05:00+08:00",
   "approval_evidence": "Explicit user authorization for three-card atomic governance repair on 2026-09-27; prior approvals retained in status_history.",
   "role_realignment": {
     "reference": "POLARIS-ROLE-REALIGN-V1",

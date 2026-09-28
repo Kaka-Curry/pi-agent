@@ -103,5 +103,17 @@
       "execution_authorized": true
     },
     "lane_status_field_changed": false
+  },
+  "id": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+  "updated_at": "2026-09-28T21:05:00+08:00",
+  "metadata_backfill": {
+    "at": "2026-09-28T21:05:00+08:00",
+    "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+    "reason": "Structural metadata backfill only; lifecycle and authorization facts unchanged.",
+    "id_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
+    }
   }
 }
