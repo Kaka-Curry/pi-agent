@@ -102,3 +102,25 @@
 - 3 张 executing 卡现值 `execution_authorized` 非 true ⇒ 触发 `execution_state_without_auth`（error 3 条的来源）。
 
 据此：原「4 条 error」= 1 条 `bucket_field_mismatch`（E1，已修）+ 3 条 `execution_state_without_auth`（E2/E3/E4，按甲保留）。
+
+---
+
+## §8 cua-driver 通道恢复（2026-09-28 夜 · 追加 · 已实测）
+
+主人授权后 `permissions grant` 回执「✅ Accessibility, Screen Recording, and direct capture access」；但仅授权**还不够** —— 须让守护进程跑在**应用身份**（`com.trycua.driver`）下，否则只读状态读不到 TCC、`list_windows` 返回 0。已执行：
+
+1. `kill 2007`（停止**终端身份**下启动的 serve）；
+2. `open -n -g -a CuaDriver --args serve` ⇒ 新 daemon **pid 7938**（`/Applications/CuaDriver.app/Contents/MacOS/cua-driver serve`）。
+
+**恢复后实测证据**：
+
+- `cua-driver permissions status` ⇒ `Accessibility: ✅ granted` / `Screen Recording: ✅ granted` / `Direct Capture: ✅ previously verified (permissions_grant, 2026-09-28T12:48:34Z, com.trycua.driver)`；`Source: driver-daemon`。
+- `cua-driver status` ⇒ daemon running、socket `/Users/kaka/Library/Caches/cua-driver/cua-driver.sock`、`permission mode: standard`。
+- `cua-driver call list_windows --args '{"on_screen_only":true}'` ⇒ 返回真实窗口 JSON（含 Cua Driver `window_id 289`、Hermes 窗口等）。
+
+**两条踩坑（后效必读）**：
+
+- **调用式**：窗口/工具调用须 `cua-driver call <tool> --args '<json>'`；`cua-driver list-windows`／`call list_windows`（不带 `--args`）在本机**只打印 `0`**，不是「无窗口」。
+- **窗口 pid 漂移**：Perplexity 进程 pid 由 652 → **679**（`/Applications/Perplexity.app`）⇒ 旧 `ppx_*` 脚本硬编码的 `pid 652 / window_id 67` **已失效**，如日后要投递须先按 `list_windows` 现取。
+
+**注**：`cua-driver` 本机 v0.28.2，上游 v0.30.2（**未升级**——升级属未授权变更，且当前电池紧张）。
