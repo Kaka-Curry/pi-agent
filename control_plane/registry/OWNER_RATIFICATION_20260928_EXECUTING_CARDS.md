@@ -45,7 +45,12 @@
 - E1 桶位按甲已修（pending→awaiting_approval）；本件修余下 3 条 `execution_state_without_auth`
 - 改后复算值见 `control_plane/reports/POLARIS_WRAPUP_BOARD_20260928.md` §8 追加行
 
-## 六、边界重申
+## 六、提交留证
+
+- 第 10 笔：本件 + 3 张追认卡 + 3 张备份 + `OWNER_DECISIONS_20260928_NON_PPX_WRAPUP.md §7` + 看板 `§9` 一并提交
+- `e202a9b78ecef7803a1034d7862f61571f618ed6`（短 `e202a9b`，9 files / +569 −6；9 件全在 `control_plane/`，**未 push**——`main` 无 upstream）
+
+## 七、边界重申
 
 - 本件为**授权记录**，非交易、非持仓、非评分、非生产调度动作。
 - 执行人＝Hermes（2026-09-27 主人授权「交 Hermes 代执行（至 10/2）」）。
