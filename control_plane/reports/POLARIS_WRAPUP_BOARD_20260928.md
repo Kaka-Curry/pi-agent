@@ -124,3 +124,27 @@
 - **窗口 pid 漂移**：Perplexity 进程 pid 由 652 → **679**（`/Applications/Perplexity.app`）⇒ 旧 `ppx_*` 脚本硬编码的 `pid 652 / window_id 67` **已失效**，如日后要投递须先按 `list_windows` 现取。
 
 **注**：`cua-driver` 本机 v0.28.2，上游 v0.30.2（**未升级**——升级属未授权变更，且当前电池紧张）。
+
+---
+
+## §9 乙类裁定落地：executing 桶 3 张卡「追认授权」（2026-09-28 夜）
+
+**主人逐字**：**「追认授权」**（承接 clarify 甲「但不动 E2/E3/E4 的授权性字段（交由乙类裁定）」）。
+
+| 项 | 值 |
+|---|---|
+| 落地器 | `~/.hermes/cache/scratch/ta_full_run/ratify_executing_cards_20260928.py`（一次性 · 受权代执行 · 先备份） |
+| 备份 | `control_plane/backups/owner_ratification_20260928/`（3 张 · 改前原样） |
+| 裁定件 | `control_plane/registry/OWNER_RATIFICATION_20260928_EXECUTING_CARDS.md` |
+| 逐卡写入 | 仅 4 处：`task_mode PROPOSAL_ONLY→EXECUTION_AUTHORIZED`／`execution_authorized false→true`／`authorization_updated_at`／新增 `authorization_record`（含逐字依据 + 既有痕迹 `prior_evidence`） |
+| 未动 | `status`（仍 `executing`）、`status_history`、`status_authority`、`status_reason`、`allowed_paths`、`allowed_actions`、`prohibited_*` ⇒ **不扩权** |
+| 分工 | P-3 已把 `queue_lifecycle_metadata_correction.apply_fix()` 收窄为**永不写授权字段** ⇒ 授权写入只能由本独立器 + 主人裁定件完成 |
+
+**只读复算（改后）**：`cards_scanned: 18` / `cards_with_issues: 0` / `by_severity: {}` / `by_kind: {}`
+⇒ 卡治理缺口**全清零**（原 9 卡有 issue：4 error + 12 warn；E1 桶位按甲修，余 3 条 `execution_state_without_auth` 按乙追认修）。
+
+**回归**：`pytest tests/ -k "polaris or control_plane"` ⇒ **153 dots 全通过，EXIT=0**。
+
+**参考卡内既有授权痕迹（追认依据，非新授权）**：
+- `20260926_polaris_control_panel_v1c_agent_slots.json` → `execution_notes`: 「Kaka explicitly authorized Perplexity to execute v1-C within allowed_paths.」
+- `CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json` → `status_authority: kaka.execution_authorization`；`status_reason`: 「Execution started after explicit user instruction…」

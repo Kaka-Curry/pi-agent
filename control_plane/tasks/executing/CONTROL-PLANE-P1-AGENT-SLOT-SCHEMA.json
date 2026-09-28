@@ -3,8 +3,8 @@
   "title": "收口 agent slot schema 并补最小校验",
   "objective": "为 Perplexity、Hermes、Pi Agent、Cursor 与 future adapters 固定统一 slot 契约，避免 capability/inspector/evidence 结构漂移。",
   "status": "executing",
-  "task_mode": "PROPOSAL_ONLY",
-  "execution_authorized": false,
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
   "execution_agent": "Cursor",
   "approval_class": "B",
   "priority": "P1",
@@ -123,5 +123,16 @@
       "execution_authorized": true
     },
     "lane_status_field_changed": false
+  },
+  "authorization_updated_at": "2026-09-28T23:20:00+08:00",
+  "authorization_record": {
+    "granted_by": "kaka (owner)",
+    "granted_at": "2026-09-28T23:20:00+08:00",
+    "basis_verbatim": "追认授权",
+    "decision_class": "乙类（甲类未覆盖的授权性字段，经主人单独裁定追认）",
+    "recorded_by": "Hermes (小7, 受权代执行)",
+    "record": "control_plane/registry/OWNER_RATIFICATION_20260928_EXECUTING_CARDS.md",
+    "scope": "追认既有授权痕迹，不扩权：allowed_paths / allowed_actions / prohibited_* 一律未改",
+    "prior_evidence": "kaka.execution_authorization"
   }
 }

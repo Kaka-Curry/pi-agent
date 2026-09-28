@@ -112,3 +112,28 @@
 - `tests/test_factor_discovery_no_lookahead.py`（外部写入者 21:07:12 改动，`e5edfd3255e2…` → `d0f80906637b…`；主人已裁「接受并记录、不回退、不重基线」）——**不在本次提交范围**。
 - 其余 172 项非 `control_plane/` 改动一律**未提交、未动**。
 - 未执行任何交易、持仓写入、评分写回、发布或生产调度动作。
+
+---
+
+## §7 乙类裁定（授权性字段）落地：executing 桶 3 张卡「追认授权」
+
+**主人逐字**：**「追认授权」**
+
+背景：clarify 甲只覆盖 P-1/P-3/P-4，并把 E2/E3/E4 的**授权性字段**留出（原文逐字：「**但不动 E2/E3/E4 的授权性字段（交由乙类裁定）**」）。甲类落地后扫描器仍报 3 条 error `execution_state_without_auth`（卡在 `executing` 桶但 `execution_authorized=false`）。主人本轮答「追认授权」⇒ 乙类＝**追认**，非改桶位。
+
+| 项 | 值 |
+|---|---|
+| 落地器 | `~/.hermes/cache/scratch/ta_full_run/ratify_executing_cards_20260928.py` |
+| 备份 | `control_plane/backups/owner_ratification_20260928/`（3 张，改前原样） |
+| 裁定件 | `control_plane/registry/OWNER_RATIFICATION_20260928_EXECUTING_CARDS.md` |
+| 逐卡写入（仅 4 处） | `task_mode`: `PROPOSAL_ONLY` → `EXECUTION_AUTHORIZED`；`execution_authorized`: `false` → `true`；`authorization_updated_at`；新增 `authorization_record`（`basis_verbatim`=「追认授权」／`decision_class`=乙类／`prior_evidence`=卡内既有授权痕迹／`scope`=不扩权声明） |
+| **未动** | `status`（仍 `executing`）、`status_history`、`status_authority`、`status_reason`、`allowed_paths`、`allowed_actions`、`prohibited_domains`、`prohibited_actions`、`acceptance` |
+| 对象 | `20260926_polaris_control_panel_v1c_agent_slots.json`／`CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json`／`POLARIS-P1-EXECUTOR-ADAPTERS-V0.json` |
+| 追认依据（卡内既有） | ①`execution_notes`:「Kaka explicitly authorized Perplexity to execute v1-C within allowed_paths.」②`status_authority: kaka.execution_authorization` + `status_reason`:「Execution started after explicit user instruction…」 |
+
+**防呆分工**：P-3 已把 `queue_lifecycle_metadata_correction.apply_fix()` 收窄为**永不写授权性字段**（落 `authorization_write: forbidden_by_owner_decision_20260928`）⇒ 该工具今后造不出授权声明；本次授权写入由**独立一次性落地器 + 主人裁定件**完成。
+
+**效果（只读复算）**：`cards_scanned 18` / `cards_with_issues 0` / `by_severity {}` / `by_kind {}` ⇒ **卡治理缺口全清零**（甲类后 3、error 3、warn 0 ⇒ 乙类后 0）。
+**回归**：`pytest tests/ -k "polaris or control_plane"` ⇒ 全通过（EXIT=0）。
+
+**边界**：属授权记录动作，非交易／持仓／评分／发布／生产调度；未启用 Jev（D-4 未启用）。

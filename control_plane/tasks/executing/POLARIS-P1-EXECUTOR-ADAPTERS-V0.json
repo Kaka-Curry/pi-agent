@@ -5,8 +5,8 @@
   "objective_frozen_statement": "Implement a control-plane-only executor adapter contract and register two bounded adapters: Perplexity local for approved workspace operations and Hermes for explicitly permission-gated operations.",
   "status": "executing",
   "bucket": "executing",
-  "task_mode": "PROPOSAL_ONLY",
-  "execution_authorized": false,
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
   "execution_agent": "Cursor",
   "approval_class": "standard",
   "priority": "P1",
@@ -115,5 +115,16 @@
       "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
       "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
     }
+  },
+  "authorization_updated_at": "2026-09-28T23:20:00+08:00",
+  "authorization_record": {
+    "granted_by": "kaka (owner)",
+    "granted_at": "2026-09-28T23:20:00+08:00",
+    "basis_verbatim": "追认授权",
+    "decision_class": "乙类（甲类未覆盖的授权性字段，经主人单独裁定追认）",
+    "recorded_by": "Hermes (小7, 受权代执行)",
+    "record": "control_plane/registry/OWNER_RATIFICATION_20260928_EXECUTING_CARDS.md",
+    "scope": "追认既有授权痕迹，不扩权：allowed_paths / allowed_actions / prohibited_* 一律未改",
+    "prior_evidence": "kaka.continuous_ab_control_plane_authorization"
   }
 }
