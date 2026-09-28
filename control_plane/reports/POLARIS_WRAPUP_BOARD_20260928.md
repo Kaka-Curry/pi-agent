@@ -173,3 +173,20 @@
 
 **定因件**：`~/.hermes/cache/scratch/ta_full_run/ACCEPTANCE_VERDICT_20260928_ANALYSIS.md`（另副本入 `control_plane/reports/E2E_ACCEPTANCE_ANALYSIS_20260928.md`）。
 **待裁**：R1 门② 是否认 `ok`（依「只增不改」追加判据 v2）；R2 门④ 1800s 对本地 14B 路线如何处置（豁免／抬到 5400s／维持并改走云端 LLM）。
+
+---
+
+## §11 验收门② **定裁落地**（PPX v5 回执 **R1=甲 / R2=甲** · 2026-09-28 夜）
+
+**回执**：`control_plane/registry/PPX_REPLY_20260928_v5.md`（逐字，含 `[1]`/「来源」）。**投递** `ppx_deliver7.py`（pid 679/window_id 95）；**取回** AX footer「复制」→ `/tmp/ppx_reply_v5.txt`（808 B，含特征词 `R1`/`R2`/`status=ok`）。
+
+| 裁定 | 内容 | 落地 |
+|---|---|---|
+| **R1＝甲** | `status=ok` 认定为 full 图**成功态**；跑器 `== "success"` 是外层规格词汇与实现不一致；以**只增不改**追加「gate②-v2：`ok`／`success` 均为成功态」，**保留历史原始判定与重判记录** | 跑器 `STATUS_OK=("ok","success")`；重判器 `readjudicate_e2e_v2.py`（**只读既有产物、未重跑**） |
+| **R2＝甲** | 1,800 s 保留为**常规/云端路线**预算；本地 `qwen3:14b` **单列「本地模型路线不适用该预算」**，设**单票上限 5,400 s**；明载 **Top10 全量运行不可作日链方案**；**禁**把全局预算抬到 5,400 s | 跑器 `LOCAL_SYMBOL_CAP_S=5400` + `LOCAL_HINTS` 路线识别；判定件内加路线注 + Top10 外推（≈12.6 h）警示 |
+
+**重判结果（六门）**：①✅ ②✅（`status=ok`｜`gate4.passed=true`｜决策 `discuss`／图内 `Hold`） ③✅（`ollama_debate` 命中 0） ④✅（provenance 可追溯，`data_route_degradations=[]`） ⑤✅（替身四处同标） ⑥✅（本地路线单票 4537.2 s ≤ 5400 s） ⇒ **PASS**。
+
+**件**：`ACCEPTANCE_VERDICT_20260928_V2.md`（重判件）｜`ACCEPTANCE_VERDICT_20260928.md`（**原 FAIL 逐字保留** + 文末**追加**「附：重判记录」）｜`ACCEPTANCE_VERDICT_20260928_ANALYSIS.md`（定因件）；三件镜像入 `control_plane/reports/`。
+
+**边界重申**：本地路线六门通过**只证全链路可用性，不证生产可用性**——不得据此判「生产可用」，更不得据此放行任何自动交易/写回路径。生产可用性要件仍未变：**须走常规/云端 LLM 路线在 1800 s 内跑通**。
