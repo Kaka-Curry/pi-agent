@@ -148,3 +148,28 @@
 **参考卡内既有授权痕迹（追认依据，非新授权）**：
 - `20260926_polaris_control_panel_v1c_agent_slots.json` → `execution_notes`: 「Kaka explicitly authorized Perplexity to execute v1-C within allowed_paths.」
 - `CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json` → `status_authority: kaka.execution_authorization`；`status_reason`: 「Execution started after explicit user instruction…」
+
+---
+
+## §10 E2E 验收门② **真跑**（2026-09-28 夜 · 已跑完 · 判 FAIL · 已定因）
+
+**运行**：pid 9314，驱动 rc=0，**墙钟 4537s（75.6 min）**；产物 `~/.hermes/cache/scratch/ta_full_run/e2e_full_20260928/`（**未写 repo `output/`**）。
+
+| 门 | 通过 | 实测 |
+|---|---|---|
+| ① mode=full（顶层/行内） | ✅ | mode=full/full |
+| ② `full_graph.status=success` | ❌ | **status=ok** |
+| ③ 无 `ollama_debate` 回退 | ✅ | 字面 + 结构化双查；`rows_with_authoritative_local_debate=[]` |
+| ④ 墙钟 ≤ 1800s | ❌ | **4537s** |
+| ⑤ provenance 记降级 | ✅ | 含 `data_route_degradations=[]`、`elapsed_s`、`llm`、`full_graph_status` |
+| ⑥ 替身自证四处同标 | ✅ | `substitute_input=true`／scope＝仅 Top10（DEFCON1 清空） |
+
+**实质结论：full 级真跑已成立**——`688766.SH 普冉股份` 走**生产路径**跑完整图，出 `{status: ok, decision: Hold}`；透镜自判 `VERDICT = FULL_SUCCESS`、`gate4.passed=true`；数据路零降级。
+
+**两个 ❌ 定因（分开定性）**：
+
+- **② ＝ 跑器规格字面缺陷（我方）**：实现成功值是 `ok`，透镜自身判据即认 `ok`（故自判 FULL_SUCCESS）；外层跑器写死 `== "success"` ⇒ 判据与实现词汇不一致，**非图失败**。**改判据属验收标准变更，未静默改**，留待裁定。
+- **④ ＝ 真实超预算（环境属性）**：本地 `qwen3:14b`（10 GB/100% GPU/4k）单票 75.6 min；按此速率 10 票 ≈ **12.6 小时**，生产不可行。与门③不冲突：③ 禁的是**悄悄退回**本地非权威辩论，此处本地 14B 是**图自身 LLM 后端**（`provenance.llm` 明载）。
+
+**定因件**：`~/.hermes/cache/scratch/ta_full_run/ACCEPTANCE_VERDICT_20260928_ANALYSIS.md`（另副本入 `control_plane/reports/E2E_ACCEPTANCE_ANALYSIS_20260928.md`）。
+**待裁**：R1 门② 是否认 `ok`（依「只增不改」追加判据 v2）；R2 门④ 1800s 对本地 14B 路线如何处置（豁免／抬到 5400s／维持并改走云端 LLM）。
