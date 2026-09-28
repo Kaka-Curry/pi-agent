@@ -985,3 +985,27 @@ PPX v3 回执「4甲」＝登记尾**独立提交**（不与施工混提）。
   - `control_plane/runtime/check_gate4_structured_readonly.py`（9甲 只读复核器；`3d1d158ae118459a13acf250e3fee1ab5b558d104b71aacf64f62997ee1fc763`）
 - **排除（按 7乙）**：`feedback/trading_agents_lens.py`（1甲/2甲/8甲/9甲 改动保持工作区 modified，**不进本轮提交**）。
 - 未 push（`main` 无 upstream）；`git add` 仅逐条显式路径；未 reset/rebase/clean/checkout。
+
+
+## §10.25 6甲 落地：E5 三写入器候选原地不动（2026-09-28）
+
+PPX v3 回执「6甲」＝**原地不动 ＋ 仅登记**。**零写入**：未改 E5 脚本、未改任何任务卡、
+未运行 E5 本体（含 `--dry-run` —— 该脚本每次运行都会落 `queue_lifecycle_metadata_correction.report.json`，与候选无关）。
+
+**只读复算**（依据现盘 `control_plane/runtime/queue_lifecycle_inventory.json`：7,724 B /
+`c09d33383aff805a3f5e8ac11b11d8eb4e131b6be5e829facb6e2112da1f3068` / `generated_at 2026-09-27T04:11:17+00:00`）：
+
+- 卡数 **12**（COMPLETED 9 / IN_PROGRESS 2 / AWAITING_APPROVAL 1；`execution_authorized` True 9 / False 3）。
+- 按 `queue_lifecycle_metadata_correction.py:42-61` 的 `should_autofix()` 逐卡判定 ⇒ **候选 0 命中**。理由分类：
+  - 2 卡（`20260926_polaris_control_panel_v1c_agent_slots`、`CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA`）＝
+    `non_target_error_mix`（error 码集合 ＝ `{status_bucket_path_mismatch, bucket_field_mismatch}`，
+    ≠ `:47` 要求的单元素目标集）；
+  - 1 卡（`CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES`）＝ 非目标码
+    （`bucket_field_mismatch` ＋ `awaiting_approval_with_execution_auth`）。
+- **触发条件**：日后若出现 error 码**恰为** `{'status_bucket_path_mismatch'}` 且满足 `:55` 三条件之卡，
+  该候选**须独立立项 ＋ 冻结签名 ＋ 另行申请授权**，不得沿用本裁决自动执行。
+
+### §10.25.1 第 6 笔登记尾提交（2026-09-28）
+- 纳入：本 §10.25 ＋ 授权件 §16.1（5甲）＋ 侧车授权件 §18.5（3乙）＋ 新增声明件
+  `control_plane/registry/FORK_ASTOCK_PATCH_DECLARATION_20260928.md`。
+- 边界：全部 `control_plane/**`；**不含 `feedback/**`**（按 7乙 透镜改动留工作区）；未 push、未整份 `checkout`。

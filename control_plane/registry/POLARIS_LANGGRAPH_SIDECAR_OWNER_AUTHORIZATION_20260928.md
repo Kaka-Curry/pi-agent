@@ -407,3 +407,22 @@ co_sign:
 - **7乙**：`feedback/trading_agents_lens.py` 本轮改动**保持工作区 modified、不提交**（本轮提交只含 `control_plane/` 内登记件与只读复核器）。
 - 未 push（`main` 无 upstream）；未 reset/rebase/clean/checkout；未改 `tests/`；未碰 `data/**`、`output/**`、`control_plane/tasks/**`、`control_plane/receipts/**`。
 - 本节为**只增不改**追加。
+---
+
+## §18.5 3乙 落地：fork 补丁暂不提交（2026-09-28）
+
+PPX v3 回执「3乙」＝**暂不提交 fork patch**，待数据侧双签完成后再以**单文件 vendor-fork patch** 提交。
+理由（实测）：fork 工作区 **14 modified ＋ 9 untracked**，其中 22 项与 `a_stock.py` 补丁无关
+（`web/*`、`graph/trading_graph.py`、`agents/utils/rating.py`、`dataflows/interface.py`、`default_config.py`、
+`pyproject.toml`、`.env.example`、`replay_memory/`、`.tradingagents-data/` …）⇒ 直接提交即混入无关改动。
+
+本侧落地动作：
+1. **不动 fork 工作区**：不提交、不 push、不整份 `checkout`。
+2. 出**声明件**供数据侧副签：`control_plane/registry/FORK_ASTOCK_PATCH_DECLARATION_20260928.md`
+   （**4,201 B** / `bcac75bb4b64b10f59fd2a8b17f728b31a6d237378c21de09962ffbb827e4423`）。
+3. `a_stock.py` 现值：**72,311 B** / `c9712224697750460ff33aecc44ffc72246867afd68338d9b477d9bd6540fde4`；
+   与 HEAD 差异 **+324 −70 / 21 hunks**（**替代**请求件 §0 的旧快照 `66,252 B / 8ba459bb…`，旧值禁用）。
+4. 变更清单 **6 类**＝4 类按主人裁甲整改（撤回 hunk 1 中文名删除、撤 `MY_CUSTOM_ERROR`、
+   `_ohlcv_daily` 统走腾讯 qfq、provenance 头）＋ **新增 1甲/2甲 两类**待数据侧并入副签。
+
+**待办**：数据侧副签 → 再按 3乙 以单文件 patch 提交（不与 22 项无关改动混提）。
