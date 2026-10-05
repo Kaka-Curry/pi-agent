@@ -154,6 +154,24 @@ done
 # ⚠️ 新增/删除步骤时必须同步这里；不同步的后果是「合法步骤被判非法」→ 直接退出码 2，
 #    属**响亮失败**（可以，但不许反过来变成静默放行）。
 KNOWN_STEPS="0 1 2 2a 2b 2c 2d 3 4 5 6 7 7b 7c 7d 7e 8 8b"
+SHADOW_STEPS_DEFAULT="7c"
+
+# ── 清单机器化（2026-10-06）：步骤号全表 + 影子白名单从 manifest 读，收口到一处。
+#   manifest 缺失/解析失败 → 回退上方硬编码默认值（保证日链不因清单损坏而断）。
+_CHAIN_MANIFEST="${PWD}/daily_chain_manifest.json"
+SHADOW_STEPS="${SHADOW_STEPS_DEFAULT}"
+if [[ -f "${_CHAIN_MANIFEST}" ]]; then
+  _m=$( "${PY}" -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+print(" ".join(d["known_steps"]))
+print(" ".join(d["shadow_steps"]))' "${_CHAIN_MANIFEST}" 2>/dev/null )
+  if [[ -n "${_m}" ]]; then
+    _ks="$( echo "${_m}" | sed -n '1p' )"
+    _ss="$( echo "${_m}" | sed -n '2p' )"
+    [[ -n "${_ks}" ]] && KNOWN_STEPS="${_ks}"
+    [[ -n "${_ss}" ]] && SHADOW_STEPS="${_ss}"
+  fi
+fi
 
 # 把 "7e" 规整成可比较的键："0007e"；"7" -> "0007"（补零后字符串比较即可对齐）
 _pad_step() {
@@ -238,7 +256,7 @@ WARNS=()   # 影子步骤失败 → 只告警，**不关闸门、不改退出码
 #    核心检查静默降级成"只告警"，那等于拆掉门禁。未声明的步骤用 step_shadow
 #    调用 → 立即 exit 2（响亮失败，不静默放行）。
 # 现有成员：7c＝ADX overlay paper A/B（标注「影子运行 / 只读观测」，见 ADX_INCREMENTAL_2026-09-05.md）。
-SHADOW_STEPS="7c"
+# SHADOW_STEPS 已在清单机器化段（KNOWN_STEPS 定义处）从 manifest 读取 + 硬编码回退，此处不再重复定义。
 
 # 真正的执行体。kind ∈ {core, shadow}，只影响「失败往哪个数组里记」。
 _run_step() {
