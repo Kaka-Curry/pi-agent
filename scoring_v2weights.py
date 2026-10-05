@@ -164,6 +164,7 @@ def get_cta_blend_config() -> dict:
         "clip_hi": float(CTA_SHARPE_CLIP[1]),
         "missing_norm": float(CTA_MISSING_NORM),
         "require_backtest": bool(CTA_REQUIRE_BACKTEST),
+        "gate_mode": str(CTA_GATE_MODE or "enforce").strip().lower(),
     }
     if _SCORE_WEIGHTS_JSON.exists():
         try:
@@ -180,8 +181,15 @@ def get_cta_blend_config() -> dict:
                 cfg["require_backtest"] = bool(cta["require_backtest"])
             if cta.get("missing_norm") is not None:
                 cfg["missing_norm"] = float(cta["missing_norm"])
+            if cta.get("gate_mode"):
+                cfg["gate_mode"] = str(cta["gate_mode"]).strip().lower()
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as _e:
             _warn_weight_fallback("cta 融合参数段", _e)
+    if cfg["gate_mode"] not in ("enforce", "shadow", "off"):
+        _warn_weight_fallback(
+            "cta.gate_mode 取值", ValueError(f"未知模式 {cfg['gate_mode']!r}，回落 enforce")
+        )
+        cfg["gate_mode"] = "enforce"
     cfg["blend_weight"] = max(0.0, min(1.0, float(cfg["blend_weight"])))
     cfg["missing_norm"] = max(0.0, min(1.0, float(cfg["missing_norm"])))
     return cfg
@@ -542,12 +550,14 @@ def apply_cta_blend(out: pd.DataFrame, eligible: pd.Series) -> pd.DataFrame:
     cfg = get_cta_blend_config()
     out = out.copy()
     out["score_eligible_rank"] = pd.Series(False, index=out.index, dtype=bool)
+    out["cta_shadow_pass"] = pd.NA
     out["score_v2_factor"] = pd.NA
     out["cta_sharpe"] = pd.NA
     out["cta_best_strategy"] = pd.NA
     out["score_cta_norm"] = pd.NA
 
     if not cfg["enabled"] or not eligible.any():
+        # CTA 融合关闭时闸门不生效（沿用原行为：eligible 全部可参与排名）
         out.loc[eligible, "score_eligible_rank"] = True
         out.loc[eligible, "score_v2_factor"] = out.loc[eligible, "score_v2"]
         return out
@@ -582,13 +592,30 @@ def apply_cta_blend(out: pd.DataFrame, eligible: pd.Series) -> pd.DataFrame:
         else:
             rank_ok = (~has_cta) | (sub["cta_sharpe"].astype(float) >= thr)
 
-    sub["score_eligible_rank"] = _coerce_bool_column(rank_ok)
+    mode = cfg.get("gate_mode", "enforce")
+    if mode == "enforce":
+        sub["score_eligible_rank"] = _coerce_bool_column(rank_ok)
+        sub["cta_shadow_pass"] = pd.NA
+    else:
+        # shadow / off（2026-09-13 Kaka 拍板）：CTA **不参与准入**。
+        # 判定真值算出后写入 `cta_shadow_pass` 供日报观察。
+        #
+        # ⚠️ 关键实现选择：这里**不能**把 `score_eligible_rank` 置 False。
+        # 该列被多处脚本**硬读**（tv_hot_lens / fibonacci_lens / strategy_c_guidance /
+        # backtest_monday_top_weekly / paper_ab_engine / candidate_score_table /
+        # monday_b_fill / ml_daily_score ...），置 False 会让它们**静默拿到空集**
+        # —— 不报错、只是没有标的，正是本项目最忌讳的静默失效形态。
+        # 因此让它反映「**实际生效的准入**」：闸门停用时 = eligible 全部通过；
+        # CTA 自己的判定与真实通过数另存 `cta_shadow_pass`。
+        sub["cta_shadow_pass"] = _coerce_bool_column(rank_ok)
+        sub["score_eligible_rank"] = True
 
     merge_cols = [
         "score_v2_factor",
         "cta_sharpe",
         "cta_best_strategy",
         "score_cta_norm",
+        "cta_shadow_pass",
         "score_v2",
         "rank_today_v2",
         "score_eligible_rank",

@@ -155,11 +155,14 @@ V3_W_VOL_RATIO = V3_1D_W_VOL_RATIO
 #   买卖只认 output/monday_e_plan.json。
 # v3.5 = 上涨前 +0.10 / 涨停次日 −0.10。
 # v3.6 = 去掉外层 factor + reversal 0.10 + 上涨前 +0.16/形态席 2 + 洗盘加成（2026-09-06）。
-# v3.7 = 0.45/0.15/0.40/0；形态席只占发出末席；当日涨停 −0.12（2026-09-06 kaka 再改权）。
+# v3.7 = 0.45/0.15/0.40/0（2026-09-06）。外层权重不动，不升 v3.8。
+# 2026-10-04：叠层只打标，不再改 PRIMARY、不再改发出序。
+# 考核窗发出前 5 差于第 6–10，整榜跑不赢 195 只等权。
 # PRIMARY 列名仍为 score_v3；最终 live 分同时写入 score_v3_1。
 SCORE_PIPELINE_VERSION = "v3.7"
 V3_EXECUTION_CONTRACT = "friday_close_to_monday_1430"
 V3_MONDAY_PLAN = "output/monday_e_plan.json"
+V3_OVERLAY_MUTATES_SCORE = False
 V3_1_LIVE_OVERLAYS_ENABLED = True  # False 时 PRIMARY 停在数学分（仅调试）
 V3_SECTOR_MOMENTUM_LIVE_ENABLED = True
 V3_SECTOR_MOMENTUM_COL = "sector_ret_20d"
@@ -394,6 +397,18 @@ CTA_SHARPE_MIN_FOR_RANK = 0.7
 CTA_SHARPE_CLIP = (-0.5, 2.0)
 CTA_MISSING_NORM = 0.40
 CTA_REQUIRE_BACKTEST = False
+
+# 准入闸门模式（2026-09-13 Kaka 拍板降级为 shadow）
+#   "enforce"：现行 —— cta_sharpe < 阈值者不进选票排名（写 score_eligible_rank）
+#   "shadow" ：算但不用于准入 —— score_eligible_rank 置全 False，
+#              判定真值写入 cta_shadow_pass 供日报观察；
+#              resolve_rank_eligible_col 回落 PRIMARY_ELIGIBLE_COL(score_eligible_new)
+#   "off"    ：不计算 CTA 列（仅调试）
+# 依据 `EVIDENCE_BASE.md` §3.12：去掉前视后闸门无可辨识的正向有效性
+# （甄别力 −42.6~+16.9bp、唯一显著项在负侧、6/6 口径砍错票、削减 alpha 的 2/3）。
+# 注意：CTA 影响主链的**唯一**通道就是这道闸门 —— CTA_BLEND_WEIGHT 的 25% 只进
+# `score_v2`，而主链排序用 `rank_today_v3`（基于 `score_v2_factor`，不含 CTA）。
+CTA_GATE_MODE = "shadow"
 
 def _core_weights_from_legacy(legacy: dict[str, float]) -> dict[str, float]:
     """从含 pullback 的旧权重抽出 trend/vol/ram 并归一化。"""
@@ -667,8 +682,10 @@ def check_sell_feasibility(ts_code: str, current_shares: int, sell_shares: int) 
     return {"feasible": True, "reason": f"卖出{sell_shares}股后剩余{remainder}股，合规",
             "valid_options": []}
 
-# 持仓信息（从 dual_account_holdings.json 读取，此处为快速引用）
-# 进取户(8只, 2026-08-28用户确认): 688012中微200 / 300502新易盛100 / 688167炬光200 / 002938鹏鼎100 / 600487亨通200 / 603929亚翔100 / 688313仕佳200 / 600183生益700
-# 稳健户(3只, 8/27开盘买入): 002428云南锗业100 / 300666江丰电子200 / 300760迈瑞医疗100
-# 关键约束: 所有688持仓均为200股=科创板最低单位，不可减半，只能全清或不动
+# 持仓信息：**唯一权威源 = data/dual_account_holdings.json**（换仓后由
+# wb_holdings_update_<日期>.py 重写；人读镜像 = /Users/kaka/stock 0518/PORTFOLIO.md）。
+# ⚠️ 此处**不再维护快照名单** —— 原先那份「进取 8 只(2026-08-28) / 稳健 3 只(8/27)」
+#    已于 2026-09-15 复核删除：它描述的票（中微/新易盛/炬光/鹏鼎/亨通/亚翔/仕佳/生益/
+#    江丰/迈瑞）与当前 14 只持仓**零重叠**，留着只会误导后来人。
+# 关键约束（不变）：科创板(688)持仓最小单位 200 股，**不可减半**，只能全清或不动。
 

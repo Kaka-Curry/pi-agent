@@ -21,6 +21,7 @@ from v3_risk_controls import apply_v3_risk_pipeline
 from scoring_config import (
     CTA_BLEND_ENABLED,
     CTA_BLEND_WEIGHT,
+    CTA_GATE_MODE,
     CTA_MISSING_NORM,
     CTA_REQUIRE_BACKTEST,
     CTA_SHARPE_CLIP,

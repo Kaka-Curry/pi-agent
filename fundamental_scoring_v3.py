@@ -16,7 +16,7 @@ def _f(v) -> float | None:
         return None
     try:
         return float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _f 类型转换助手：返回 None，下游显式判空
         return None
 
 
