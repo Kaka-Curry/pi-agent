@@ -123,8 +123,11 @@ def _fetch_day(pro, api: str, ymd: str) -> pd.DataFrame | None:
     fn = getattr(pro, api)
     frames = []
     kwargs_list = [{}]
-    if api == "hk_hold":
-        kwargs_list = [{"exchange": "SH"}, {"exchange": "SZ"}]
+    # 2026-10-01 修复：hk_hold 的 exchange 过滤已失效（带 {"exchange": "SH"/"SZ"} 实测恒返回 0 行）。
+    # 另注（易误解点）：hk_hold 的 **A 股明细只在季末交易日可得**，非季末只返回港股 →
+    # 本函数的日频 hk 结果对 A 股池通常为空，这不代表故障；hk_ratio 的正规来源是
+    # script_ffill_hk_ratio.py（季末快照 + 按票前向填充）。禁止恢复 exchange 过滤参数。
+    # 详见 output/dsh_hk_feature_regression_20261001.md
     for extra in kwargs_list:
         try:
             df = fn(trade_date=ymd, **extra)
@@ -162,6 +165,13 @@ def fetch_incremental(pro, prices: pd.DataFrame, start: pd.Timestamp, end: pd.Ti
         (skeleton["trade_date"] >= start) & (skeleton["trade_date"] <= end)
     ]
     mf_parts, mg_parts, hk_parts = [], [], []
+    # A 股北向明细只在**季末交易日**可得（日频 hk_hold 非季末只返回港股）；
+    # 日频 hk 缺失属正常，由 script_ffill_hk_ratio.py 按票前向填充。
+    _last_in_month: dict[tuple[int, int], object] = {}
+    for _d in dates:
+        _last_in_month[(_d.year, _d.month)] = _d  # dates 升序 → 循环结束即为当月最后交易日
+    _quarter_last = {v for k, v in _last_in_month.items() if k[1] in (3, 6, 9, 12)}
+    hk_empty_days: list[str] = []
     for d in dates:
         ymd = _yyyymmdd(d)
         print(f"  {ymd}")
@@ -176,12 +186,23 @@ def fetch_incremental(pro, prices: pd.DataFrame, start: pd.Timestamp, end: pd.Ti
             cols = ["trade_date", "ts_code"] + [c for c in ("rzye", "rzmre", "rzche") if c in mg.columns]
             mg_parts.append(mg[cols])
         hk = _filter_pool(_fetch_day(pro, "hk_hold", ymd))
-        if not hk.empty:
+        if hk.empty:
+            # 非季末日为空=正常（接口按季末口径提供 A 股快照）；季末日为空才是异常，
+            # 必须可见——静默跳过正是 09-27~09-29 hk 列从面板消失的原因。
+            if d in _quarter_last:
+                hk_empty_days.append(ymd)
+        else:
             if "ratio" in hk.columns and "hk_ratio" not in hk.columns:
                 hk = hk.rename(columns={"ratio": "hk_ratio"})
             cols = ["trade_date", "ts_code"] + [c for c in ("hk_ratio",) if c in hk.columns]
             hk_parts.append(hk[cols])
         time.sleep(0.25)
+    if hk_empty_days:
+        print(
+            f"  ⚠️ hk_hold 有 {len(hk_empty_days)} 个**季末交易日**返回空 A 股明细"
+            f"（hk_ratio 快照将缺失，请检查接口权限或改跑 script_ffill_hk_ratio.py）："
+            f"{hk_empty_days[:5]}{' …' if len(hk_empty_days) > 5 else ''}"
+        )
     out = skeleton.copy()
     for parts, label in ((mf_parts, "mf"), (mg_parts, "mg"), (hk_parts, "hk")):
         if parts:

@@ -194,13 +194,38 @@ def main():
     ap.add_argument("--quote", action="store_true", help="实时快照")
     ap.add_argument("--bars", action="store_true", help="K线")
     ap.add_argument("--verify", action="store_true", help="与 tushare 交叉校验日K")
-    ap.add_argument("--codes", default="688807,601869,688167,688183,300857,300760,300776")
+    # ⚠️ 默认值勿写死持仓（原为 2026-09 的老票表，换仓后静默取错标的）；
+    #    需要持仓时用 --from-holdings 自动从 data/holdings.json 派生。
+    ap.add_argument("--codes", default="", help="逗号分隔的 6 位代码；留空则配合 --from-holdings")
+    ap.add_argument("--from-holdings", action="store_true",
+                    help="从 data/holdings.json 派生代码（权威源，换仓后自动跟随）")
     ap.add_argument("--period", default="1", help="1/5/15/30/60/day")
     ap.add_argument("--lmt", type=int, default=240)
     ap.add_argument("--outdir", default=DEFAULT_OUTDIR)
     ap.add_argument("--save", action="store_true", help="落盘到 --outdir")
     a = ap.parse_args()
     codes = [c.strip() for c in a.codes.split(",") if c.strip()]
+
+    if a.from_holdings:
+        # 持仓从权威源派生（不 import holdings_config，避免读文件副作用）。
+        # 守卫：缺源/空表/重复代码一律显式失败 —— 不许静默退化成空池跑完。
+        import json as _json, pathlib as _pl
+        _p = _pl.Path(__file__).resolve().parent / "data" / "holdings.json"
+        if not _p.exists():
+            sys.exit(f"❌ --from-holdings 但权威源不存在：{_p}")
+        _rows = _json.loads(_p.read_text(encoding="utf-8"))
+        if not isinstance(_rows, list) or not _rows:
+            sys.exit(f"❌ {_p} 为空或非 list，拒绝静默跑空")
+        _derived = [r["ts_code"][:6] for r in _rows]
+        if len(set(_derived)) != len(_derived):
+            sys.exit(f"❌ holdings.json 存在重复代码：{sorted({c for c in _derived if _derived.count(c) > 1})}")
+        codes = _derived + codes
+        print(f"[--from-holdings] 从 {_p.name} 派生 {len(_derived)} 只：{','.join(_derived)}")
+    if not codes:
+        sys.exit("❌ 未指定代码：请给 --codes 或 --from-holdings")
+    # 去重保序（必须拆两行：同一语句里赋值 + 列表推导闭包引用会 UnboundLocalError）
+    _seen = set()
+    codes = [c for c in codes if not (c in _seen or _seen.add(c))]
 
     if a.quote:
         df = fetch_quote(codes)

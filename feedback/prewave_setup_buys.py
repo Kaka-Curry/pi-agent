@@ -28,6 +28,7 @@ from execution_abc import (
 )
 from lot_guard import board_label, min_unit
 from monday_b_fill import collect_hard_now_opens, hard_now_is_live
+from trade_calendar import next_trade_day_with_source
 from v3_lead_overlay import tag_lead_flags
 
 ALL = ROOT / "output" / "signal_demo_all.csv"
@@ -73,15 +74,51 @@ def _monday_codes() -> tuple[set[str], set[str], set[str]]:
     return keep_open, sells, banned
 
 
+def _plan_provenance(asof_key: str) -> tuple[str, bool]:
+    """返回 (来源计划日, 该计划是否早于本次 asof)。
+
+    ★★ 2026-09-15 新增：本模块的 B/C 席预算与「已在周一计划 / 禁开」否决**全部继承**
+      `output/monday_e_plan.json`，而该文件的内容来自 `data/monday_e_overrides.json`
+      （人工维护、**经常滞后**：9/15 时它仍是 9/11 写给 9/14 的那版，9/14 早已执行完毕）。
+      ⇒ 产物会顶着当天的 asof、装着过期内容。必须把来源日戳出来，让消费方能分辨。
+
+    ★ 判据用**源文件本身**（`data/monday_e_overrides.json` 的 `asof`）而不是派生产物 ——
+      派生产物可能还没重新生成、缺 `override_asof` 字段，那样会把「过期」误判成「新鲜」。
+    """
+    src = ""
+    for cand in (ROOT / "data" / "monday_e_overrides.json", PLAN):
+        try:
+            d = json.loads(cand.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️ [SILENT-FAIL] 读不动 {cand.name}：{exc} ⇒ 跳过该来源")
+            continue
+        src = str(d.get("override_asof") or d.get("asof") or "")
+        if src:
+            break
+    if not src:
+        print(f"⚠️ [SILENT-FAIL] 取不到计划来源日 ⇒ B/C 席预算与"
+              f"「已在周一计划 / 禁开」否决的依据**不可追溯**")
+        return "", False
+    stale = src != asof_key
+    if stale:
+        print(f"⚠️ [STALE-PLAN] B/C 席预算与「已在周一计划 / 禁开」否决依据的是 "
+              f"**{src} 那版计划**（本产物 asof={asof_key}）⇒ 这些否决理由可能已失效。")
+    return src, stale
+
+
 def _book_capital() -> dict[str, float]:
+    """分账户资本。★ 2026-09-15 修：原兜底返回 **350000/80000（旧资本）** ——
+    文件缺失时会静默用错分母（现权威值为 373744.55 / 66214.00）。改为**缺源即显式失败**：
+    宁可不跑，也不要拿旧分母算出看起来正常的席位数。"""
     if not HOLD.is_file():
-        return {"aggressive": 350000.0, "stable": 80000.0}
+        sys.exit(f"❌ 权威持仓源不存在：{HOLD}（拒绝退化成旧资本 350000/80000 静默算席）")
     raw = json.loads(HOLD.read_text(encoding="utf-8"))
-    out = {"aggressive": 350000.0, "stable": 80000.0}
+    out: dict[str, float] = {}
     for book in ("aggressive", "stable"):
         cap = (raw.get(book) or {}).get("capital")
-        if cap:
-            out[book] = float(cap)
+        if not cap:
+            sys.exit(f"❌ {HOLD.name} 缺 {book}.capital（拒绝用兜底值算席）")
+        out[book] = float(cap)
     return out
 
 
@@ -400,8 +437,14 @@ def run() -> dict[str, Any]:
         eligible=eligible,
     )
     now_live = hard_now_is_live(asof_key)
+    # ★★ 2026-09-15 修：`refresh_after` 原为**写死的字面量 "20260911"**（两处），
+    #   于是产物顶着当天的 asof、却声称「刷新于 9/11」⇒ 消费方无从判断它依据的是哪版计划。
+    #   改为从 `PLAN`（monday_e_plan.json）现读来源日，并显式标出「依据的计划是否过期」。
+    _plan_src, _plan_stale = _plan_provenance(asof_key)
     payload = {
         "asof": asof_s,
+        "plan_source_asof": _plan_src,
+        "plan_is_stale": _plan_stale,
         "n": len(rows),
         "rows": rows,
         "c_seats": packed_c,
@@ -415,7 +458,7 @@ def run() -> dict[str, Any]:
         "execute_now": False,
         "hard_now_live": bool(now_live and now_opens),
         "preview": not bool(now_live and now_opens),
-        "refresh_after": "20260911",
+        "refresh_after": _plan_src or "",
         "audit_only": not bool(now_live and now_opens),
         "writes_score_v3": False,
         "changes_monday_plan": False,
@@ -455,7 +498,9 @@ def run() -> dict[str, Any]:
         "asof": asof_key,
         "live_from": ABC_LIVE_FROM,
         "preview": True,
-        "refresh_after": "20260911",
+        "plan_source_asof": _plan_src,
+        "plan_is_stale": _plan_stale,
+        "refresh_after": _plan_src or "",
         "execute_now": False,
         "changes_monday_plan": False,
         "writes_score_v3": False,
@@ -467,12 +512,14 @@ def run() -> dict[str, Any]:
         "hard_now_opens": payload["hard_now_opens"],
         "note": "很好第三门周中可下，不被禁新开/等到9/14压掉。v2 普通旗仍 9/14 进 B。不写 score_v3。",
     }
-    exec_d = pd.Timestamp(asof) + pd.Timedelta(days=1)
-    while int(exec_d.weekday()) >= 5:
-        exec_d += pd.Timedelta(days=1)
+    # G14（2026-09-27）：原来只跳周末（asof+1，weekday≥5 再加）⇒ 不认节假日，
+    # 9/24 收盘后把执行日算成 20260925（中秋休市），计划落在休市日、当天无从执行。
+    # 改走交易所日历；取不到时降级跳周末，但来源写进产物（不静默）。
+    exec_key, exec_src = next_trade_day_with_source(asof_key)
     now_plan = {
         "asof": asof_key,
-        "exec_date": exec_d.strftime("%Y%m%d"),
+        "exec_date": exec_key,
+        "exec_date_source": exec_src,
         "window": "14:30-14:50",
         "source": "hard_prewave_overrides_new_entry",
         "writes_score_v3": False,

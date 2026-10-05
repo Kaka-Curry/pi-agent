@@ -56,7 +56,7 @@ def _safe_float(v: Any) -> float | None:
         return None
     try:
         x = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _safe_float 类型转换助手：返回 None，下游显式判空
         return None
     return None if np.isnan(x) else x
 

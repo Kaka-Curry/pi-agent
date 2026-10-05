@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import logging
 
 ROOT = Path(__file__).resolve().parent
 HOLDINGS_JSON = ROOT / "data" / "holdings.json"
@@ -42,7 +43,8 @@ def _fill_position_pct(rows: list[dict]) -> list[dict]:
         from holdings_config import TOTAL_CAPITAL
 
         cap = float(TOTAL_CAPITAL)
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] TOTAL_CAPITAL 读取失败，仓位占比不填: %s", exc)
         cap = 0.0
     if cap <= 0:
         return rows

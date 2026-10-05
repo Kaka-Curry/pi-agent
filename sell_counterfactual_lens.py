@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 LEDGER = ROOT / "data" / "rotation_ledger.json"
@@ -79,7 +80,8 @@ def _load_top_codes(asof: str, latest: str) -> set[str]:
             continue
         try:
             t = pd.read_csv(path, dtype=str)
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] 读取归档文件失败，该文件被跳过（透镜样本可能缺失）: %s", exc)
             continue
         col = "ts_code" if "ts_code" in t.columns else t.columns[0]
         codes.update(str(x) for x in t[col].dropna().tolist())

@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from universe import STOCK_NAME_MAP, STOCK_THEME_TAGS, theme_tags_for
+import logging
 
 ROOT = Path(__file__).resolve().parent
 INPUT_DATA = ROOT / "data" / "input_data.csv"
@@ -279,6 +280,7 @@ def format_divergence_recap_section(
     try:
         tbl = build_divergence_table(as_of, ohlc_path=ohlc_path)
     except Exception as exc:
+        logging.warning("[SILENT-FAIL] 日内分化表生成失败: %s", exc)
         return f"> 日内分化表生成失败: {exc}\n", None
 
     d = tbl["trade_date"].iloc[0]

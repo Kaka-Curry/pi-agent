@@ -28,16 +28,22 @@ from scoring_config import (
 )
 
 INPUT_PATH = "./data/input_data_with_factors.csv"
+PANEL_CACHE_PATH = "./output/cache/backtest_v3_scored_panel.parquet"
 OUTPUT_PATH = "./output/backtest_v3_walk_forward.csv"
 OUTPUT_SUMMARY = "./output/backtest_v3_walk_forward_summary.md"
 OUTPUT_HIT1D_DAILY = "./output/backtest/walkforward_hit1d_daily.csv"
 OUTPUT_HIT1D_SUMMARY = "./output/backtest/walkforward_hit1d_summary.csv"
 OUTPUT_HIT1D_REPORT = "./output/backtest/walkforward_hit1d_report.md"
 
+CACHE_SCORED_PANEL_ONLY = os.getenv("CACHE_SCORED_PANEL_ONLY", "").strip().lower() in {"1", "true", "yes", "y"}
+USE_SCORED_PANEL_CACHE = os.getenv("USE_SCORED_PANEL_CACHE", "").strip().lower() in {"1", "true", "yes", "y"}
+
 TOP_N = 5
 TOP_N_HIT1D = 10
 REBALANCE_FREQ = 5
 WF_FOLDS = [("1", "2"), ("2", "3")]
+WF_ONLY_FOLD = os.getenv("WF_ONLY_FOLD", "").strip()
+WF_SKIP_HIT1D = os.getenv("WF_SKIP_HIT1D", "").strip().lower() in {"1", "true", "yes", "y"}
 
 
 def split_three_segments(dates: list) -> tuple[dict, dict]:
@@ -95,11 +101,25 @@ def main() -> None:
     if not os.path.exists(INPUT_PATH):
         raise FileNotFoundError(INPUT_PATH)
 
-    base_df = pd.read_csv(INPUT_PATH, parse_dates=["trade_date"])
-    print("横截面评分（全样本一次）…")
-    panel = prepare_scored_panel(base_df)
+    if USE_SCORED_PANEL_CACHE:
+        if not os.path.exists(PANEL_CACHE_PATH):
+            raise FileNotFoundError(f"评分缓存不存在: {PANEL_CACHE_PATH}")
+        print(f"加载评分缓存: {PANEL_CACHE_PATH}")
+        panel = pd.read_parquet(PANEL_CACHE_PATH)
+        panel["trade_date"] = pd.to_datetime(panel["trade_date"])
+    else:
+        base_df = pd.read_csv(INPUT_PATH, parse_dates=["trade_date"])
+        print("横截面评分（全样本一次）…")
+        panel = prepare_scored_panel(base_df)
+        os.makedirs(os.path.dirname(PANEL_CACHE_PATH), exist_ok=True)
+        panel.to_parquet(PANEL_CACHE_PATH, index=False)
+        print(f"评分缓存写入: {PANEL_CACHE_PATH}")
+
     if V3_SCORE_COL not in panel.columns:
         raise ValueError(f"缺少 {V3_SCORE_COL}，请先完成 scoring.py v3 接入")
+    if CACHE_SCORED_PANEL_ONLY:
+        print("评分缓存完成（CACHE_SCORED_PANEL_ONLY=1），退出。")
+        return
 
     dates = sorted(panel["trade_date"].unique())
     seg_map, ranges = split_three_segments(dates)
@@ -108,7 +128,14 @@ def main() -> None:
         print(f"  Segment {k}: {ranges[k]}")
 
     rows: list[dict] = []
-    for seg_in, seg_out in WF_FOLDS:
+    wf_folds = WF_FOLDS
+    if WF_ONLY_FOLD:
+        wanted = {part.strip() for part in WF_ONLY_FOLD.split(',') if part.strip()}
+        wf_folds = [fold for fold in WF_FOLDS if f"{fold[0]}->{fold[1]}" in wanted or f"{fold[0]}-{fold[1]}" in wanted]
+        if not wf_folds:
+            raise ValueError(f"WF_ONLY_FOLD 未命中任何 fold: {WF_ONLY_FOLD}")
+        print(f"仅运行 fold: {', '.join(f'{a}->{b}' for a, b in wf_folds)}")
+    for seg_in, seg_out in wf_folds:
         in_dates, out_dates = seg_map[seg_in], seg_map[seg_out]
         df_in = panel[panel["trade_date"].isin(in_dates)].copy()
         df_out = panel[panel["trade_date"].isin(out_dates)].copy()
@@ -182,6 +209,10 @@ def main() -> None:
     )
 
     # ----- Top10 次日 hit_1d（v2 vs v3，按时间三等分）-----
+    if WF_SKIP_HIT1D:
+        print("\n跳过 Top10 次日 hit_1d（WF_SKIP_HIT1D=1）")
+        return
+
     hit_rows: list[dict] = []
     hit_summary: list[dict] = []
     for seg_id, seg_dates in seg_map.items():

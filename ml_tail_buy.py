@@ -400,7 +400,13 @@ def walk_forward_train(df, train_days=63, test_days=21, use_ensemble=True):
     """分类 walk-forward. 若 use_ensemble: 每折训 LGBM+HistGBM 双模型, proba=平均."""
     dates = sorted(df["date"].unique())
     folds = []
-    for i in range(train_days, len(dates) - test_days + 1, test_days):
+    # FIX 2026-09-27: 原上界 `len(dates) - test_days + 1` 会静默丢弃末个不完整
+    # fold，被丢的尾部长度 = (len(dates)-train_days) % test_days 恒定 → 最近
+    # 若干交易日永不进评估（也永不进落盘模型的训练集），指标长期"看起来很稳"。
+    # 改为 `len(dates)`，允许尾部不完整 fold（te_end 本已 min() 钳制，且
+    # `len(te) < 200` 会滤掉过短的尾折）。与 2026-09-26 对 ml_limit_upside /
+    # ml_nextday_limitup 的修法一致。
+    for i in range(train_days, len(dates), test_days):
         tr_end = dates[i - 1]
         te_end = dates[min(i + test_days - 1, len(dates) - 1)]
         lo = dates[max(0, i - train_days)]
@@ -448,7 +454,13 @@ def walk_forward_train_reg(df, train_days=63, test_days=21, use_ensemble=True):
     df = df.dropna(subset=["tail_ret"]).reset_index(drop=True)
     dates = sorted(df["date"].unique())
     folds = []
-    for i in range(train_days, len(dates) - test_days + 1, test_days):
+    # FIX 2026-09-27: 原上界 `len(dates) - test_days + 1` 会静默丢弃末个不完整
+    # fold，被丢的尾部长度 = (len(dates)-train_days) % test_days 恒定 → 最近
+    # 若干交易日永不进评估（也永不进落盘模型的训练集），指标长期"看起来很稳"。
+    # 改为 `len(dates)`，允许尾部不完整 fold（te_end 本已 min() 钳制，且
+    # `len(te) < 200` 会滤掉过短的尾折）。与 2026-09-26 对 ml_limit_upside /
+    # ml_nextday_limitup 的修法一致。
+    for i in range(train_days, len(dates), test_days):
         tr_end = dates[i - 1]
         te_end = dates[min(i + test_days - 1, len(dates) - 1)]
         lo = dates[max(0, i - train_days)]
@@ -664,8 +676,22 @@ def predict_latest(model, asof=None, top_n=30):
         latest = int(p["date"].max())
     p = add_features(p)
     p = add_industry_sentiment(p)
+    p = add_market_regime(p)
+    p = add_event_features(p)
+    p = add_macro_news(p)
     cand = p[p["date"] == latest].dropna(subset=FEATS).copy()
-    cand["proba"] = model.predict_proba(cand[FEATS].values)[:, 1]
+    # FIX 2026-09-27: 原 `model.predict_proba(...)` 在默认全流程路径下必然崩溃——
+    # `train_and_save()` 返回的是 `((lgbm, hgbm), (reg_lgbm, reg_hgbm))` 元组，
+    # 而此处按单模型使用 → AttributeError: 'tuple' object has no attribute
+    # 'predict_proba'（模型已落盘，只是最后一步候选池不生成）。
+    # 现同时支持「单模型」与「(lgbm, hgbm) 元组」，元组时取概率平均，
+    # 与生产侧 ml_tail_buy_1430.py 的 0.5*lgbm + 0.5*hgbm 口径保持一致。
+    if isinstance(model, (tuple, list)):
+        _ps = [m.predict_proba(cand[FEATS].values)[:, 1]
+               for m in model if m is not None]
+        cand["proba"] = np.mean(_ps, axis=0)
+    else:
+        cand["proba"] = model.predict_proba(cand[FEATS].values)[:, 1]
     cand = cand[cand["is_limit_D"] < 1]      # 剔除 t 已涨停(不可买)
     cand = cand[cand["amount"] >= 5e4]       # 流动性地板
     nm = pd.read_csv(os.path.join(ROOT, "data", "stock_basic_L.csv"),
@@ -718,5 +744,7 @@ if __name__ == "__main__":
     elif len(sys.argv) > 1 and sys.argv[1] == "reg_only":
         train_reg_only()
     else:
-        model = train_and_save()
-        predict_latest(model)
+        # train_and_save() 返回 ((lgbm, hgbm), (reg_lgbm, reg_hgbm))；
+        # predict_latest 需要分类模型（元组即可，内部取概率平均）。
+        clf, _reg = train_and_save()
+        predict_latest(clf)

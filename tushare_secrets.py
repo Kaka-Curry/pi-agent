@@ -20,6 +20,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 TUSHARE_KEY_FILE = ROOT / "tushare_token.txt"
 
+# 代理绕过（必需，勿删）
+# Tushare Pro 走明文 HTTP（http://api.tushare.pro）。本机若开启系统代理
+# （Clash 类，127.0.0.1:7899），明文 HTTP 经代理转发时响应体可能被污染：
+# 正文开头混入上游状态行/响应头，requests 解析即报
+#   Expecting value: line 1 column 1 (char 0)
+# 这里把 tushare 域名加入 no_proxy，保证任何调用方都直连。
+TUSHARE_NO_PROXY_HOSTS = ("api.tushare.pro", "api.waditu.com")
+
+
+def ensure_tushare_no_proxy() -> None:
+    """幂等地把 Tushare 域名加入 NO_PROXY / no_proxy。"""
+    for var in ("NO_PROXY", "no_proxy"):
+        hosts = [h.strip() for h in os.environ.get(var, "").split(",") if h.strip()]
+        for host in TUSHARE_NO_PROXY_HOSTS:
+            if host not in hosts:
+                hosts.append(host)
+        os.environ[var] = ",".join(hosts)
+
+
+ensure_tushare_no_proxy()
+
 
 def get_tushare_token() -> str:
     """返回 Tushare Token，优先环境变量，其次 tushare_token.txt。"""

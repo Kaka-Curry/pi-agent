@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""三方调度看板：小7 / DSH / WorkBuddy 的共享状态。
+"""三方状态看板：小7 / DSH / WorkBuddy。
+
+不是第二套总控。席位以 SYSTEM_ROLE_CONTRACT.md 为准。
+Hermes 负责任务编排，不出现在这张板的 roles 里。
 
 用法:
   .venv/bin/python triad_dispatch.py --board-only
@@ -44,6 +47,46 @@ def _read_json(path: Path):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
+
+
+# ── 写入者自证（FIX-C13-B）─────────────────────────────────────────────────
+# 只**附加**字段：不改写出时机、不改写出内容语义、不进任何打分入参。
+# ⚠️ `asof` 原字段**保留不动**（历史语义 = 写入时刻）；规范的写入时刻放
+#    `provenance.written_at`（带时区），数据时点放 `provenance.source_asof`。
+LENS_WRITER = "triad_dispatch.py"   # 自证标识 = 仓库相对路径（稳定，不用 pid/主机名）
+WRITER_HISTORY_MAX = 10             # writers[] 追加式历史上限
+
+
+def _prior_writers():
+    """延续上一版看板的 writers 历史；读不动一律当空，绝不阻塞写出。"""
+    data = _read_json(BOARD_JSON)
+    prev = data.get("provenance") if isinstance(data, dict) else None
+    return prev.get("writers") if isinstance(prev, dict) else None
+
+
+def _provenance(*, source_asof, prior=None) -> dict:
+    """写入者自证块（FIX-C13-B：写入者自报身份 + 运行 id + 数据时点）。
+
+    · `written_at` 带时区（CST），是**写入时点**，不得用于新鲜度判定；
+    · `source_asof` / `signal_date` 是**数据时点**，与写入时点严格分离；
+    · `writers` 为追加式历史，按上限 10 条截断。
+    """
+    now = _now().isoformat(timespec="seconds")
+    run_id = str(
+        os.environ.get("LENS_WRITER_RUN_ID")
+        or f"daily_decision_{datetime.now(CST).strftime('%Y%m%d_%H%M%S')}"
+    )
+    asof = str(source_asof or "")
+    rec = {
+        "written_by": LENS_WRITER,
+        "written_at": now,
+        "writer_run_id": run_id,
+        "source_asof": asof,
+    }
+    hist = [r for r in (prior or []) if isinstance(r, dict)]
+    if not hist or hist[-1].get("writer_run_id") != run_id:
+        hist.append(rec)
+    return {**rec, "signal_date": asof, "writers": hist[-WRITER_HISTORY_MAX:]}
 
 
 def _csv_last_date(path: Path, col: str) -> str | None:
@@ -195,6 +238,12 @@ def build_board() -> dict:
         "ml": {
             "retrain_time": retrain.get("retrain_time"),
             "train_end": ml_rank.get("train_end") or retrain.get("train_end"),
+            # 2026-10-01 修复：原 board 把「生产重训 retrain_time」与「透镜模型 train_end」
+            # 拼在同一行（两个不同模型字段混用）。以下两个显式键分别承载各自口径，
+            # 上方 train_end 保留以兼容历史消费者。
+            "retrain_train_end": retrain.get("train_end"),
+            "lens_train_end": ml_rank.get("train_end"),
+            "lens_oos_ic": ml_rank.get("walk_forward_ic"),
             "walk_forward_ic": ic,
             "shap_walk_forward_ic": retrain.get("walk_forward_ic"),
             "fullmarket_ic": full_ic.get("walk_forward_ic"),
@@ -215,9 +264,10 @@ def build_board() -> dict:
             "write_hermes": False,
         },
         "roles": {
-            "xiao7": "orchestrator_gate",
-            "dsh": "audit_ml_experiment",
-            "workbuddy": "intraday_event_watch",
+            "xiao7": "research_advisor",
+            "dsh": "experiment_audit",
+            "workbuddy": "data_file_flow",
+            "framework": "SYSTEM_ROLE_CONTRACT.md",
         },
         "this_week": [
             "维持生产 baseline，不写 Hermes 提案",
@@ -228,6 +278,8 @@ def build_board() -> dict:
     if hit is not None and base_pick is not None and n5 >= PAPER_MIN_N:
         if base_pick >= 0.08 and hit >= 0.70:
             board["this_week"][0] = "纸面层达标：继续累积 20 日窗口，仍不切 arm"
+    # FIX-C13-B：附加写入者自证（`asof` 原字段保留不动，供存量消费者继续读）
+    board["provenance"] = _provenance(source_asof=signal_date, prior=_prior_writers())
     return board
 
 
@@ -256,8 +308,9 @@ def render_md(board: dict) -> str:
         "## L1 / 模型 / Paper",
         "",
         f"- L1：{l1.get('state')} ×{l1.get('position_factor')} ｜ trade_date={l1.get('trade_date')} ｜ sse={l1.get('sse_close')}",
-        f"- curated WF IC：{_pct(ml.get('walk_forward_ic'))}（晋升线 4%）｜ fullmarket IC：{_pct(ml.get('fullmarket_ic'))}",
-        f"- 重训：{ml.get('retrain_time') or '数据未覆盖'} ｜ train_end={ml.get('train_end')}",
+        f"- 晋升判据 IC（透镜 oos_ic_mean）：{_pct(ml.get('walk_forward_ic'))}（晋升线 4%）｜ fullmarket IC：{_pct(ml.get('fullmarket_ic'))}",
+        f"- 生产重训（shap_lgbm_model_v2）：{ml.get('retrain_time') or '数据未覆盖'} ｜ train_end={ml.get('retrain_train_end') or '数据未覆盖'} ｜ WF IC={_pct(ml.get('shap_walk_forward_ic'))}",
+        f"- 透镜模型（ml_rank_latest）：train_end={ml.get('lens_train_end') or '数据未覆盖'} ｜ OOS IC={_pct(ml.get('lens_oos_ic'))}",
         f"- ML∩生产 Top：{ml.get('overlap_in_top10') if ml.get('overlap_in_top10') is not None else '数据未覆盖'}/10",
         f"- paper 近 {PAPER_WINDOW} 日 pick_5d baseline：{_pct(paper.get('pick5d_baseline'))}（n={paper.get('n_5d')}）",
         f"- paper ml_rank / v3+ml：作废（前视偏差，不展示）",
@@ -275,11 +328,12 @@ def render_md(board: dict) -> str:
     lines.extend(
         [
             "",
-            "## 谁读谁写",
+            "## 这张板覆盖谁",
             "",
-            "- 小7：本看板 + 对 kaka 的持仓建议",
-            "- DSH：`prompts/dsh_ml_train_loop.md` / `prompts/dsh_system_optimize.md`",
-            "- WorkBuddy：`prompts/workbuddy_monitor.md`（只读本看板）",
+            "- 小7：读本看板，对 kaka 做持仓建议。不编排任务。",
+            "- DSH：`prompts/dsh_ml_train_loop.md` / `prompts/dsh_system_optimize.md`。实验不过闸不进生产。",
+            "- WorkBuddy：`prompts/workbuddy_monitor.md`。数据与文件，只读本看板。",
+            "- 全席位见 `SYSTEM_ROLE_CONTRACT.md`。Hermes 不在这张板上。",
             "",
         ]
     )

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
@@ -352,7 +353,8 @@ def check_retrain_needed(max_days_stale: int = 7) -> bool:
         if days_since > max_days_stale + LABEL_HORIZON:
             print(f"[RETRAIN] Train end is {train_end}, {days_since} days ago — retrain needed")
             return True
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 模型年龄判定失败，按需要重训处理: %s", exc)
         pass
 
     print(f"[RETRAIN] Cannot determine model age (train_end={train_end}) — retrain to be safe")

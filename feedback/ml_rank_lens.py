@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,6 +50,57 @@ OUT_JSON = OUTPUT / "ml_rank_lens.json"
 OUT_MD = OUTPUT / "ml_rank_lens.md"
 HOLDINGS = ROOT / "data" / "holdings.json"
 FUND_20D_BLOCK = -5.0e4  # 万元
+
+# ── 写入者自证（FIX-C13-B）─────────────────────────────────────────────────
+# 只**附加**字段：不改写出时机、不改写出内容语义、不进任何打分入参。
+LENS_WRITER = "feedback/ml_rank_lens.py"   # 自证标识 = 仓库相对路径（稳定，不用 pid/主机名）
+WRITER_HISTORY_MAX = 10                    # writers[] 追加式历史上限
+
+
+def _load_prior() -> dict[str, Any]:
+    """读回上一版产物，用于延续 writers 历史；读不动一律当空，绝不阻塞主链。"""
+    if not OUT_JSON.is_file():
+        return {}
+    try:
+        data = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _provenance(*, source_asof: Any, prior: Any = None) -> dict[str, Any]:
+    """写入者自证块（FIX-C13-B：让写入者自报身份 + 运行 id + 数据时点）。
+
+    · `written_at` 带时区，是**写入时点**，不得用于新鲜度判定；
+    · `source_asof` / `signal_date` 是**数据时点**，与写入时点严格分离；
+    · `writers` 为追加式历史，按上限 10 条截断（同日多次写入可审计）。
+    """
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    run_id = str(
+        os.environ.get("LENS_WRITER_RUN_ID")
+        or f"ml_rank_lens_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    )
+    asof = str(source_asof or "")
+    rec = {
+        "written_by": LENS_WRITER,
+        "written_at": now,
+        "writer_run_id": run_id,
+        "source_asof": asof,
+    }
+    hist = [r for r in (prior or []) if isinstance(r, dict)]
+    if not hist or hist[-1].get("writer_run_id") != run_id:
+        hist.append(rec)
+    return {**rec, "signal_date": asof, "writers": hist[-WRITER_HISTORY_MAX:]}
+
+
+def _attach_provenance(payload: dict[str, Any]) -> dict[str, Any]:
+    """在 payload 组装完成后注入 `provenance`（所有写入点共用，保证不漏写）。"""
+    prev = _load_prior().get("provenance")
+    payload["provenance"] = _provenance(
+        source_asof=payload.get("signal_date"),
+        prior=prev.get("writers") if isinstance(prev, dict) else None,
+    )
+    return payload
 
 
 def _holding_codes() -> list[str]:
@@ -231,6 +283,7 @@ def run(*, top_n: int = 10) -> dict[str, Any]:
             "prod_top": [],
             "holdings": [],
         }
+        _attach_provenance(payload)
         OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         OUT_MD.write_text(_render_md(payload), encoding="utf-8")
         return payload
@@ -252,6 +305,7 @@ def run(*, top_n: int = 10) -> dict[str, Any]:
             "holdings": [],
         }
         OUTPUT.mkdir(parents=True, exist_ok=True)
+        _attach_provenance(payload)
         OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         OUT_MD.write_text(_render_md(payload), encoding="utf-8")
         return payload
@@ -359,6 +413,7 @@ def run(*, top_n: int = 10) -> dict[str, Any]:
         "note": "audit-only; paper arms experiment_ml_rank (always) / experiment_ml_rank_gated / experiment_v3_ml",
     }
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    _attach_provenance(payload)
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     OUT_MD.write_text(_render_md(payload), encoding="utf-8")
     print(

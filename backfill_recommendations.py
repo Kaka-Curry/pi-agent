@@ -165,12 +165,15 @@ def replay_one(base_full: pd.DataFrame, as_of: pd.Timestamp, *,
         from v3_stage import apply_v32_live_overlays
         df_scored = apply_v32_live_overlays(df_scored, base, latest)
         _maybe_dump(df_scored, latest)
-        # 滞回加成：只改 score_v3，选股链其余部分（含 inertia block、
-        # 基本面底部过滤、连续额度排序）全部走真实实现
-        if carry_bonus and prev_codes and "score_v3" in df_scored.columns:
-            m = df_scored["ts_code"].isin(prev_codes)
-            df_scored.loc[m, "score_v3"] = (
-                df_scored.loc[m, "score_v3"] + carry_bonus)
+        # 滞回加成：**直接调用生产同一个函数**，不自建副本。
+        # 2026-09-13 实测故障：本地副本缺 `v3_lead_chase` 排除条件
+        # （生产对追高票不给加成：m = m & ~v3_lead_chase），于是重放会把
+        # 生产刻意不加成的票也加上去 → 与归档不一致。
+        # 同一条链只能有一处实现，复制即分叉。
+        if carry_bonus and prev_codes:
+            from live_primary_picks import apply_carry_hysteresis
+            df_scored = apply_carry_hysteresis(
+                df_scored, prev_codes, bonus=carry_bonus)
         pick = select_live_execution_topn(df_scored, base, latest,
                                           default_top_n=10,
                                           soft_risk_off=None if not force_no_gate else False)
@@ -205,6 +208,17 @@ def verify(n_recent: int = 6) -> int:
 
     这是整个扩样本工程的地基：**重放必须能复现生产链**，
     否则后面 1000 天的回测全是在测一个不存在的系统。
+
+    ⚠️ 生产链每天先跑**换手滞回**（`live_primary_picks.CARRY_BONUS_ENABLED`，
+    δ=0.03）再选股。重放漏掉这一层会得到「每天恒差一个 δ」的**假分叉**——
+    2026-09-13 实测 `max|Δ|` 恒为 3.00e-02，一度被误判成「重放不支持 v3.7」，
+    实际重放 import 的就是生产代码、从无分叉。prev_codes 必须与生产同源
+    （`load_prev_picks` 读 reco_performance_log.csv），**不能**用重放自身
+    前一日结果自链 —— 那是另一条链。
+
+    判据是「**最近连续若干交易日**是否逐位一致」。早于评分代码变更日的归档
+    （如 2026-09-04，v3.5/v3.6/v3.7 在其后才上线）**本就不可复现**，
+    属正常历史差异，不代表当前链有问题。
     """
     print("=" * 78)
     print("重放一致性验证 —— 重放结果必须与归档逐位一致（或差异可解释）")
@@ -217,15 +231,32 @@ def verify(n_recent: int = 6) -> int:
         return 1
     dates = sorted({p.stem.split("_")[-1] for p in arch_all})[-n_recent:]
 
-    # 归档里的 score_v3 列名：用归档自身列判断，不写死
+    # 生产链每一天都会先跑「换手滞回」再选股（signal_demo 内 CARRY_BONUS_ENABLED）。
+    # 重放漏掉这一层，就会出现「每天恒差一个 δ」的假分叉 —— 2026-09-13 实测：
+    # max|Δ| 恒为 3.00e-02，恰好等于 CARRY_BONUS_VALUE。
+    # prev_codes 必须与生产同源（load_prev_picks 读 output/reco_performance_log.csv），
+    # **不能**用「重放自己前一日的结果自链」——那是另一条链，样本外行为不同。
+    from live_primary_picks import (CARRY_BONUS_ENABLED, CARRY_BONUS_VALUE,
+                                    load_prev_picks)
+    print(f"\n生产滞回：{'开' if CARRY_BONUS_ENABLED else '关'}"
+          f"（δ={CARRY_BONUS_VALUE}）")
+    if CARRY_BONUS_ENABLED:
+        print("  → 逐日按生产同源复现（读 reco_performance_log.csv 取昨日推荐）")
+
     rows = []
     for d in dates:
         ap = ARCHIVE / f"signal_demo_top10_{d}.csv"
         if not ap.exists():
             continue
         a = pd.read_csv(ap, dtype={"ts_code": str})
+        cb, pc = 0.0, None
+        if CARRY_BONUS_ENABLED:
+            _codes, _prev_dt = load_prev_picks(pd.Timestamp(d))
+            if _codes:
+                cb, pc = CARRY_BONUS_VALUE, _codes
         t0 = time.time()
-        rp = replay_one(base, pd.Timestamp(d), verbose=True)
+        rp = replay_one(base, pd.Timestamp(d), carry_bonus=cb, prev_codes=pc,
+                        verbose=True)
         dt = time.time() - t0
         if rp.status != "ok":
             rows.append({"date": d, "ok": False,
@@ -273,6 +304,25 @@ def verify(n_recent: int = 6) -> int:
         print(f"平均重叠率 {np.mean([r['overlap'] for r in ok]):.0%}，"
               f"平均耗时 {np.mean([r['sec'] for r in ok]):.1f}s/天")
 
+    # ── 验收判据：**最近连续**逐位一致天数 ──
+    # 只看「一共几天一致」会被早期不可复现日稀释：真实要求是
+    # 「当前生产链能否被复现」，只要最近这段连续一致即可。
+    # 全区间都一致 = 完美；最近一段一致 = 重放与当前生产链同构（可回测）；
+    # **最近一天都不一致 = 重放已与生产链脱节**，这是必须拦住的情况。
+    streak = 0
+    for r in reversed(rows):
+        if r.get("ok") and r["max_diff"] < 1e-6:
+            streak += 1
+        else:
+            break
+    print(f"→ 最近连续逐位一致：**{streak} 天**（验收判据）")
+    if streak == 0:
+        print("\n❌ 最近一个归档日都无法复现 —— 重放与生产链已脱节，"
+              "禁止用于回测。先查滞回/评分配置是否漏复现。")
+        return 1
+    if streak < 3:
+        print(f"   ⚠️ 连续一致不足 3 天，判据偏弱，建议加查最近的评分配置改动。")
+
     if len(ok) < max(1, len(rows) // 2):
         print("\n❌ 可比对天数过少，重放链路不可用。")
         return 1
@@ -306,6 +356,10 @@ def backfill(days: int | None, start: str, out_csv: Path,
     note_ct: dict[str, int] = {}
     t0 = time.time()
     prev_codes: set = set()   # 滞回用：昨日持仓
+    # ⚠️ 历史（2024~2026-05）没有 reco_performance_log.csv，无法像生产那样
+    # 「读昨日归档」取 prev_codes，只能用**重放自己的前一日结果**自链。
+    # 这回答的是「当前这套配置放到历史上会怎样」，不是「历史当日真跑的是这个」。
+    # 与实盘的偏离已在 caveats 里显式声明，禁止当作实盘历史业绩引用。
     for i, d in enumerate(all_dates, 1):
         rp = replay_one(base, pd.Timestamp(d),
                         carry_bonus=CARRY_BONUS, prev_codes=prev_codes,
@@ -589,6 +643,8 @@ def evaluate(df: pd.DataFrame, riskoff: pd.DataFrame | None = None,
             "池为当前精选池回溯，绝对收益含幸存者偏差、偏高；池内超额受影响小",
             "重放用当日评分代码，历史评分可能与当日生产代码不同（见 --verify）",
             "推荐日已剔除风控停手日 → 样本含条件偏差，风控价值见 risk_gate 一节",
+            f"含换手滞回 δ={CARRY_BONUS}（与生产同配置）；2026-05-26 前无 reco 日志，"
+            "prev_codes 由重放自链生成，非历史当日真实持仓",
         ],
         "by_horizon": res, "risk_gate": gate, "permutation": perm,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -634,7 +690,10 @@ def evaluate(df: pd.DataFrame, riskoff: pd.DataFrame | None = None,
 # 一次 14 分钟投资换完整档位曲线。空列表 = 不 dump。
 DUMP_TOP_N = 0
 DUMP_ROWS: list[pd.DataFrame] = []
-# 滞回加成：给昨日持仓的 score_v3 加多少（绝对值，按 score_v3 尺度定）
+# 滞回加成：给昨日持仓的 score_v3 加多少（绝对值，按 score_v3 尺度定）。
+# 默认 = **生产链的实际配置**（2026-09-13 修正）。此前默认写死 0.0，
+# 使 `--days N` 重放出的 alpha 属于「无滞回」这条并不在跑的链；
+# 而 verify 又漏传该参数，于是每天恒差一个 δ。想复现关闭态显式传 --carry-bonus 0。
 CARRY_BONUS = 0.0
 # 审计专用：绕过 soft risk-off 强制出票，用于测量危机日的机会成本。
 # 生产环境必须为 False——它只是把闸门拆掉来量一下「闸门挡掉了多少收益」。
@@ -655,6 +714,22 @@ def _maybe_dump(df_scored: pd.DataFrame, asof) -> None:
     top.insert(0, "trade_date", pd.Timestamp(asof).strftime("%Y%m%d"))
     top.insert(1, "raw_rank", range(1, len(top) + 1))
     DUMP_ROWS.append(top)
+
+
+def _production_carry_bonus() -> float:
+    """读生产链实际在用的滞回值（开关关则 0）。
+
+    默认值必须来自生产配置，不能写死 —— 否则重放会静默跑在一条
+    **并不存在于实盘**的链上，而报告里看不出来（2026-09-13 教训）。
+    读不到时宁可显式打印并用 0，也不猜一个数。
+    """
+    try:
+        from live_primary_picks import CARRY_BONUS_ENABLED, CARRY_BONUS_VALUE
+    except Exception as e:
+        print(f"⚠️ 读取生产滞回配置失败 {type(e).__name__}: {e}"
+              f" → 本次按无滞回重放（结果与实盘链不同，禁止当实盘口径引用）")
+        return 0.0
+    return float(CARRY_BONUS_VALUE) if CARRY_BONUS_ENABLED else 0.0
 
 
 def eval_only(days: int | None, start: str, out_csv: Path) -> int:
@@ -695,6 +770,7 @@ def eval_only(days: int | None, start: str, out_csv: Path) -> int:
 
 
 def main() -> int:
+    global CARRY_BONUS, DUMP_TOP_N, FORCE_NO_GATE
     ap = argparse.ArgumentParser(description="历史推荐重放")
     ap.add_argument("--verify", action="store_true", help="只做一致性验证")
     ap.add_argument("--days", type=int, default=None, help="重放最近 N 个交易日")
@@ -707,8 +783,10 @@ def main() -> int:
     # 每多一个候选档位就要多跑 14 分钟；dump 前 N 名后可离线扫描全部档位
     ap.add_argument("--dump-top", type=int, default=0, metavar="N",
                     help="旁路 dump 每天前 N 名及排序分到 rec_backfill_topN.csv")
-    ap.add_argument("--carry-bonus", type=float, default=0.0, metavar="X",
-                    help="滞回：给昨日持仓的 score_v3 加 X，压低换手")
+    ap.add_argument("--carry-bonus", type=float, default=None, metavar="X",
+                    help="滞回：给昨日持仓的 score_v3 加 X，压低换手。"
+                         "不传 = 采用生产链实际配置（默认 δ=0.03）；"
+                         "传 0 = 显式关闭，用于对照")
     ap.add_argument("--force-no-gate", action="store_true",
                     help="审计专用：绕过 soft risk-off 强制出 Top10，"
                          "用于测量危机日被闸门挡掉的机会成本")
@@ -723,13 +801,16 @@ def main() -> int:
     if a.eval_only:
         return eval_only(a.days, a.start, out_csv)
     if a.dump_top:
-        global DUMP_TOP_N
         DUMP_TOP_N = a.dump_top
-    if a.carry_bonus:
-        global CARRY_BONUS
-        CARRY_BONUS = a.carry_bonus
+    if a.carry_bonus is None:
+        CARRY_BONUS = _production_carry_bonus()
+        print(f"滞回：未指定 → 采用生产链配置 δ={CARRY_BONUS}"
+              f"{'（生产已关闭）' if CARRY_BONUS == 0 else '（与实盘同链）'}\n")
+    else:
+        CARRY_BONUS = float(a.carry_bonus)
+        print(f"滞回：显式指定 δ={CARRY_BONUS}"
+              f"{'（关闭，仅用于对照）' if CARRY_BONUS == 0 else '（覆盖生产配置）'}\n")
     if a.force_no_gate:
-        global FORCE_NO_GATE
         FORCE_NO_GATE = True
         print("⚠️  --force-no-gate 已开启：绕过风控闸门强制出票（审计专用，勿用于生产）\n")
     return backfill(a.days, a.start, out_csv, eval_after=not a.no_eval)

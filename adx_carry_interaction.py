@@ -64,10 +64,15 @@ def main() -> int:
 
     base = BR.load_panel()
     t0 = time.time()
+    # 对照臂的 δ 从生产配置读，不写死（铁律 48）：δ=0 恒为「关掉滞回」的对照，
+    # 另一臂必须等于实盘正在用的值，否则比的是两个都不在生产的东西。
+    from live_primary_picks import (CARRY_BONUS_ENABLED as _CB_EN,
+                                    CARRY_BONUS_VALUE as _CB_V)
+    delta_live = float(_CB_V) if _CB_EN else 0.0
     print("链式重放 δ=0 …")
     seq0 = chain(base, dates, 0.0)
-    print(f"链式重放 δ=0.03 …（{time.time()-t0:.0f}s）")
-    seqb = chain(base, dates, 0.03)
+    print(f"链式重放 δ={delta_live}（生产同源）…（{time.time()-t0:.0f}s）")
+    seqb = chain(base, dates, delta_live)
 
     print("装载面板 + 构造 ADX …")
     o = IIT.load_panel(500, set(dates))

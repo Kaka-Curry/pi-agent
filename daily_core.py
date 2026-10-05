@@ -30,6 +30,16 @@ import pandas as pd
 import tushare as ts
 
 from scoring import MIN_TRADING_DAYS
+
+# 代理绕过（必需）：Tushare Pro 走明文 HTTP（http://api.tushare.pro），
+# 本机系统代理（Clash 类 127.0.0.1:7899）转发明文 HTTP 时会污染响应体
+# （正文开头混入上游状态行/响应头）→ requests 报
+#   "Expecting value: line 1 column 1 (char 0)"。
+# 模块级导入即以设置 NO_PROXY/no_proxy，并经环境变量传给**所有后续子进程**
+# （trend_fund_pipeline / fetch_pool_fundamentals / daily_recap / *_lens 等直接 import tushare 的脚本）。
+from tushare_secrets import ensure_tushare_no_proxy, get_tushare_token
+
+ensure_tushare_no_proxy()
 from risk_event_score import (
     format_risk_event_recap_section,
     get_risk_event_scores_for_recap,
@@ -70,12 +80,12 @@ from holdings_daily_focus import build_focus_recap
 from universe import attach_stock_names, format_code_name_list
 from fundamental_floor import (
     ensure_fundamentals_fresh,
+    ensure_valuation_fresh,
     load_fundamentals,
     format_fundamental_floor_section,
     format_valuation_section,
-    fetch_valuation,
-    calc_valuation_percentiles,
 )
+import logging
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATE_PATH = ROOT / "templates" / "daily_recap_practical.md"
@@ -126,8 +136,29 @@ def _refresh_ledger_prices() -> None:
         print(f"⚠️ refresh_prices 异常退出 {r.returncode}")
 
 
+def _ensure_holdings_synced() -> None:
+    """双账本守卫（2026-09-29）：holdings.json ← 权威源 dual。
+
+    改仓只回写 dual 时 holdings 会静默漂移 → C10 FAIL → 主链被 set -e 截断
+    （2026-09-29 当晚连续踩到 3 次）。打分与写复盘前都调用一次。
+    关掉自动同步：HOLDINGS_AUTOSYNC=0
+    """
+    if os.environ.get("HOLDINGS_AUTOSYNC", "1") == "0":
+        return
+    try:
+        from sync_holdings_from_dual import ensure_holdings_in_sync
+
+        ensure_holdings_in_sync(quiet=True)
+    except Exception as exc:
+        print(
+            f"⚠️ 双账本守卫失败（{type(exc).__name__}: {exc}）→ 继续，"
+            f"daily_sanity_check C10 会报；可手动 "
+            f"python3 sync_holdings_from_dual.py --apply"
+        )
+
+
 def _run_daily_sanity() -> None:
-    """C1–C10 挂在 daily_core 尾部：人手入口不是 run_daily_decision.sh。失败非 0 退出。"""
+    """C1–C11 挂在 daily_core 尾部：人手入口不是 run_daily_decision.sh。失败非 0 退出。"""
     script = ROOT / "daily_sanity_check.py"
     print(f"\n>>> 运行 {script.name}")
     r = subprocess.run([sys.executable, str(script)], cwd=ROOT)
@@ -399,6 +430,8 @@ def _ensure_signal_fresh() -> None:
 
 def run_pipeline(*, skip_download: bool = False, with_enrichment: bool = False) -> None:
     print("[链·A 打分] 行情 → 因子 → score_v3 → paper_ab fill")
+    # 双账本守卫：打分前先对齐两份派生副本（HOLDINGS_AUTOSYNC=0 可关）
+    _ensure_holdings_synced()
     if not skip_download:
         _run_script("script_0_download_daily.py")
     skip_enr = os.environ.get("SKIP_ENRICHMENT", "0") == "1"
@@ -634,7 +667,8 @@ def _t1_events_yyyymmdd() -> str:
     try:
         s = pd.read_csv(p, usecols=["trade_date"])["trade_date"].astype(str)
         return max(x.replace("-", "")[:8] for x in s if x[:4].isdigit())
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 读取 T+1 事件日期失败: %s", exc)
         return ""
 
 
@@ -719,7 +753,6 @@ def build_and_write_recap() -> Path:
     else:
         pool_sync_summary = "（未找到 pool_sync.json，请先运行 script_0_download_daily.py）"
 
-    from tushare_secrets import get_tushare_token
     token = get_tushare_token()
     pro = ts.pro_api(token) if token else None
 
@@ -969,19 +1002,8 @@ def build_and_write_recap() -> Path:
         fund_df = load_fundamentals()
         if not fund_df.empty:
             ctx["fundamental_floor_section"] = format_fundamental_floor_section(fund_df)
-            # 估值层（使用缓存或重新抓取）
-            from fundamental_floor import VALUATION_CACHE
-            val_df = None
-            if VALUATION_CACHE.exists():
-                import pandas as _pd
-                val_df = _pd.read_csv(VALUATION_CACHE)
-                if "valuation_grade" not in val_df.columns:
-                    val_df = calc_valuation_percentiles(val_df)
-            if val_df is None or val_df.empty:
-                from universe import CANDIDATE_TS_CODES
-                val_df = fetch_valuation(CANDIDATE_TS_CODES)
-                if not val_df.empty:
-                    val_df = calc_valuation_percentiles(val_df)
+            # 估值层（自动对齐行情日；落后即重抓 —— 2026-09-29）
+            val_df = ensure_valuation_fresh()
             if not val_df.empty:
                 ctx["valuation_section"] = format_valuation_section(val_df, fund_df)
             print("[基本面地板] 复盘段已集成")
@@ -1502,6 +1524,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.recap_only:
+        _ensure_holdings_synced()
+        _refresh_ledger_prices()
         build_and_write_recap()
         _run_daily_sanity()
         return

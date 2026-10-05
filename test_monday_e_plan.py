@@ -183,6 +183,67 @@ def test_quality_hard_needs_score_or_eligible():
     assert [r["ts_code"] for r in opens] == ["300408.SZ", "003009.SZ"]
 
 
+def test_monthly_screen_rules_and_mode_clears_opens():
+    from monthly_screen import HIGH_SCORE_SLICE_QUANTILE, holding_action, ma20_state
+    from monday_e_plan import build_plan
+
+    assert HIGH_SCORE_SLICE_QUANTILE is None
+    assert ma20_state(10, 11, 10, 11) == "below_two"
+    assert ma20_state(12, 11, 10, 11) == "watch_one"
+    assert holding_action(ma_state="watch_one", pnl=-0.05)[0] == "hold"
+    assert holding_action(ma_state="below_two", pnl=-0.02)[0] == "sell"
+    assert holding_action(ma_state="above", pnl=-0.10)[0] == "sell"
+    assert holding_action(ma_state="missing", pnl=-0.05)[0] == "hold"
+
+    ov = {
+        "asof": "20260904",
+        "exec_date": "20260907",
+        "aggressive": {
+            "open": [{"ts_code": "688807.SH"}],
+            "sell": [{"ts_code": "300857.SZ", "reason": "stale"}],
+        },
+        "stable": {"open": [{"ts_code": "300760.SZ"}]},
+    }
+    screen = {
+        "signal_date": "20260930",
+        "prev_date": "20260929",
+        "high_score_slice_quantile": None,
+        "score_used_as_rank": False,
+        "pass_count": 3,
+        "universe_count": 5,
+        "holdings": [{
+            "book": "aggressive",
+            "ts_code": "002916.SZ",
+            "name": "深南电路",
+            "shares": 100,
+            "action": "sell",
+            "reasons": ["连续两个交易日收盘<MA20"],
+        }],
+        "sells": [{
+            "book": "aggressive",
+            "ts_code": "002916.SZ",
+            "name": "深南电路",
+            "shares": 100,
+            "action": "sell",
+            "reasons": ["连续两个交易日收盘<MA20"],
+        }],
+    }
+    plan = build_plan(
+        asof="20260904",
+        emit=pd.DataFrame([{"ts_code": "002980.SZ", "name": "华盛昌", "score_v3": 0.5}]),
+        overrides=ov,
+        selection_mode="monthly_screen",
+        monthly_screen=screen,
+    )
+    assert plan["planned_new_opens"] == []
+    assert plan["planned"]["aggressive"]["open"] == []
+    assert plan["planned"]["aggressive"]["sell"][0]["ts_code"] == "002916.SZ"
+    assert plan["planned"]["aggressive"]["sell"][0]["source"] == "monthly_screen"
+    assert "300857.SZ" in {r["ts_code"] for r in plan["suppressed_stale_sells"]}
+    assert plan["monthly_screen"]["high_score_slice_quantile"] is None
+    assert plan["score_used_as_rank"] is False
+
+
 def test_production_emit_prefers_top10_order():
     codes = production_emit_codes(
         [

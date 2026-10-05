@@ -29,6 +29,7 @@ import pandas as pd
 import requests
 
 from universe import STOCK_NAME_MAP
+import logging
 
 try:
     from storage_watchlist import CORE_WATCH23_CODES
@@ -107,13 +108,13 @@ def split_md_json(text: str) -> tuple[str, dict | None]:
         js = rest.split(JSON_END, 1)[0].strip()
         try:
             return md.strip(), json.loads(js)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # AUDIT-OK: split_md_json 多策略解析：本策略失败静默进入下一策略，最终返回 None 显式表示失败
             pass
     m = re.search(r"\{[\s\S]*\}\s*$", text)
     if m:
         try:
             return text[: m.start()].strip(), json.loads(m.group(0))
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # AUDIT-OK: 同上：备用正则策略失败后同样返回 None，下游可判
             pass
     return text.strip(), None
 
@@ -155,7 +156,8 @@ def default_holdings_codes() -> list[str]:
         from generate_position_action_plan import HOLDINGS
 
         return [h["ts_code"] for h in HOLDINGS]
-    except ImportError:
+    except ImportError as exc:
+        logging.warning("[SILENT-FAIL] HOLDINGS 导入失败，默认持仓列表退化为空: %s", exc)
         return []
 
 
@@ -271,7 +273,8 @@ def main() -> None:
 
         for h in HOLDINGS:
             holdings_map[h["ts_code"]] = h
-    except ImportError:
+    except ImportError as exc:
+        logging.warning("[SILENT-FAIL] HOLDINGS 导入失败，holdings_map 退化为空: %s", exc)
         pass
 
     codes: list[str] = []

@@ -22,6 +22,7 @@ from holdings_guardian import evaluate_guardian, format_action_digest, load_targ
 from strategy_c_guidance import build_strategy_c_snapshot
 from universe import STOCK_NAME_MAP, format_code_name_list
 from candidate_score_table import merge_scoreboard_cols, scoreboard_table
+import logging
 
 ROOT = Path(__file__).resolve().parent
 PRICE_PATH = ROOT / "data" / "input_data_with_factors.csv"
@@ -185,7 +186,8 @@ def format_c_top10(
                 f"仓位看 **Guardian + 实盘持仓**，勿据此加仓。\n"
             )
             lines.append("")
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 软风控提示段生成失败: %s", exc)
         pass
     if pool.empty:
         lines.append("> 暂无 eligible 候选（或 soft risk-off 置空 TopN）。\n")

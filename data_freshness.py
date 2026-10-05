@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -32,7 +33,8 @@ def _max_date(path: Path, col: str = "trade_date") -> pd.Timestamp | None:
         return None
     try:
         s = pd.read_csv(path, usecols=[col])[col]
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 读取最大交易日失败: %s", exc)
         return None
     if s.empty:
         return None
@@ -44,7 +46,8 @@ def _day_coverage(path: Path, asof: pd.Timestamp, col: str) -> float | None:
         return None
     try:
         df = pd.read_csv(path, parse_dates=["trade_date"])
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 读取日覆盖率失败: %s", exc)
         return None
     if col not in df.columns:
         return None
@@ -236,7 +239,7 @@ def _normalize_as_of(v) -> str | None:
         try:
             if 1 <= int(m) <= 12 and 1 <= int(d) <= 31:
                 return f"{y}-{m}-{d}"
-        except ValueError:
+        except ValueError:  # AUDIT-OK: _normalize_as_of 日期格式校验，非法日期返回 None 由调用方处理
             return None
     return None
 

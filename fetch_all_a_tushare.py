@@ -22,6 +22,13 @@ import datetime
 import pandas as pd
 import tushare as ts
 
+# 代理绕过（必需）：Tushare Pro 走明文 HTTP（http://api.tushare.pro），
+# 本机系统代理转发明文 HTTP 会污染响应体 → JSONDecodeError(
+#   "Expecting value: line 1 column 1 (char 0)")。
+from tushare_secrets import ensure_tushare_no_proxy, get_tushare_token  # noqa: E402
+
+ensure_tushare_no_proxy()
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "data", "all_a")
 BYDAY = os.path.join(OUT, "byday")
@@ -29,7 +36,7 @@ os.makedirs(BYDAY, exist_ok=True)
 
 START = "20220101"
 
-pro = ts.pro_api()
+pro = ts.pro_api(get_tushare_token() or None)
 
 BASIC_FIELDS = "ts_code,trade_date,turnover_rate,pe,pb,ps,total_mv,circ_mv"
 

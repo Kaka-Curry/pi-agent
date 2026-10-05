@@ -240,8 +240,8 @@ def main() -> None:
           "> **按真实风险（权重×拥挤度）降序**，非只按拥挤度——2.9% 仓位即使三周期"
           "全中，减 40% 也仅数千元，手续费吃掉意义。", "",
           "| # | 状态 | 标的 | 权重 | 风险分 | 流动性域 | 同域数 | 20日分位 | "
-          "60日分位 | 盈亏 | 处置 |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+          "60日分位 | 120日分位 | 命中周期 | 盈亏 | 处置 |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
         if r["status"] == "NO_DATA":
             md.append(f"| {i} | ⚪ | {r.get('name') or '-'} | - | - | - | - "
@@ -249,22 +249,49 @@ def main() -> None:
             continue
         p20 = r.get("mom_20d_pct")
         p60 = r.get("mom_60d_pct")
+        p120 = r.get("mom_120d_pct")
         pnl = r.get("pnl_pct")
-        c_p20 = "-" if p20 is None else f"**{p20:.0%}**"
-        c_p60 = "-" if p60 is None else f"{p60:.0%}"
+        # 只加粗**命中的那个周期**：否则会出现"20日/60日都 <90% 却标 🔴"读不通
+        # （命中 120 日分位时表格也没有该列可看）。触发周期列同理由。
+        _hits = r.get("triggered_horizons") or r.get("warn_horizons") or []
+        _hitd = {s.split("d(")[0] for s in _hits}
+
+        def _f(p, n):
+            if p is None:
+                return "-"
+            return f"**{p:.0%}**" if str(n) in _hitd else f"{p:.0%}"
+
+        c_p20, c_p60, c_p120 = _f(p20, 20), _f(p60, 60), _f(p120, 120)
         c_pnl = "-" if pnl is None else f"{pnl:+.1f}%"
+        if r["status"] == "TRIGGER":
+            c_hit = "🔴 " + ", ".join(r.get("triggered_horizons") or [])
+        elif r["status"] == "WARN":
+            c_hit = "🟡 " + ", ".join(r.get("warn_horizons") or [])
+        else:
+            c_hit = "—"
         md.append(
             f"| {i} | {icon[r['status']]} | {r['name']} | {r['weight']*100:.1f}% "
             f"| **{r['risk_score']:.1f}** | {r['domain']} "
-            f"| {r['peers']} | {c_p20} | {c_p60} | {c_pnl} "
+            f"| {r['peers']} | {c_p20} | {c_p60} | {c_p120} | {c_hit} | {c_pnl} "
             f"| {r['action']} |")
     trg = [r for r in rows if r["status"] == "TRIGGER"]
     if trg:
         md += ["", "## 🔴 触发项实证依据", ""]
         for r in trg:
-            md.append(f"- **{r['name']}（{r['ts_code']}）**：{r['domain']}域内 "
-                      f"20日动量分位 {r['mom_20d_pct']:.0%}（同域 {r['peers']} 只）。"
-                      f"{r['evidence']} → {r['action']}")
+            _p = " / ".join(f"{n}d {r.get(f'mom_{n}d_pct'):.0%}" for n in HORIZONS
+                            if r.get(f"mom_{n}d_pct") is not None)
+            md.append(f"- **{r['name']}（{r['ts_code']}）**：{r['domain']}域（同域 "
+                      f"{r['peers']} 只）**命中 {' , '.join(r.get('triggered_horizons') or [])}**"
+                      f"（20/60/120 日分位 = {_p}）。{r['evidence']} → {r['action']}")
+        wn = [r for r in rows if r["status"] == "WARN"]
+        if wn:
+            md += ["", "## 🟡 警戒项", ""]
+            for r in wn:
+                _p = " / ".join(f"{n}d {r.get(f'mom_{n}d_pct'):.0%}" for n in HORIZONS
+                                if r.get(f"mom_{n}d_pct") is not None)
+                md.append(f"- **{r['name']}（{r['ts_code']}）**：命中 "
+                          f"{' , '.join(r.get('warn_horizons') or [])}"
+                          f"（20/60/120 日分位 = {_p}）→ {r['action']}")
     md += ["", "> 动量低 ≠ 该买：§167 显示动量低档并无显著正超额，"
            "反转/非流动性因子全域不显著。本闸门是单向风险提示层。"]
     OUT_MD_DIR.mkdir(parents=True, exist_ok=True)

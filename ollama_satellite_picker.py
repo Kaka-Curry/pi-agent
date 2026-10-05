@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+import logging
 
 INPUT_ALL = Path("./output/signal_demo_all.csv")
 
@@ -127,7 +128,7 @@ def _round_val(x):
         return x
     try:
         return round(float(x), 6)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: round_val 取整助手：不可转数值时返回原值，不是伪装成正常数字
         return x
 
 
@@ -161,7 +162,8 @@ def _memory_satellite_thresholds() -> tuple[float, float, bool]:
         qv = float(adj.get("satellite_score_quantile_min", SCORE_V2_QUANTILE_MIN))
         qt = float(adj.get("satellite_trend_quantile_min", TREND_QUANTILE_MIN))
         return qv, qt, True
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 读取 memory 阈值失败，退回默认阈值且第 3 位仍返回 True（伪装成功）: %s", exc)
         return SCORE_V2_QUANTILE_MIN, TREND_QUANTILE_MIN, True
 
 

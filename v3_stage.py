@@ -23,12 +23,14 @@ from scoring_config import (
     V3_SECTOR_MOMENTUM_COL,
     V3_SECTOR_MOMENTUM_LIVE_ENABLED,
     V3_SECTOR_MOMENTUM_W,
+    V3_OVERLAY_MUTATES_SCORE,
     V3_STAGE_CONT_BONUS,
     V3_STAGE_CONT_DD120,
     V3_STAGE_CONT_RET10,
     V3_STAGE_ENABLED,
     V3_STAGE_MA60_CROSS_BONUS,
 )
+import logging
 
 
 def compute_dd120(
@@ -117,8 +119,27 @@ def apply_cont_quota_ranks(
     eligible_col: str = PRIMARY_ELIGIBLE_COL,
     n_cont: int | None = None,
 ) -> pd.DataFrame:
-    """按分数排序；形态/洗盘/CONT 席只补进发出末席，不把低分抬到第 1。"""
+    """按分数排序；形态/洗盘/CONT 席**不进第 1**，但会挤进「受保护窗」内。
+
+    ⚠️ 2026-09-15 校准（原文案「只补进发出末席」**不准确**，实测不符）：
+      保送席被插进的不是整条发出的末席，而是一个**受保护窗**
+      `emit_floor = max(SOFT_RISK_OFF_TOP_N_DEFCON3, lead_n + cap, 1)`（当前 = max(7, 2+3, 1) = **7**）。
+      做法：`window = 分数序[:emit_floor]` → 把 `reserved` 里不在窗内的席**从窗尾挤掉一个、补进一个**
+      ⇒ 保送席最终落在 `window` 的**尾部**，也就是 `head(n)`（n=10）发出的 **第 6~7 席**，不是第 8~10 席。
+      实测 2026-09-15：摩尔线程-U（score_v3 **0.4253**，池内 57 名）落 #6、广钢气体（0.5091）落 #7，
+      把中国巨石（**0.6854**）从第 5 挤到 **#8** ⇒ 发出 Top10 与 `score_v3` 降序**不单调**（这是设计使然，不是 bug）。
+
+    ⇒ 读 Top10 时**不要假设按 score_v3 单调**；唯一的排序权威是 `rank_today_v3`。
+    ⇒ 若要让保送席真落到发出末席（第 8~10 席），须把 `emit_floor` 改为下发条数 n（行为变更，
+      会改动未来所有发出顺序 ⇒ 须单独裁决 + 冻结基线，见铁律 91）。
+    """
     out = df.copy()
+    if not V3_OVERLAY_MUTATES_SCORE:
+        if score_col in out.columns:
+            out[rank_col] = pd.to_numeric(out[score_col], errors="coerce").rank(
+                ascending=False, method="first"
+            )
+        return out
     cap = int(V3_CONT_QUOTA_N if n_cont is None else n_cont)
     lead_n = int(V3_LEAD_QUOTA_N) if V3_LEAD_QUOTA_ENABLED else 0
     use_cont = bool(V3_CONT_QUOTA_ENABLED) and cap > 0
@@ -229,7 +250,8 @@ def should_skip_rebound_boost(day_df: pd.DataFrame, asof: pd.Timestamp | str) ->
         snap = assess_market_timing(as_of=asof, skip_defcon=True)
         if getattr(snap, "state", None) == "BULL":
             return True
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] L1 状态读取失败，BULL 判据跳过、改看池中位 ret_5d（主升日可能因此没关掉 rebound overlay）: %s", exc)
         pass
     if "ret_5d" in day_df.columns:
         med = pd.to_numeric(day_df["ret_5d"], errors="coerce").median()
@@ -249,6 +271,9 @@ def apply_v32_stage_overlay(
         return df
     dd = compute_dd120(prices, asof)
     out = tag_stage_flags(df, dd)
+    if not V3_OVERLAY_MUTATES_SCORE:
+        out["score_v3_stage"] = 0.0
+        return out
     out = apply_stage_bonus(out, score_col=score_col)
     return out
 
@@ -300,17 +325,20 @@ def apply_v32_live_overlays(
     from scoring import apply_live_primary_overlays as _v31_overlays
     from scoring_config import V3_REBOUND_PRIORITY_ENABLED
 
+    mutate = bool(V3_OVERLAY_MUTATES_SCORE)
     out = _v31_overlays(
         df,
         prices,
         as_of,
         macd_scores=macd_scores,
-        apply_macd=apply_macd,
+        apply_macd=False if not mutate else apply_macd,
         apply_rebound=False,
     )
     v31 = pd.to_numeric(out.get("score_v3_1", out.get(PRIMARY_SCORE_COL)), errors="coerce")
     out = apply_v32_stage_overlay(out, prices, as_of)
-    want_rebound = V3_REBOUND_PRIORITY_ENABLED if apply_rebound is None else bool(apply_rebound)
+    want_rebound = (
+        mutate and (V3_REBOUND_PRIORITY_ENABLED if apply_rebound is None else bool(apply_rebound))
+    )
     skip = should_skip_rebound_boost(out, as_of) if want_rebound else True
     out["v3_rebound_skipped"] = bool(skip)
     if want_rebound and not skip:
@@ -320,10 +348,15 @@ def apply_v32_live_overlays(
     elif "rebound_priority_boost" not in out.columns:
         out["rebound_priority_boost"] = 0.0
         out["rebound_priority_tier"] = ""
-    out = attach_sector_momentum_blend(out)
+    if mutate:
+        out = attach_sector_momentum_blend(out)
+    else:
+        out["score_v3_pre_sector"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
     from v3_lead_overlay import apply_lead_overlay
 
-    out = apply_lead_overlay(out, prices, as_of, rerank=False)
+    out = apply_lead_overlay(
+        out, prices, as_of, rerank=False, apply_to_score=mutate
+    )
     out = apply_cont_quota_ranks(out)
     out["score_v3_1"] = v31
     return out

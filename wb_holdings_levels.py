@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-wb_holdings_levels.py —— 持仓 7 只票的技术位梳理（只读分析，不改任何持仓/主链）
+wb_holdings_levels.py —— 持仓技术位梳理（只读分析，不改任何持仓/主链）
+标的从权威源 data/holdings.json 动态派生（2026-09-15 起），不再硬编码票表。
 
 口径说明（写死在这里，避免每次重算不一致）：
 - 数据源：westock 日 K（前复权，90 条，截至 2026-09-07）+ 技术指标快照
@@ -33,15 +34,62 @@ if not KL:
 OUT = None  # 拿到数据日期后再定，避免写死文件名
 
 # code -> (name, 账户, 股数, 成本, 涨跌停幅度)
-POS = {
-    "sh688167": ("炬光科技", "进取", 200, 270.000, 0.20),
-    "sh601869": ("长飞光纤", "进取", 200, 404.615, 0.10),
-    "sh688807": ("优迅股份", "进取", 200, 327.356, 0.20),
-    "sh688183": ("生益电子", "进取", 222, 125.144, 0.20),
-    "sz300857": ("协创数据", "进取", 200, 252.300, 0.20),
-    "sz300760": ("迈瑞医疗", "稳健", 200, 170.380, 0.20),
-    "sz300776": ("帝尔激光", "稳健", 300, 110.660, 0.20),
-}
+# ★ 2026-09-15 修：原为硬编码的 2026-09-07 七只票（炬光/长飞/优迅/生益电子/协创/迈瑞/帝尔），
+#   其中 5 只已不在持仓 ⇒ 脚本会静默分析错标的、且输出格式完全正常（典型静默失效）。
+#   现改为从权威源 data/holdings.json 派生；缺源 / 空表 / 重复代码一律显式失败，不退化成空池。
+def _derive_pos():
+    _hp = os.path.join(BASE, "data", "holdings.json")
+    if not os.path.exists(_hp):
+        sys.exit(f"❌ 权威持仓源不存在：{_hp}（拒绝退化成空池静默跑完）")
+    with open(_hp, encoding="utf-8") as f:
+        _rows = json.load(f)
+    if not isinstance(_rows, list) or not _rows:
+        sys.exit(f"❌ {_hp} 为空或非 list —— 拒绝静默跑空")
+    _codes = [r["ts_code"] for r in _rows]
+    if len(set(_codes)) != len(_codes):
+        _dup = sorted({c for c in _codes if _codes.count(c) > 1})
+        sys.exit(f"❌ data/holdings.json 存在重复代码：{_dup}")
+    _out = {}
+    for _r in _rows:
+        _num, _mkt = _r["ts_code"].split(".")
+        _key = ("sh" if _mkt == "SH" else "sz") + _num
+        if _num.startswith(("688", "689")):          # 科创板
+            _lim = 0.20
+        elif _num.startswith(("300", "301", "302")):  # 创业板
+            _lim = 0.20
+        elif _num.startswith(("4", "8", "920")):      # 北交所
+            _lim = 0.30
+        else:                                         # 沪市/深市主板
+            _lim = 0.10
+        _acc = "稳健" if _r.get("account") == "stable" else "进取"
+        _out[_key] = (_r["name"], _acc, int(_r["shares"]), float(_r["cost_price"]), _lim)
+    return _out
+
+
+POS = _derive_pos()
+
+
+def _load_capital() -> dict:
+    """分账户资本（分母）。★ 2026-09-15 新增：
+
+    原文在「空头排列占 X% 仓位」处**写死 80000**（= 旧稳健资本）⇒ 换仓后该百分比是错的，
+    而输出看起来完全正常。任何占比类数字的分母都不允许写死。
+    """
+    _dp = os.path.join(BASE, "data", "dual_account_holdings.json")
+    if not os.path.exists(_dp):
+        print(f"⚠️ [SILENT-FAIL] 未找到 {_dp} ⇒ 账户占比将显示「资本未取到」，不猜测默认值")
+        return {}
+    try:
+        with open(_dp, encoding="utf-8") as f:
+            _d = json.load(f)
+        return {"进取": float(_d["aggressive"]["capital"]),
+                "稳健": float(_d["stable"]["capital"])}
+    except Exception as e:  # noqa: BLE001 —— 必须出声，不能悄悄用旧分母
+        print(f"⚠️ [SILENT-FAIL] 读 {_dp} 失败：{e} ⇒ 占比不展示")
+        return {}
+
+
+CAP = _load_capital()
 # ★ 指标一律从 K 线自算：手工快照隔天就过期，且两处口径会漂移
 def calc_kdj(nodes, n=9):
     """标准 KDJ(9,3,3)，nodes 为倒序（新→旧）"""
@@ -84,7 +132,7 @@ def build_tech(nodes):
 
 
 
-ORDER = ["sh688167", "sh601869", "sh688807", "sh688183", "sz300857", "sz300760", "sz300776"]
+ORDER = list(POS.keys())
 
 
 def sma(xs, n):
@@ -238,7 +286,8 @@ P("> 支撑已剔除「贴身无效位」（距现价不足 0.5×ATR，会被日
   "压力**不剔除** —— 前高/前轨即使很近也是真实阻力，剔除会高估上方空间。")
 P("> 反弹目标 = max(近 20 日高点, BOLL 上轨)；若不足现价 +2%（说明贴着近期阻力、需突破才打开空间），"
   "改用近 60 日区间的 61.8% 回撤位。")
-P("> 短期盈亏比见逐票明细（本表略：今日大涨后 7 只票全部贴着第一压力，短期比普遍 <0.7:1）。")
+_n_near_early = sum(1 for c in ORDER if R[c]["rr"] < 0.7)
+P(f"> 短期盈亏比见逐票明细（本表略：{_n_near_early}/{len(ORDER)} 只短期比 <0.7:1）。")
 P()
 
 P("## 二、逐票明细")
@@ -306,23 +355,39 @@ for i, c in enumerate(sorted(ORDER, key=lambda x: R[x]["exit_risk"]), 1):
     P(f"| {i} | {r['name']} {r['code']} | {r['C']:.2f} | {r['exit_line']:.2f} | "
       f"**{r['exit_risk']*100:.1f}%** | {kind} |")
 P()
-P("### 3.2 三个数据事实")
+P("### 3.2 数据事实")
 P()
 n_near = sum(1 for c in ORDER if R[c]["rr"] < 0.7)
-P(f"1. **今日大涨后 7 只票全部贴着第一压力**：短期盈亏比 {n_near}/7 在 0.7:1 以下 "
-  f"（炬光 0.15、长飞 0.08、协创 0.12、生益 0.15、帝尔 0.18、迈瑞 0.49、优迅 0.67）。")
-P("   → 含义：**短线加仓的性价比极差**，上方空间近而下方止损远。要加只能等回踩或突破后确认。")
+# ★ 2026-09-15 修：原文写死「7 只票」+ 7 只已清仓票的盈亏比（炬光/协创/生益/帝尔/迈瑞…），
+#   换仓后既数错只数、又点名一批早已不持有的票。改为**全部现算**，只列真的偏低的。
+_near_items = sorted([(c, R[c]["rr"]) for c in ORDER if R[c]["rr"] < 0.7],
+                     key=lambda x: x[1])
+_near_txt = "、".join(f"{R[c]['name']} {rr:.2f}" for c, rr in _near_items)
+P(f"1. **短期盈亏比偏低的有 {n_near}/{len(ORDER)} 只**"
+  + (f"（{_near_txt}）" if _near_items else "")
+  + "，即上方空间近而下方止损远。")
+P("   → 含义：**短线加仓的性价比差**，要加只能等回踩或突破后确认。")
 P()
 weak = [c for c in ORDER if R[c]["trend"].startswith("空头")]
+_n_fact = 1
 if weak:
-    for c in weak:
+    _n_fact += 1
+    # ★ 2026-09-15 修两处：
+    #   ① 原文用字面量 "2." 硬编码编号 ⇒ 有多只空头票时全部输出「2.」（编号失效）；
+    #   ② 原文对所有票都说「是组合里最需盯的一只」—— 该措辞只在**唯一一只**时成立，
+    #      实测有 3 只（甬矽/光库/云南锗业），逐个宣称「最需盯」是自相矛盾。
+    for _i, c in enumerate(sorted(weak, key=lambda x: -R[x]["mv"]), 1):
         r = R[c]
-        P(f"2. **{r['name']} 是唯一空头排列**（现价 {r['C']:.2f} 低于 MA20 {r['ma'][20]:.2f} 与 "
-          f"MA60 {r['ma'][60]:.2f}），却在稳健账户占 "
-          f"{r['mv']/80000*100:.1f}% 仓位 —— 趋势与仓位不匹配，是组合里最需盯的一只。")
+        # 分母必须取该票所属账户的资本（原先写死 80000 = 旧稳健资本，换仓后失真）
+        _cap = CAP.get(r["acc"])
+        _pct = f"{r['mv']/_cap*100:.1f}%" if _cap else "（资本未取到）"
+        P(f"{_n_fact}.{_i} **{r['name']}**（{r['acc']}账户，市值占比 {_pct}）为空头排列："
+          f"现价 {r['C']:.2f} 低于 MA20 {r['ma'][20]:.2f} 与 MA60 {r['ma'][60]:.2f}"
+          f" —— 趋势与仓位不匹配，按市值从大到小排在空头票第 {_i}/{len(weak)} 位。")
 tight = min(ORDER, key=lambda x: R[x]["exit_risk"])
 r = R[tight]
-P(f"3. **{r['name']} 离出场线仅 {r['exit_risk']*100:.1f}%**（出场线 {r['exit_line']:.2f}），是 7 只中最紧的；"
+_n_fact += 1
+P(f"{_n_fact}. **{r['name']} 离出场线仅 {r['exit_risk']*100:.1f}%**（出场线 {r['exit_line']:.2f}），是 {len(ORDER)} 只中最紧的；"
   f"ATR 占比 {r['atr']/r['C']:.2%}，约 {r['exit_risk']*r['C']/r['atr']:.1f} 个 ATR —— "
   f"{'不足 1 个 ATR，属噪音级别波动，容易误触发。' if r['exit_risk']*r['C'] < r['atr'] else '尚在合理缓冲内。'}")
 P()

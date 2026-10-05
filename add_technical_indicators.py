@@ -80,26 +80,40 @@ def compute_ao_v2(df: pd.DataFrame) -> pd.Series:
     return out["_sma5"] - out["_sma34"]
 
 
-def compute_aroon_osc(df: pd.DataFrame, period: int = 25) -> pd.Series:
-    """计算 Aroon Oscillator = Aroon_Up - Aroon_Down。"""
-    g = df.groupby("ts_code", sort=False)
+def compute_aroon_osc(
+    df: pd.DataFrame,
+    period: int = 25,
+    chunk_size: int = 24,
+) -> pd.Series:
+    """计算 Aroon Oscillator = Aroon_Up - Aroon_Down，按股票小分块限峰值内存。"""
+    codes = df["ts_code"].drop_duplicates().tolist()
+    out = pd.Series(np.nan, index=df.index, dtype=float)
+    total = len(codes)
 
-    def _aroon(d: pd.DataFrame) -> pd.Series:
-        n = len(d)
-        if n == 0:
-            return pd.Series(dtype=float)
-        high_idx = d["high"].rolling(period + 1, min_periods=1).apply(
-            lambda w: float(np.argmax(w)), raw=True
-        )
-        low_idx = d["low"].rolling(period + 1, min_periods=1).apply(
-            lambda w: float(np.argmin(w)), raw=True
-        )
-        bars = d["high"].rolling(period + 1, min_periods=1).count()
-        aroon_up = ((bars - high_idx - 1) / period * 100).clip(0, 100)
-        aroon_down = ((bars - low_idx - 1) / period * 100).clip(0, 100)
-        return aroon_up - aroon_down
+    for start in range(0, total, chunk_size):
+        chunk_codes = codes[start : start + chunk_size]
+        chunk = df[df["ts_code"].isin(chunk_codes)]
+        values = pd.Series(np.nan, index=chunk.index, dtype=float)
 
-    return g.apply(_aroon, include_groups=False).reset_index(0, drop=True)
+        for _, d in chunk.groupby("ts_code", sort=False):
+            high_idx = d["high"].rolling(period + 1, min_periods=1).apply(
+                lambda w: float(np.argmax(w)), raw=True
+            )
+            low_idx = d["low"].rolling(period + 1, min_periods=1).apply(
+                lambda w: float(np.argmin(w)), raw=True
+            )
+            bars = d["high"].rolling(period + 1, min_periods=1).count()
+            aroon_up = ((bars - high_idx - 1) / period * 100).clip(0, 100)
+            aroon_down = ((bars - low_idx - 1) / period * 100).clip(0, 100)
+            values.loc[d.index] = aroon_up - aroon_down
+
+        out.loc[chunk.index] = values
+        print(
+            f"  Aroon chunk {start + 1}-{min(start + len(chunk_codes), total)}/{total} stocks complete",
+            flush=True,
+        )
+
+    return out
 
 
 def main() -> int:

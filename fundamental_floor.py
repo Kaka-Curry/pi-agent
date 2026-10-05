@@ -12,9 +12,13 @@ HOLD_CORE 规则：
   → 标记为 HOLD_CORE，即使技术面评分弱也不建议卖出
   → 仅提示"此标的为长期核心持仓，建议持有而非清仓"
 
-估值评估规则：
-  池内 PE 分位数>80%（高估）/ PE 分位数<20%（低估）
-  负PE不计入排名（亏损公司另案处理）
+估值评估规则（2026-09-29 校正文档，实现逻辑未变）：
+  综合分位 = ( PE_TTM 池内分位 + PB 池内分位 ) / 2：
+    <20 低估 / 20–40 偏低 / 40–60 合理 / 60–80 偏高 / ≥80 高估。
+  PE_TTM 缺失时回退 PE；两者皆缺时回退「仅 PE 分位」三档。
+  负 PE / 负 PB 不参与排名（亏损公司另案处理）。
+  ⚠️ 分位是「**池内横截面**」口径（195 只候选池内相对便宜/贵），
+     既非个股自身历史分位，也非行业调整 → 不能直接当绝对估值结论。
 """
 
 from __future__ import annotations
@@ -205,8 +209,12 @@ def calc_valuation_percentiles(df: pd.DataFrame) -> pd.DataFrame:
 
     # 估值综合评级
     def _valuation_grade(row) -> str:
-        pe_pct = row.get("pe_ttm_pct") or row.get("pe_pct")
-        pb_pct = row.get("pb_pct")
+        # 2026-09-29 修正：原用 `A or B` 回退。pandas 的 NaN 是**真值**，
+        # 故 pe_ttm_pct=NaN 时 `NaN or pe_pct` 返回 NaN（而非回退），
+        # 该票会被判成无分位「—」（实测 300149.SZ：pe_ttm 缺失但 pe_pct=88 → 应归「合理」）。
+        # 改用 _first_pct（只跳 None/NaN，保留 0.0 这类合法边界值）。
+        pe_pct = _first_pct(row.get("pe_ttm_pct"), row.get("pe_pct"))
+        pb_pct = _first_pct(row.get("pb_pct"))
         if pe_pct is not None and pb_pct is not None:
             avg = (pe_pct + pb_pct) / 2
             if avg < 20:
@@ -229,6 +237,107 @@ def calc_valuation_percentiles(df: pd.DataFrame) -> pd.DataFrame:
 def _percentile(value: float, series: pd.Series) -> float:
     """计算 value 在 series 中的百分位数（0-100）。"""
     return (series < value).sum() / len(series) * 100
+
+
+# ---- 估值缓存新鲜度（2026-09-29 建立）----
+
+
+def _norm_ymd(v) -> str | None:
+    """把日期值归一为 YYYYMMDD 字符串；不可识别返回 None（不猜）。
+
+    必须用字符串解析：`pd.to_datetime(20260929)` 会把整数当日历纳秒处理
+    （=1970-01-01）⇒ 新鲜度判据永远判「落后」（2026-09-29 实际踩到过）。
+    """
+    s = str(v).strip()
+    if not s or s.lower() in {"nan", "nat", "none", ""}:
+        return None
+    s = s.split(".")[0]
+    if s.isdigit():
+        return s if len(s) == 8 else None
+    try:
+        return pd.Timestamp(s).strftime("%Y%m%d")
+    except Exception:
+        return None
+
+
+def latest_market_date(fmt: str = "%Y%m%d") -> str | None:
+    """最新行情数据日。基准 = data/input_data.csv（行情事实），不用系统日期。"""
+    p = ROOT / "data" / "input_data.csv"
+    try:
+        df = pd.read_csv(p, usecols=["trade_date"])
+    except Exception as exc:
+        print(f"[估值层] ⚠️ 读行情日失败（{type(exc).__name__}: {exc}）→ 无法判估值新鲜度")
+        return None
+    if df.empty:
+        return None
+    d = _norm_ymd(pd.to_datetime(df["trade_date"]).max())
+    if d is None or fmt == "%Y%m%d":
+        return d
+    return pd.Timestamp(d).strftime(fmt)
+
+
+def valuation_cache_is_fresh(val_df: pd.DataFrame, market_date: str | None = None) -> bool:
+    """缓存是否已对齐最新行情日。行情日取不到时返回 True（宁不刷，不误刷）。"""
+    if val_df is None or val_df.empty or "trade_date" not in val_df.columns:
+        return False
+    md = market_date or latest_market_date()
+    if not md:
+        return True
+    cache_d = _norm_ymd(val_df["trade_date"].max())
+    if cache_d is None:
+        return False
+    return cache_d >= md
+
+
+def ensure_valuation_fresh(*, force: bool = False) -> pd.DataFrame:
+    """确保 PE/PB 缓存对齐最新行情日；落后即重抓。返回带分位的 DataFrame。
+
+    2026-09-29 建立。原 daily_core 只要 output/valuation_daily.csv 存在就直接用，
+    **无任何新鲜度判据** ⇒ 该文件自 2026-08-11 冻结 7 周，复盘里「估值偏低/偏高」
+    两张表一直在展示 8 月的 PE/PB 而无人察觉。这类「整份数据过期」与铁律 86/88 同源。
+    为何 C8/C13 盖不到：文件在 output/ 且是 CSV（C8 只扫 data/*.json），
+    文件名又不带日期（C13 只认带 signal_date 的透镜产物）⇒ 必须由生产者自查。
+    """
+    md = latest_market_date()
+    if VALUATION_CACHE.exists() and not force:
+        try:
+            cached = pd.read_csv(VALUATION_CACHE)
+        except Exception as exc:
+            print(f"[估值层] ⚠️ 缓存解析失败（{type(exc).__name__}: {exc}）→ 重抓")
+            cached = pd.DataFrame()
+        if valuation_cache_is_fresh(cached, md):
+            return calc_valuation_percentiles(cached)
+        if not cached.empty and md:
+            print(
+                f"[估值层] ⚠️ 估值缓存落后：缓存 {cached['trade_date'].max()} < 行情日 {md}"
+                f" → 重抓 {VALUATION_CACHE.name}"
+            )
+
+    from universe import CANDIDATE_TS_CODES
+
+    fresh = fetch_valuation(CANDIDATE_TS_CODES)
+    if fresh.empty:
+        if VALUATION_CACHE.exists():
+            print("[估值层] ⚠️ 重抓失败 → 回退旧缓存（数字可能过期，须人工确认）")
+            return calc_valuation_percentiles(pd.read_csv(VALUATION_CACHE))
+        return fresh
+    if md and _norm_ymd(fresh["trade_date"].max()) and _norm_ymd(fresh["trade_date"].max()) < md:
+        print(
+            f"[估值层] ⚠️ Tushare daily_basic 最新只到 {fresh['trade_date'].max()}"
+            f"，仍落后行情日 {md}（daily_basic 通常略晚于日线，下一轮会再试）"
+        )
+    return calc_valuation_percentiles(fresh)
+
+
+def _first_pct(*vals):
+    """取第一个「有效」的分位数（0.0 是合法分位，不得当假值跳过）。"""
+    for v in vals:
+        if v is None:
+            continue
+        if isinstance(v, float) and pd.isna(v):
+            continue
+        return float(v)
+    return None
 
 
 # ---- 复盘段生成 ----
@@ -309,6 +418,8 @@ def format_valuation_section(val_df: pd.DataFrame, fund_df: pd.DataFrame | None 
     n = len(val_df)
     low_n = int((val_df["valuation_grade"] == "低估").sum())
     high_n = int((val_df["valuation_grade"] == "高估").sum())
+    # 2026-09-29：低估/高估两表补中文名称（原表只有代码，需回查）
+    names = _name_map(fund_df, include_holdings=True)
 
     lines = [
         "## PE/PB估值层",
@@ -327,15 +438,15 @@ def format_valuation_section(val_df: pd.DataFrame, fund_df: pd.DataFrame | None 
     if not low_df.empty:
         lines.append("### 估值偏低（潜在价值洼地）")
         lines.append("")
-        lines.append("| 代码 | PE(TTM) | PB | 市值(亿) | PE分位 | PB分位 | 评级 |")
-        lines.append("|------|:--------:|:---:|:--------:|:------:|:------:|:----:|")
+        lines.append("| 代码 | 名称 | PE(TTM) | PB | 市值(亿) | PE分位 | PB分位 | 评级 |")
+        lines.append("|------|------|:--------:|:---:|:--------:|:------:|:------:|:----:|")
         for _, r in low_df.head(10).iterrows():
             lines.append(
-                f"| {r['ts_code']} | "
-                f"{_fmt_val(r.get('pe_ttm') or r.get('pe'))} | "
+                f"| {r['ts_code']} | {names.get(str(r['ts_code']), '—')} | "
+                f"{_fmt_val(_first_pct(r.get('pe_ttm'), r.get('pe')))} | "
                 f"{_fmt_val(r.get('pb'))} | "
                 f"{_fmt_mv(r.get('total_mv'))} | "
-                f"{_fmt_pct(r.get('pe_ttm_pct') or r.get('pe_pct'), suffix='%ile')} | "
+                f"{_fmt_pct(_first_pct(r.get('pe_ttm_pct'), r.get('pe_pct')), suffix='%ile')} | "
                 f"{_fmt_pct(r.get('pb_pct'), suffix='%ile')} | "
                 f"{r['valuation_grade']} |"
             )
@@ -346,15 +457,15 @@ def format_valuation_section(val_df: pd.DataFrame, fund_df: pd.DataFrame | None 
     if not high_df.empty:
         lines.append("### 估值偏高（注意回调风险）")
         lines.append("")
-        lines.append("| 代码 | PE(TTM) | PB | 市值(亿) | PE分位 | PB分位 | 评级 |")
-        lines.append("|------|:--------:|:---:|:--------:|:------:|:------:|:----:|")
+        lines.append("| 代码 | 名称 | PE(TTM) | PB | 市值(亿) | PE分位 | PB分位 | 评级 |")
+        lines.append("|------|------|:--------:|:---:|:--------:|:------:|:------:|:----:|")
         for _, r in high_df.head(10).iterrows():
             lines.append(
-                f"| {r['ts_code']} | "
-                f"{_fmt_val(r.get('pe_ttm') or r.get('pe'))} | "
+                f"| {r['ts_code']} | {names.get(str(r['ts_code']), '—')} | "
+                f"{_fmt_val(_first_pct(r.get('pe_ttm'), r.get('pe')))} | "
                 f"{_fmt_val(r.get('pb'))} | "
                 f"{_fmt_mv(r.get('total_mv'))} | "
-                f"{_fmt_pct(r.get('pe_ttm_pct') or r.get('pe_pct'), suffix='%ile')} | "
+                f"{_fmt_pct(_first_pct(r.get('pe_ttm_pct'), r.get('pe_pct')), suffix='%ile')} | "
                 f"{_fmt_pct(r.get('pb_pct'), suffix='%ile')} | "
                 f"{r['valuation_grade']} |"
             )
@@ -378,7 +489,9 @@ def format_valuation_section(val_df: pd.DataFrame, fund_df: pd.DataFrame | None 
             for code in holdings:
                 fr = fund_df[fund_df["ts_code"] == code]
                 vr = val_df[val_df["ts_code"] == code]
-                name = fr["name"].values[0] if len(fr) > 0 else "—"
+                # 2026-09-29：原只取 fund_df.name —— 池外持仓（如 300238）在该表为 nan，
+                # 显示成「nan」而非「—」。改为统一走名称映射（universe/holdings/fund_df）。
+                name = names.get(str(code), "—")
                 fscore = f"{fr['fundamental_score'].values[0]:.0f}" if len(fr) > 0 else "—"
                 ftier = fr["quality_tier"].values[0] if len(fr) > 0 else "—"
                 pep = _fmt_pct(vr["pe_ttm_pct"].values[0] if len(vr) > 0 else None, suffix='%ile')
@@ -424,6 +537,37 @@ def get_hold_core_codes(fund_df: pd.DataFrame) -> set:
 
 
 # ---- 格式化辅助 ----
+
+def _name_map(
+    fund_df: pd.DataFrame | None = None, *, include_holdings: bool = False
+) -> dict[str, str]:
+    """ts_code → 中文名。来源优先级：universe.STOCK_NAME_MAP → fund_df → holdings.json。"""
+    names: dict[str, str] = {}
+
+    def _put(code, name) -> None:
+        c = str(code).strip() if code is not None else ""
+        s = str(name).strip() if name is not None else ""
+        if c and s and s.lower() not in {"nan", "none", "nat", "—"}:
+            names[c] = s
+
+    try:
+        from universe import STOCK_NAME_MAP
+
+        for c, n in STOCK_NAME_MAP.items():
+            _put(c, n)
+    except Exception:
+        pass
+    if fund_df is not None and not fund_df.empty and "name" in fund_df.columns:
+        for _, r in fund_df.iterrows():
+            _put(r.get("ts_code"), r.get("name"))
+    if include_holdings:
+        try:
+            for h in json.load(open(ROOT / "data" / "holdings.json", encoding="utf-8")):
+                _put(h.get("ts_code"), h.get("name"))
+        except Exception:
+            pass
+    return names
+
 
 def _fmt_pct(v, suffix="%") -> str:
     if v is None or (isinstance(v, float) and pd.isna(v)):

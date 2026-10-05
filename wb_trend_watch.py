@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-wb_trend_watch.py —— 持仓 7 只票「趋势走坏」哨兵（只读，不改任何持仓/主链）
+wb_trend_watch.py —— 持仓「趋势走坏」哨兵（只读，不改任何持仓/主链）
+
+★ 只数不再写进文档：持仓从 data/holdings.json 派生（2026-09-15 起），当前 14 只。
 
 为什么自己算指标而不复用 westock 快照：
   快照是手工填的，隔天就过期；哨兵要每天自动跑，必须能从 K 线自算。
@@ -42,18 +44,48 @@ STATE = os.path.join(BASE, "data", "wb_trend_watch_state.json")
 TOOL_DIR = "/Users/kaka/.workbuddy/projects/Users-kaka-WorkBuddy-2026-08-08-11-29-31"
 
 # code -> (name, 账户, 股数, 成本, 涨跌停幅度)
-POS = {
-    "sh688167": ("炬光科技", "进取", 200, 270.000, 0.20),
-    "sh601869": ("长飞光纤", "进取", 200, 404.615, 0.10),
-    "sh688807": ("优迅股份", "进取", 200, 327.356, 0.20),
-    "sh688183": ("生益电子", "进取", 222, 125.144, 0.20),
-    "sz300857": ("协创数据", "进取", 200, 252.300, 0.20),
-    "sz300760": ("迈瑞医疗", "稳健", 200, 170.380, 0.20),
-    "sz300776": ("帝尔激光", "稳健", 300, 110.660, 0.20),
-}
+#
+# ★★ 2026-09-15 改 —— 本表曾是「第 4 份持仓副本」（另三份：cloud/trend_watch_cloud.py、
+#    wb_fetch_kline.py、wb_holdings_levels.py）。9/7 那版停留 7 只、与真实持仓只重叠 2 只，
+#    却天天正常输出「趋势正常」—— 典型的静默失效：**表格自己不会报错，只会安静地算错票**。
+#    现改为从权威源 data/holdings.json 派生；缺源 / 空表 / 重复代码一律显式失败。
+def _derive_pos():
+    _hp = os.path.join(BASE, "data", "holdings.json")
+    if not os.path.exists(_hp):
+        sys.exit(f"❌ 权威持仓源不存在：{_hp}（拒绝退化成空池静默跑完）")
+    with open(_hp, encoding="utf-8") as f:
+        _rows = json.load(f)
+    if not isinstance(_rows, list) or not _rows:
+        sys.exit(f"❌ {_hp} 为空或非 list")
+    _codes = [r["ts_code"] for r in _rows]
+    _dup = sorted({c for c in _codes if _codes.count(c) > 1})
+    if _dup:
+        sys.exit(f"❌ data/holdings.json 存在重复代码：{_dup}")
+    _out = {}
+    for _r in _rows:
+        _num, _mkt = _r["ts_code"].split(".")
+        _key = ("sh" if _mkt == "SH" else "sz") + _num
+        # 涨跌停幅度：科创 688/689、创业 300/301/302 → ±20%；北交 4xx/8xx/920 → ±30%；其余 ±10%
+        if _num.startswith(("688", "689")) or _num.startswith(("300", "301", "302")):
+            _lim = 0.20
+        elif _num.startswith(("4", "8", "920")):
+            _lim = 0.30
+        else:
+            _lim = 0.10
+        _out[_key] = (_r["name"],
+                      "稳健" if _r.get("account") == "stable" else "进取",
+                      int(_r["shares"]), float(_r["cost_price"]), _lim)
+    print(f"[holdings] 从权威源派生 {len(_out)} 只：{_hp}")
+    return _out
+
+
+POS = _derive_pos()
 ORDER = list(POS.keys())
 
-# 9/7 westock 官方快照，仅用于 --verify 交叉校验
+# 9/7 westock 官方快照，仅用于 --verify 交叉校验。
+# ⚠️ 2026-09-14 起 --verify 已失去基准；2026-09-15 换仓后进一步失效：
+# 快照对应的 7 只（炬光/长飞/优迅/生益电子/协创/迈瑞/帝尔）在新持仓里只余长飞、优迅两只，
+# 且成本口径已变。保留原快照仅作历史留痕；verify 段用 SNAP.get + continue，不会报错，但会全表跳过。
 SNAP = {
     "sh601869": dict(ma=dict(MA_5=396.12, MA_10=403.087, MA_20=380.454, MA_30=353.101, MA_60=400.419),
                      macd=dict(DIF=10.927, DEA=8.905, MACD=4.044), rsi=dict(RSI_6=54.902)),
@@ -149,6 +181,13 @@ def first_support(nodes, C, a):
 
 # ---------- 加载 ----------
 def find_latest_kline():
+    # 2026-09-14：优先用 wb_fetch_kl.py 生成的 output/kl/wb_kl_*.json。
+    # 原因：原实现只找 westock MCP 的 tool-results 缓存，那份缓存只在手动调 MCP 时
+    # 生成，**持仓一变就与 POS 脱节**（9/14 换仓后实测「❌ K 线缺少 11 只」而退出，
+    # 自动化 14:40 的哨兵会直接失败）。wb_kl 由 POS 现拉，永远同步。
+    local = glob.glob(os.path.join(BASE, "output", "kl", "wb_kl_*.json"))
+    if local:
+        return max(local, key=os.path.getmtime)
     pat = os.path.join(TOOL_DIR, "**", "tool-results", "mcp-westock-mcp-data_kline-*.txt")
     fs = glob.glob(pat, recursive=True)
     if not fs:
@@ -178,8 +217,8 @@ def main():
     if kl is None:
         kl = find_latest_kline()
     if not kl or not os.path.exists(kl):
-        print("❌ 未找到 K 线数据文件。请先用 westock 拉取 7 只票的日 K（前复权，≥90 条），"
-              "再用 --kl 指定，或确认 tool-results 目录下有 data_kline 结果。")
+        print(f"❌ 未找到 K 线数据文件。请先用 westock 拉取 {len(ORDER)} 只票的日 K"
+              "（前复权，≥90 条），再用 --kl 指定，或确认 tool-results 目录下有 data_kline 结果。")
         sys.exit(2)
 
     N = load_nodes(kl)

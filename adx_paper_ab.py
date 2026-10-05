@@ -193,6 +193,28 @@ def upsert(records: list[dict], log: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([log, fresh], ignore_index=True)
 
 
+def _norm_exit_date(v) -> str:
+    """`exit_date` 归一化成 8 位 'YYYYMMDD' 字符串；无退场日 → ''。
+
+    2026-09-30 新增。CSV 往返会把看起来像数字的日期列读成 float64（'20260921'
+    → 20260921.0），直接 `astype(object)` 会把这个脏值留在审计留痕里。
+    兼容：20260921.0 / '20260921' / '2026-09-21' / NaN / None / '' → 'YYYYMMDD' | ''。
+    """
+    if v is None:
+        return ""
+    try:
+        if pd.isna(v):
+            return ""
+    except (TypeError, ValueError):
+        return ""
+    if isinstance(v, float) and not float(v).is_integer():
+        return ""                      # 非整数的浮点不是合法交易日，判为未填
+    s = str(v).strip().replace("-", "").replace("/", "")
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s if (s.isdigit() and len(s) == 8) else ""
+
+
 def fill_prices(log: pd.DataFrame, ret: pd.DataFrame, ex: pd.DataFrame,
                 dates: pd.DatetimeIndex) -> pd.DataFrame:
     """回填尚未成交的记录。未到期（exit 日无数据）保持 NaN。"""
@@ -202,6 +224,14 @@ def fill_prices(log: pd.DataFrame, ret: pd.DataFrame, ex: pd.DataFrame,
     for col in ["ret", "pool_excess", "exit_date"]:
         if col not in log.columns:
             log[col] = np.nan
+    # 2026-09-30 修正：`exit_date` 是**字符串语义**列（写 'YYYYMMDD' 或 ''），但
+    # 从 CSV 回读时若该列**整列为空**，pandas 会把它推断成 float64；随后 line 232
+    # 写入 '20260928' 即 `TypeError: Invalid value '20260928' for dtype 'float64'`。
+    # 实测自 2026-09-17 起本步几乎每日必挂，并**独立阻断 step 8b 发布**。
+    # 根因是「类型由数据内容隐式决定」。这里改为显式声明：字符串列一律 object。
+    # 另外做一次归一化（float64 往返会留下 20260921.0 这类脏值，而该列是纯审计
+    # 留痕列，全库无消费方，必须人可读）——非空值统一成 8 位 'YYYYMMDD'，空值统一成 ''。
+    log["exit_date"] = log["exit_date"].map(_norm_exit_date)
     todo = log["ret"].isna()
     if not todo.any():
         return log
@@ -412,7 +442,7 @@ def main() -> int:
     log = pd.DataFrame()
     if LOG_CSV.exists() and LOG_CSV.stat().st_size > 0:
         try:
-            log = pd.read_csv(LOG_CSV, dtype={"signal_date": str})
+            log = pd.read_csv(LOG_CSV, dtype={"signal_date": str, "exit_date": str})
         except pd.errors.EmptyDataError:
             print(f"  ⚠️ {LOG_CSV.name} 是空文件，按空 log 处理")
             log = pd.DataFrame()

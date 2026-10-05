@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """wb_period_ab.py — A/B 期系统收益对照计分板（2026-09-14 Kaka 指派）。
 
+停用（2026-10-03，kaka）：不再需要这份 A/B 账本。`main()` 直接返回，
+不重写 `output/wb_period_ab_scoreboard.md` 与 `data/wb_period_ab_scoreboard.json`。
+已有文件保留作历史。下面的口径说明只解释旧产物，不是现行决策。
+
 背景
 ----
 治理权交接：2026-09-11 及以前由 Cursor 主导（A 期），2026-09-14 起 Cursor 停用至

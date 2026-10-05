@@ -1,6 +1,22 @@
 # -*- coding: utf-8 -*-
 """ML overlay 融合权重扫描（2026-09-06）。
 
+⚠️⚠️ 前提修正（2026-09-13，读本脚本前必看）⚠️⚠️
+本脚本开头把 `w=0.35` 称作「现状」，**这个说法是错的**。
+2026-09-13 代码级核实：**生产选股链不消费 ML** ——
+`signal_demo.py` / `live_primary_picks.py` / `v3_action_guide.py` /
+`generate_position_action_plan.py` 对 `ml_rank` / `final_score` / `adjusted_score`
+的引用计数**全为 0**，选股排序列是 `rank_today_v3`（纯 score_v3）；
+`ml_daily_score.py` 是在 signal_demo **之后**把 ML 列附着到 CSV 供展示。
+⇒ **w=0 与 w=0.35 在生产链上产出完全相同的名单。**
+因此本脚本扫的不是「现状调参」，而是**反事实**：
+「若把 ML 接进选股链，w 取多少」。
+另：本脚本样本仅 40 天（2026-06-12~08-28），因为 `load_score_v3()` 读的是
+每日归档 `output/_archive/dated/`。大样本版见 `ml_weight_scan_full.py`
+（复用 500 天重放 dump + walk-forward OOS 预测，样本约 440 天）。
+保留本脚本的理由：它是**逐日重训**的最严格 walk-forward，
+可作为 `ml_weight_scan_full.py` 的模型口径交叉对照（后者是 9 折滚动）。
+
 背景
 ----
 主链：`adjusted_score = L1 × L2 × (0.65 × score_v3_rank + 0.35 × ml_rank)`

@@ -50,8 +50,8 @@ class LivePickResult:
 #   T0a 最近 5 日回测链 == live 链（5/5 逐日 Top10 完全相同）
 #   T1  换手 72.4% → 58.4%
 #   T2  毛超额 173.3 → 216.2 bp/期，净效应 +48.5 bp/期
-# 回滚方式：把这个常量改回 False 即可，不改任何选股逻辑。
-CARRY_BONUS_ENABLED = True
+# 2026-10-04：滞回 +0.03 不再改生产分。回滚把常量改回 True。
+CARRY_BONUS_ENABLED = False
 CARRY_BONUS_VALUE = 0.03
 CARRY_MAX_STALE_DAYS = 5      # 昨日推荐距今超过 N 个自然日 → 视为断更，不加成
 RECO_LOG_PATH = os.path.join("output", "reco_performance_log.csv")
@@ -168,8 +168,11 @@ def select_live_execution_topn(
     if "v3_stage_tag" not in df_scored.columns:
         from v3_stage import apply_cont_quota_ranks, apply_v32_stage_overlay, attach_sector_momentum_blend
 
+        from scoring_config import V3_OVERLAY_MUTATES_SCORE
+
         df_scored = apply_v32_stage_overlay(df_scored, prices, as_of)
-        df_scored = attach_sector_momentum_blend(df_scored)
+        if V3_OVERLAY_MUTATES_SCORE:
+            df_scored = attach_sector_momentum_blend(df_scored)
         df_scored = apply_cont_quota_ranks(df_scored)
     if risk.skip_new_entries or risk.top_n <= 0:
         empty = df_scored.iloc[0:0].copy()
@@ -237,6 +240,32 @@ def select_live_execution_topn(
     top["soft_risk_off_severity"] = risk.severity
     mode = str(top["selection_mode"].iloc[0]) if len(top) else "tech_v3_filter"
     return LivePickResult(top=top, tech_baseline=tech, risk=risk, selection_mode=mode)
+
+
+def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFrame:
+    """给发出榜补一列 `rank_pool_v3` = **全池**的 `rank_today_v3`（不覆盖发出序）。
+
+    背景（2026-09-15 实测）：**同一个列名 `rank_today_v3` 在两个产物里语义不同** ——
+      · `signal_demo_all.csv` → **全池 1..N**（193 只里的名次）
+      · `signal_demo_top10.csv` → **过闸重排后的发出序 1..10**
+        （`select_live_execution_topn` 里对**已过滤的子池**又跑了一次
+         `apply_cont_quota_ranks`，名次被重新编号）
+    实测 9/15 的 10 只里**只有 4 只两值相同**：广钢气体 7 vs **57**、中国巨石 8 vs **13**。
+    ⇒ 任何跨这两张表的 join / 比对都会**静默出错**（不报错、数值看着也合理）。
+
+    修法：**不改名**（`rank_today_v3` 被 8+ 脚本硬读，改名有连带风险），
+    而是把两个语义**并排**给出、名字不同。`rank_today_v3` 保持发出序不动。
+    """
+    if df_top is None or len(df_top) == 0 or "ts_code" not in getattr(df_top, "columns", []):
+        return df_top
+    if df_scored is None or "ts_code" not in getattr(df_scored, "columns", []):
+        return df_top
+    if PRIMARY_RANK_COL not in df_scored.columns:
+        return df_top
+    m = df_scored.drop_duplicates("ts_code").set_index("ts_code")[PRIMARY_RANK_COL]
+    out = df_top.copy()
+    out["rank_pool_v3"] = out["ts_code"].map(m)
+    return out
 
 
 def prepare_scored_snapshot(

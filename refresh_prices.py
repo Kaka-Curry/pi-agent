@@ -23,7 +23,22 @@ last_price 只在人工改动持仓时才顺带更新，收盘价无人负责刷
 
 退出码
 ------
-    0 = 全部持仓都拿到价格；1 = 有持仓缺价（仍会写入已拿到的部分）
+    0 = 全部持仓都拿到价格，或**池外持仓**缺价已降级为告警（见下）
+    1 = **池内**持仓缺价（真故障：主链价表覆盖不全，必须人来查）
+
+池外持仓的处置（2026-09-30 新增）
+--------------------------------
+持仓里可能有**不在受管池**的标的（如 300238.SZ 冠昊生物）。它们不在
+`output/technicals/technicals_*.csv` 的覆盖范围，于是本脚本永远 missing。
+若把这种「覆盖范围不匹配」计入退出码 1，会让日链 step 1 **永久失败**，
+进而把 step 8b 的发布闸门（`FAILS 非空即跳过`）**永久堵死** ——
+实测 2026-09-24 至 09-30 之间 `output/latest/` 整整冻结 4 个交易日无人察觉。
+
+处置分两层，都**必须出声**：
+  ① 先用全 A 日线兜底价源补价（只读；`REFRESH_FALLBACK_DAILY` 可换路径）；
+  ② 兜底也拿不到 → 记 WARN 并打印标的，**不计入退出码**。
+无法判定「池内外」（读不到受管池）时一律**保守**按阻断处理 ——
+绝不把「我不知道」当成「不是池外」，那等于把门禁换成装饰品。
 
 注意
 ----
@@ -35,6 +50,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import shutil
 import sys
 from datetime import datetime
@@ -47,8 +63,17 @@ DUAL = ROOT / "data" / "dual_account_holdings.json"
 QUOTES_CACHE = ROOT / "data" / "quotes_cache.json"
 TECH_DIR = ROOT / "output" / "technicals"
 
+# 池外持仓的兜底价源：Project A 全 A 日线 parquet（只读）。
+# 用 predicates 下推，实测按 ts_code 过滤读 0.06s（全表 1,069 万行 / 247MB）。
+# 换路径：环境变量 REFRESH_FALLBACK_DAILY。
+FALLBACK_DAILY = Path(os.environ.get(
+    "REFRESH_FALLBACK_DAILY",
+    "/Users/kaka/stock-selector/data_cache_compact/daily.parquet"))
+
 # 账户资本：guardian 权重与 gross 的分母。权威源 dual_account_holdings.json。
-DEFAULT_CAPITAL = {"aggressive": 350000.0, "stable": 80000.0}
+DEFAULT_CAPITAL = {"aggressive": 387512.76, "stable": 71914.00}   # 2026-09-20 随 9/18 最新持仓同步
+# 2026-09-14：Kaka 回写新持仓后按持仓成本重算（旧值 350000/80000 已不匹配）。
+# 权威源仍是 data/dual_account_holdings.json 的 capital 字段；此处仅兜底。
 
 
 def latest_technicals(asof: str | None = None) -> Path:
@@ -99,6 +124,60 @@ def load_prices(path: Path) -> tuple[dict[str, float], str]:
                 date = str(rows[0][k]).replace("-", "")
                 break
     return px, date
+
+
+def load_pool_codes() -> set[str] | None:
+    """受管池成员（universe.CANDIDATE_STOCKS）。**读不到返回 None**。
+
+    2026-09-30 新增。用 None 而不是空集合表示「不知道」：
+    调用方拿到 None 必须**保守处理**（无法判定池内外 → 一律按阻断），
+    拿到空集合则应视为「池是空的」这种明显异常。
+    """
+    try:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        import universe
+        raw = getattr(universe, "CANDIDATE_STOCKS", None)
+        if raw is None:
+            raw = [(c, "") for c in universe.CANDIDATE_TS_CODES]
+        codes = {c if isinstance(c, str) else c[0] for c in raw}
+        if not codes:
+            raise RuntimeError("池成员为空")
+        return codes
+    except Exception as exc:
+        print(f"[refresh_prices] ⚠️ 读不到受管池（{type(exc).__name__}: {exc}）"
+              f"→ 无法判定「池外持仓」，本轮所有缺价一律计入失败码（保守）")
+        return None
+
+
+def load_fallback_close(codes: list[str], asof: str) -> dict[str, float]:
+    """池外持仓的兜底价源：Project A 全 A 日线 → {ts_code: 不晚于 asof 的最新收盘}。
+
+    只读。任何失败都返回已取到的部分并**显式告警**，绝不静默当成功。
+    """
+    if not codes:
+        return {}
+    if not FALLBACK_DAILY.exists():
+        print(f"[refresh_prices] ⚠️ 兜底价源不存在：{FALLBACK_DAILY}"
+              f"（可用 REFRESH_FALLBACK_DAILY 指定）→ 池外持仓无法补价")
+        return {}
+    try:
+        import pandas as pd
+        df = pd.read_parquet(
+            FALLBACK_DAILY,
+            columns=["ts_code", "trade_date", "close"],
+            filters=[("ts_code", "in", list(codes)),
+                     ("trade_date", "<=", asof)])
+    except Exception as exc:
+        print(f"[refresh_prices] ⚠️ 兜底价源读取失败（{type(exc).__name__}: {exc}）"
+              f"→ 池外持仓无法补价")
+        return {}
+    if df is None or df.empty:
+        return {}
+    df = (df.dropna(subset=["close"])
+            .sort_values("trade_date")
+            .drop_duplicates("ts_code", keep="last"))
+    return {str(r.ts_code): float(r.close) for r in df.itertuples()}
 
 
 def price_freshness(holdings: list[dict], asof: str | None = None) -> dict:
@@ -315,19 +394,49 @@ def main() -> int:
     if args.dry_run:
         print("（dry-run：不写文件）\n")
 
-    missing: list[str] = []
-    changed: list[str] = []
-    for h in holdings:
-        code = h["ts_code"]
-        new = px.get(code)
-        if new is None:
-            missing.append(f"{code} {h['name']}")
-            continue
+    def _apply(h: dict, new: float, changed: list[str]) -> None:
+        """只改 last_price / pnl_pct（各自的 changed 行文案留在调用处打印）。"""
         old = float(h.get("last_price") or 0)
         h["last_price"] = round(new, 3)
         h["pnl_pct"] = round((new / float(h["cost_price"]) - 1) * 100, 2)
         if abs(old - new) > 1e-9:
             changed.append(f"{h['name']:<10}{old:>9.2f} → {new:>9.2f}  ({h['pnl_pct']:+.2f}%)")
+
+    asof_digits = date or datetime.now().strftime("%Y%m%d")
+
+    missing: list[tuple[dict, str]] = []      # (持仓, "code name")
+    changed: list[str] = []
+    for h in holdings:
+        new = px.get(h["ts_code"])
+        if new is None:
+            missing.append((h, f"{h['ts_code']} {h['name']}"))
+            continue
+        _apply(h, new, changed)
+
+    # ── 缺价分诊（2026-09-30 新增）────────────────────────────────────
+    # 池内缺价 = 主链价表覆盖不全 → 真故障，计入退出码 1。
+    # 池外缺价 = 覆盖范围不匹配 → 先兜底补价，补不到才降级告警，**不阻断链**。
+    # 读不到池（pool is None）→ 无法判定 → 一律按池内处理（保守，fail-closed）。
+    pool = load_pool_codes()
+    missing_in: list[str] = []
+    missing_out: list[tuple[dict, str]] = []
+    for h, label in missing:
+        if pool is not None and h["ts_code"] not in pool:
+            missing_out.append((h, label))
+        else:
+            missing_in.append(label)
+
+    recovered: list[str] = []
+    missing_out_labels: list[str] = []
+    if missing_out:
+        fb = load_fallback_close([h["ts_code"] for h, _ in missing_out], asof_digits)
+        for h, label in missing_out:
+            new = fb.get(h["ts_code"])
+            if new is None:
+                missing_out_labels.append(label)
+                continue
+            _apply(h, new, changed)
+            recovered.append(label)
 
     if changed:
         print("刷新：")
@@ -336,11 +445,25 @@ def main() -> int:
     else:
         print("价格无变化（账本已是该日收盘价）")
 
-    if missing:
-        print("\n⚠️ 未找到收盘价（保留原值，不覆盖）：")
-        for m in missing:
+    if recovered:
+        print(f"\nℹ️ 池外持仓已用兜底价源补价（{len(recovered)} 只 · {FALLBACK_DAILY.name}）：")
+        for m in recovered:
             print("  - " + m)
-        print("  → 该票可能当日停牌、或不在主链技术面文件覆盖范围内。")
+        print("  → 这些票不在受管池内，主链价表本就不覆盖；兜底只读全 A 日线，不改池成员。")
+
+    if missing_out_labels:
+        print(f"\n⚠️ 池外持仓仍未取到收盘价（{len(missing_out_labels)} 只，保留原值）"
+              f" —— **不计入失败码**（覆盖范围不匹配 ≠ 链故障）：")
+        for m in missing_out_labels:
+            print("  - " + m)
+        print("  → 当日停牌、或兜底价源未覆盖该票；必要时配 REFRESH_FALLBACK_DAILY。")
+
+    if missing_in:
+        print(f"\n❌ 池内持仓未找到收盘价（{len(missing_in)} 只，保留原值）"
+              f" —— 主链价表覆盖不全，**计入失败码**：")
+        for m in missing_in:
+            print("  - " + m)
+        print("  → 池内票缺价说明 technicals 文件或池定义有问题，必须人工查，不能降级放行。")
 
     # 汇总
     total_mv = sum(float(h["last_price"]) * int(h["shares"]) for h in holdings)
@@ -358,13 +481,20 @@ def main() -> int:
         json.dump(holdings, open(HOLDINGS, "w", encoding="utf-8"),
                   ensure_ascii=False, indent=1)
         print(f"\n✓ 已写 holdings.json（备份 .bak_{date or 'manual'}）")
-    asof_for_cache = date or datetime.now().strftime("%Y%m%d")
+    asof_for_cache = asof_digits
     write_quotes_cache(holdings, asof_for_cache, args.dry_run)
     sync_dual_prices(holdings, capital, asof_for_cache, args.dry_run)
     if args.sync_guardian:
         sync_guardian(holdings, capital, asof_for_cache, args.dry_run)
 
-    return 1 if missing else 0
+    # 2026-09-30：退出码只看「池内」缺价。池外缺价已降级为告警（见模块 docstring）。
+    if missing_in:
+        print(f"\n[refresh_prices] 退出码 1：池内缺价 {len(missing_in)} 只")
+        return 1
+    if missing_out_labels:
+        print(f"\n[refresh_prices] 退出码 0（降级）：池外缺价 {len(missing_out_labels)} 只，"
+              f"已告警不阻断")
+    return 0
 
 
 if __name__ == "__main__":

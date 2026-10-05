@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from scoring_config import V2_PULLBACK_HALF_WIDTH
+import logging
 
 STOP_MA20_TIGHT = 0.02  # MA20 下方约 2%
 STOP_MA20_WIDE = 0.05  # MA20 下方约 5%
@@ -23,7 +24,7 @@ def _f(v) -> float | None:
         return None
     try:
         return float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _f 类型转换助手：返回 None，展示为 -
         return None
 
 
@@ -202,7 +203,8 @@ def format_levels_lines(h: dict) -> list[str]:
         sh = h.get("shares")
         if tc and sh is not None:
             lines.append(f"- {compliant_action_line(tc, int(sh))}")
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 合规手数提示生成失败: %s", exc)
         pass
     return lines
 

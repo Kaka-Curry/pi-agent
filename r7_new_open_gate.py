@@ -24,6 +24,7 @@ import pandas as pd
 
 from tushare_secrets import get_tushare_token, tushare_config_hint
 from universe import STOCK_NAME_MAP
+import logging
 
 # akshare 分钟线模块是否已在本次进程告警过（避免每只票刷一次屏）
 _AKSHARE_IMPORT_WARNED = False
@@ -335,7 +336,8 @@ def run(
         from monday_e_plan import build_plan
 
         extra.extend(build_plan().get("planned_new_opens") or [])
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] monday_e_plan.build_plan 失败，planned_new_opens 丢失: %s", exc)
         pass
     codes = candidate_codes(top, extra, holdings)
     news = bool(news_day or asof in load_news_days())

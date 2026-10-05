@@ -32,6 +32,15 @@ _VISIBLE_TEXT_RE = re.compile(
     re.IGNORECASE,
 )
 
+# 2026-09-13 新增：人工复核标记。
+# 用法：在 except 那一行的行尾写 `# AUDIT-OK: <理由>`。
+# 语义 = 「这条兜底已被人工确认是有意设计（如类型转换助手返回 None/"—"），
+#         且返回值不会伪装成正常数据」。带标记的条目**不计入闸门计数**，
+#         但会在报告里单列出来并打印理由 —— 防止标记被当成橡皮图章滥用。
+# 注意：AUDIT-OK 只允许用于「返回值本身可见地表达了不可用」的兜底；
+#       凡是吞掉取数/打分失败并返回看似正常值的，必须改成 logging.warning。
+_AUDIT_OK_RE = re.compile(r"#\s*AUDIT-OK\s*:\s*(?P<reason>.+?)\s*$")
+
 # 快速链 8 步入口（run_daily_decision.sh）
 FAST_ENTRY = [
     "refresh_prices.py",
@@ -182,6 +191,7 @@ def scan_file(py: Path) -> list[dict]:
         tree = ast.parse(src)
     except Exception:
         return []
+    src_lines = src.splitlines()
     out: list[dict] = []
     parent_fn: dict[int, str] = {}
     for node in ast.walk(tree):
@@ -193,6 +203,18 @@ def scan_file(py: Path) -> list[dict]:
         if not isinstance(node, ast.Try):
             continue
         for h in node.handlers:
+            # 人工复核标记优先：带 AUDIT-OK 的不再算静默，但单独留痕
+            ln = (h.lineno or 1) - 1
+            if 0 <= ln < len(src_lines):
+                mk = _AUDIT_OK_RE.search(src_lines[ln])
+                if mk:
+                    out.append({
+                        "file": py.name, "line": h.lineno, "kind": "REVIEWED",
+                        "except": ast.unparse(h.type) if h.type else "裸 except",
+                        "fn": parent_fn.get(id(h), "<module>"),
+                        "detail": mk.group("reason"),
+                    })
+                    continue
             res = _is_silent_body(h.body)
             if not res:
                 continue
@@ -259,9 +281,16 @@ def main() -> None:
 
     hi = [r for r in rows if SEV.get(r["kind"].split("(")[0], 1) == 3]
     mid = [r for r in rows if SEV.get(r["kind"].split("(")[0], 1) == 2]
+    rev = [r for r in rows if r["kind"] == "REVIEWED"]
     print(f"  高风险（吞异常后返回默认值）: {len(hi)}")
     print(f"  中风险（pass/continue/return None）: {len(mid)}")
+    print(f"  已复核保留（# AUDIT-OK，不计入闸门）: {len(rev)}")
     print()
+    if rev:
+        print(f"  ── 已复核保留 {len(rev)} 条（标记 ≠ 免责，理由必须成立）──────────")
+        for r in rev[: args.top]:
+            print(f"  {r['file']}:{r['line']}  fn={r['fn']}\n      → {r['detail']}")
+        print()
 
     print(f"── 高风险 Top {min(args.top, len(hi))} ──────────────────────────────")
     for r in hi[: args.top]:
@@ -281,7 +310,8 @@ def main() -> None:
     # ── 基线闸门 ──────────────────────────────────────────────
     # 铁律：静默失效**只许降不许升**。修一批就 --update-baseline 锁定成果，
     # 之后 CI/周更跑 --gate，新增的静默兜底会被拦下。
-    counts = {"high": len(hi), "mid": len(mid), "modules": len(mods)}
+    counts = {"high": len(hi), "mid": len(mid),
+              "reviewed": len(rev), "modules": len(mods)}
     if args.update_baseline:
         BASELINE.write_text(
             json.dumps({"scope": args.scope, "counts": counts,

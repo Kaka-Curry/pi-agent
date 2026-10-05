@@ -241,6 +241,7 @@ def apply_lead_overlay(
     as_of,
     *,
     rerank: bool = True,
+    apply_to_score: bool = True,
 ) -> pd.DataFrame:
     if not V3_LEAD_OVERLAY_ENABLED:
         out = df.copy()
@@ -254,6 +255,8 @@ def apply_lead_overlay(
         out["v3_prewave_hard"] = False
         return out
     out = tag_lead_flags(df, prices, as_of)
+    if not apply_to_score:
+        return out
     if PRIMARY_SCORE_COL in out.columns:
         base = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
         out["score_v3_pre_lead"] = base

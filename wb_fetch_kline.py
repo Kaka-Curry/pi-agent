@@ -32,11 +32,25 @@ from datetime import datetime
 BASE = os.path.dirname(os.path.abspath(__file__))
 TMP_DIR = os.path.join(BASE, "data", "_kline_tmp")
 
-# 与 wb_trend_watch.py 的 POS 保持一致；那边改持仓时这里同步改
-DEFAULT_CODES = [
-    "sh688167", "sh601869", "sh688807", "sh688183",
-    "sz300857", "sz300760", "sz300776",
-]
+# ★ 2026-09-15 修：原为硬编码的 2026-09-07 七只票（炬光/长飞/优迅/生益电子/协创/迈瑞/帝尔），
+#   其中 5 只已不在持仓、炬光科技已清仓 ⇒ 脚本会**静默拉错标的的 K 线**（输出格式完全正常）。
+#   现改为从权威源 data/holdings.json 派生；缺源 / 空表 / 重复代码一律显式失败，不退化成空表。
+def _derive_codes():
+    _hp = os.path.join(BASE, "data", "holdings.json")
+    if not os.path.exists(_hp):
+        sys.exit(f"❌ 权威持仓源不存在：{_hp}（拒绝退化成空表静默跑完）")
+    with open(_hp, encoding="utf-8") as f:
+        _rows = json.load(f)
+    if not isinstance(_rows, list) or not _rows:
+        sys.exit(f"❌ {_hp} 为空或非 list —— 拒绝静默跑空")
+    _codes = [("sh" if r["ts_code"].endswith(".SH") else "sz") + r["ts_code"][:6] for r in _rows]
+    if len(set(_codes)) != len(_codes):
+        _dup = sorted({c for c in _codes if _codes.count(c) > 1})
+        sys.exit(f"❌ data/holdings.json 存在重复代码：{_dup}")
+    return _codes
+
+
+DEFAULT_CODES = _derive_codes()
 
 WESTOCK_BIN = os.path.expanduser("~/.local/bin/westock")
 SETUP_SH = os.path.expanduser(

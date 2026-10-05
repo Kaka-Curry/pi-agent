@@ -50,16 +50,137 @@ BJ = timezone(timedelta(hours=8))          # ★ 云 runner 是 UTC，必须显�
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_DEFAULT = os.path.join(HERE, "state", "wb_trend_watch_state.json")
 
-# code -> (name, 账户, 股数, 成本, 涨跌停幅度)   ★ 与本地版保持一致，持仓变动需同步两处
+# code -> (name, 账户, 股数, 成本, 涨跌停幅度)
+#
+# ★★ 2026-09-15 修 —— 本表曾长期是「第三份持仓副本」且**静默失效**：
+#    它停留在 2026-09-07 的 7 只（生益电子/协创数据/迈瑞医疗/帝尔激光 早已不持有、
+#    炬光科技已清仓），却天天正常输出「7 只票趋势正常」。本地版 `wb_trend_watch.py`
+#    与 `wb_fetch_kline.py` 同期都有同款副本，三处各漂各的。
+#
+#    现在的策略：**优先读仓库里的权威源 data/holdings.json**（本地/CI 检出仓库时可用）；
+#    读不到才退回下面的内置快照，并**大声打印警告 + 内置快照日期**。
+#    云上没有仓库文件时（如独立 SCF 部署）请用 `--holdings <path>` 显式喂入，
+#    或跑部署脚本时把该 JSON 一起打包；**不要靠改这张表硬撑**。
+POS_EMBEDDED_ASOF = "2026-09-15"
+
 POS = {
-    "sh688167": ("炬光科技", "进取", 200, 270.000, 0.20),
-    "sh601869": ("长飞光纤", "进取", 200, 404.615, 0.10),
-    "sh688807": ("优迅股份", "进取", 200, 327.356, 0.20),
-    "sh688183": ("生益电子", "进取", 222, 125.144, 0.20),
-    "sz300857": ("协创数据", "进取", 200, 252.300, 0.20),
-    "sz300760": ("迈瑞医疗", "稳健", 200, 170.380, 0.20),
-    "sz300776": ("帝尔激光", "稳健", 300, 110.660, 0.20),
+    "sh603259": ("药明康德", "进取", 200, 156.720, 0.10),
+    "sh603650": ("彤程新材", "进取", 200, 68.310, 0.10),
+    "sh688530": ("欧莱新材", "进取", 447, 62.000, 0.20),
+    "sh688362": ("甬矽电子", "进取", 200, 57.805, 0.20),
+    "sh688001": ("华兴源创", "进取", 920, 64.434, 0.20),
+    "sh600176": ("中国巨石", "进取", 300, 44.087, 0.10),
+    "sh688807": ("优迅股份", "进取", 231, 327.356, 0.20),
+    "sz002008": ("大族激光", "进取", 200, 98.752, 0.10),
+    "sh688700": ("东威科技", "进取", 843, 65.503, 0.20),
+    "sh601869": ("长飞光纤", "进取", 100, 369.182, 0.10),
+    "sz300620": ("光库科技", "进取", 100, 294.513, 0.20),
+    "sz002428": ("云南锗业", "稳健", 200, 87.680, 0.10),
+    "sz301312": ("智立方", "稳健", 300, 78.000, 0.20),
+    "sz300408": ("三环集团", "稳健", 200, 126.390, 0.20),
 }
+
+
+def _holdings_candidates(explicit: str | None = None) -> list:
+    """权威源候选路径（按优先级）。
+
+    ★ 2026-09-15 修（铁律 77 推论）：原实现 `os.path.dirname(HERE) + ".."` **多上跳一级**，
+      HERE 已是 `cloud/`，`dirname(HERE)` 就落到仓库根 `adaptive_factor_search/`，再 `..`
+      即 `/Users/kaka/stock 0518/` ⇒ 永远探不到 `adaptive_factor_search/data/holdings.json`，
+      于是**每次静默退回内置快照**（虽是出声告警，但本地也命不中＝形同虚设）。
+    """
+    cands = []
+    if explicit:
+        cands.append(explicit)
+    env = os.environ.get("WB_HOLDINGS")
+    if env:
+        cands.append(env)
+    # ① cloud/ → 上一级 data/（仓库内标准布局）
+    cands.append(os.path.join(HERE, "..", "data", "holdings.json"))
+    # ② 部署时 cloud/ 已被下移一层的情况
+    cands.append(os.path.join(HERE, "..", "..", "data", "holdings.json"))
+    # ③ 与 cloud/ 同级直接放 data/
+    cands.append(os.path.join(HERE, "data", "holdings.json"))
+    out, seen = [], set()
+    for c in cands:
+        c = os.path.normpath(c)
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def load_pos(holdings_path: str | None = None) -> dict:
+    """优先从权威源 data/holdings.json 派生 POS；读不到则退回内置快照并告警。"""
+    cand = next((c for c in _holdings_candidates(holdings_path)
+                 if os.path.exists(c)), None)
+    if cand:
+        try:
+            with open(cand, encoding="utf-8") as f:
+                rows = json.load(f)
+            if not isinstance(rows, list) or not rows:
+                raise ValueError("holdings.json 为空或非 list")
+            out = {}
+            for r in rows:
+                num, mkt = r["ts_code"].split(".")
+                key = ("sh" if mkt == "SH" else "sz") + num
+                if num.startswith(("688", "689")) or num.startswith(("300", "301", "302")):
+                    lim = 0.20
+                elif num.startswith(("4", "8", "920")):
+                    lim = 0.30
+                else:
+                    lim = 0.10
+                out[key] = (r["name"], "稳健" if r.get("account") == "stable" else "进取",
+                            int(r["shares"]), float(r["cost_price"]), lim)
+            if len(out) != len(rows):
+                raise ValueError("holdings.json 存在重复代码")
+            print(f"[holdings] 从权威源派生 {len(out)} 只：{cand}")
+            return out
+        except Exception as e:  # noqa: BLE001 —— 但要出声，不能静默退回旧表
+            print(f"[SILENT-FAIL] 读权威源失败（{cand}）：{e} → "
+                  f"退回内置快照（asof {POS_EMBEDDED_ASOF}），**该快照可能已过期**")
+    else:
+        tried = " | ".join(_holdings_candidates(holdings_path))
+        print(f"[SILENT-FAIL] 未找到权威源（已探：{tried}）→ 退回内置快照"
+              f"（asof {POS_EMBEDDED_ASOF}，{len(POS)} 只），**必须核对是否仍为当前持仓**")
+    return dict(POS)
+
+
+def _die(msg: str) -> None:
+    """打印并 exit 2。
+
+    ★ 2026-09-15 踩坑：`sys.exit("字符串")` 的退出码**恒为 1**，与未捕获异常同码，
+      消费方无法区分「配置错了」和「代码炸了」⇒ 必须 print + 显式码。
+    """
+    print(f"❌ {msg}")
+    sys.exit(2)
+
+
+def _argv_holdings() -> str | None:
+    """支持 `--holdings <path>` / `--holdings=<path>`（云部署无仓库文件时显式喂入）。
+
+    ★ 2026-09-15 补：上面的注释一直承诺有 `--holdings`，但代码里**从未实现**——
+      属于「注释宣称的能力不存在」。既已写进注释，就必须真的能跑。
+    """
+    a = sys.argv
+    for i, t in enumerate(a):
+        if t == "--holdings":
+            if i + 1 >= len(a):
+                _die("--holdings 缺参数（应为 --holdings <path>）")
+            return a[i + 1]
+        if t.startswith("--holdings="):
+            v = t.split("=", 1)[1]
+            if not v:
+                _die("--holdings= 后为空路径")
+            return v
+    return None
+
+
+_explicit = _argv_holdings()
+if _explicit and not os.path.exists(_explicit):
+    _die(f"--holdings 指定的文件不存在：{_explicit}"
+         "（显式指定即拒绝静默退回内置快照）")
+POS = load_pos(_explicit)
 ORDER = list(POS.keys())
 
 

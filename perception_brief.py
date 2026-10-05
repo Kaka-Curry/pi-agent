@@ -12,6 +12,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
+import logging
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -44,7 +45,8 @@ def _read_json(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] 事件 JSON 解析失败，按空事件集继续: %s", exc)
         return {}
 
 
@@ -139,7 +141,7 @@ def load_hermes_regime(path: Optional[Path] = None) -> str:
 def _parse_day(s: str) -> Optional[date]:
     try:
         return datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
-    except Exception:
+    except Exception:  # AUDIT-OK: _parse_day 日期解析助手：非法日期返回 None，由 staleness 判定处理
         return None
 
 

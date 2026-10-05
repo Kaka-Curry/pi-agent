@@ -90,19 +90,18 @@ class PolarisDynamicReadModelTests(unittest.TestCase):
         self.assertIn(bind_cap['status'], {'ok', 'warn'})
 
     def test_rebuild_artifacts_writes_files(self) -> None:
-        original_state = module.STATE_JSON
-        original_health = module.HEALTH_JSON
-        original_static = module.STATIC_HTML
         tmp_path = ROOT / 'tests' / '.tmp_polaris_dynamic_read_model'
         tmp_path.mkdir(parents=True, exist_ok=True)
+        # Redirect through the module's own entry point. Hand-repointing the constants is exactly
+        # what used to leave the validation report being written into the canonical runtime dir.
+        previous = module.set_artifact_dir(tmp_path)
         try:
-            module.STATE_JSON = tmp_path / 'polaris_dashboard.state.json'
-            module.HEALTH_JSON = tmp_path / 'polaris_dashboard.health.json'
-            module.STATIC_HTML = tmp_path / 'polaris_dashboard.static.html'
             state = module.rebuild_artifacts()
             self.assertTrue(module.STATE_JSON.exists())
             self.assertTrue(module.HEALTH_JSON.exists())
             self.assertTrue(module.STATIC_HTML.exists())
+            self.assertTrue(module.VALIDATION_REPORT_JSON.exists())
+            self.assertEqual(module.VALIDATION_REPORT_JSON.parent, tmp_path)
             payload = json.loads(module.STATE_JSON.read_text(encoding='utf-8'))
             health = json.loads(module.HEALTH_JSON.read_text(encoding='utf-8'))
             html = module.STATIC_HTML.read_text(encoding='utf-8')
@@ -112,10 +111,9 @@ class PolarisDynamicReadModelTests(unittest.TestCase):
             self.assertEqual(health['mode'], 'local-static-first')
             self.assertIn('Polaris Dynamic Control Plane', html)
         finally:
-            module.STATE_JSON = original_state
-            module.HEALTH_JSON = original_health
-            module.STATIC_HTML = original_static
-            for child in tmp_path.glob('*'):
+            for kind, original in previous.items():
+                setattr(module, module.ARTIFACT_CONSTANTS[kind], original)
+            for child in list(tmp_path.glob('*')) + [item for item in tmp_path.glob('.*') if item.is_file()]:
                 child.unlink()
             tmp_path.rmdir()
 

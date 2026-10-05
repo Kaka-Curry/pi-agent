@@ -70,8 +70,21 @@ INDEX_SH = {
 }
 
 
+def _norm_code(code: str) -> str:
+    """剥离 .SH/.SZ 后缀，返回 6 位纯代码。
+
+    ⚠️ 静默失效坑（2026-09-13 实测定位）：不剥离时 '300548.SZ' 会被拼成
+    'sz300548.SZ' —— 腾讯**不报 HTTP 错误**，只返回 `v_pv_none_match="1";`，
+    旧代码把空结果归因为「源格式可能变更」，会把排查方向带偏到接口侧。
+    所有对外入口（tx_symbol/ts_code）统一走这里。
+    """
+    c = str(code).strip().upper()
+    return c.split(".")[0] if "." in c else c
+
+
 def tx_symbol(code: str) -> str:
-    """6/68/9 开头 -> sh，沪市指数 -> sh，其余 -> sz"""
+    """6/68/9 开头 -> sh，沪市指数 -> sh，其余 -> sz（自动剥离 .SH/.SZ）"""
+    code = _norm_code(code)
     if code in INDEX_SH:
         return "sh" + code
     return ("sh" if code[0] in "69" else "sz") + code
@@ -82,6 +95,7 @@ def sina_symbol(code: str) -> str:
 
 
 def ts_code(code: str) -> str:
+    code = _norm_code(code)
     return code + (".SH" if code[0] in "69" else ".SZ")
 
 
@@ -225,6 +239,12 @@ def fetch_quote(codes, strict=True) -> pd.DataFrame:
     txt = r.text.strip()
     if not txt or "=" not in txt:
         raise FetchError("腾讯快照返回空或格式异常")
+    # ⚠️ 腾讯对无法识别的代码不报 HTTP 错，只回 v_pv_none_match="1";
+    #    必须显式识别，否则会被误判成「源格式变更」（2026-09-13 实测）
+    if "pv_none_match" in txt:
+        raise FetchError(
+            f"腾讯不识别该代码（pv_none_match）: {syms} —— "
+            "请传 6 位纯代码（如 300548），不要带 .SH/.SZ 后缀")
     rows = []
     for line in txt.split("\n"):
         if '"' not in line:
@@ -391,7 +411,11 @@ def main():
     ap.add_argument("--bars", action="store_true", help="K线")
     ap.add_argument("--verify", action="store_true", help="与 tushare 交叉校验日K")
     ap.add_argument("--sina", action="store_true", help="快照改用新浪备源")
-    ap.add_argument("--codes", default="688807,601869,688167,688183,300857,300760,300776")
+    # ⚠️ 默认值勿写死持仓（原为 2026-09 的老票表，换仓后静默取错标的）；
+    #    需要持仓时用 --from-holdings 自动从 data/holdings.json 派生。
+    ap.add_argument("--codes", default="", help="逗号分隔的 6 位代码；留空则配合 --from-holdings")
+    ap.add_argument("--from-holdings", action="store_true",
+                    help="从 data/holdings.json 派生代码（权威源，换仓后自动跟随）")
     ap.add_argument("--period", default="m5", help="m1/m5/m15/m30/m60/day")
     ap.add_argument("--lmt", type=int, default=320)
     ap.add_argument("--outdir", default=DEFAULT_OUTDIR)
@@ -400,6 +424,27 @@ def main():
     ap.add_argument("--nostrict", action="store_true", help="关闭自洽断言（排查源格式变更时用）")
     a = ap.parse_args()
     codes = [c.strip() for c in a.codes.split(",") if c.strip()]
+
+    if a.from_holdings:
+        # 持仓从权威源派生（不 import holdings_config，避免读文件副作用）。
+        # 守卫：缺源/空表/重复代码一律显式失败 —— 不许静默退化成空池跑完。
+        import json as _json, pathlib as _pl
+        _p = _pl.Path(__file__).resolve().parent / "data" / "holdings.json"
+        if not _p.exists():
+            sys.exit(f"❌ --from-holdings 但权威源不存在：{_p}")
+        _rows = _json.loads(_p.read_text(encoding="utf-8"))
+        if not isinstance(_rows, list) or not _rows:
+            sys.exit(f"❌ {_p} 为空或非 list，拒绝静默跑空")
+        _derived = [r["ts_code"][:6] for r in _rows]
+        if len(set(_derived)) != len(_derived):
+            sys.exit(f"❌ holdings.json 存在重复代码：{sorted({c for c in _derived if _derived.count(c) > 1})}")
+        codes = _derived + codes
+        print(f"[--from-holdings] 从 {_p.name} 派生 {len(_derived)} 只：{','.join(_derived)}")
+    if not codes:
+        sys.exit("❌ 未指定代码：请给 --codes 或 --from-holdings")
+    # 去重保序（必须拆两行：同一语句里赋值 + 列表推导闭包引用会 UnboundLocalError）
+    _seen = set()
+    codes = [c for c in codes if not (c in _seen or _seen.add(c))]
     pd.set_option("display.width", 200)
 
     if a.quote:

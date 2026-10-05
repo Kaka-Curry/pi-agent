@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from universe import theme_tags_for
+import logging
 
 SERENITY_OUTPUT_COLS = (
     "serenity_bottleneck_score",
@@ -193,7 +194,8 @@ def _enrich_serenity_inputs(panel: pd.DataFrame) -> pd.DataFrame:
                 on=["trade_date", "ts_code"],
                 how="left",
             )
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] serenity pe_ttm/ps_ttm 合并失败: %s", exc)
         pass
 
     if "revenue_yoy" not in out.columns and "or_yoy" in out.columns:

@@ -48,6 +48,7 @@ from v3_action_guide import (
 # ----- 持仓（见 holdings_config.py）-----
 from holdings_config import PLAN_DATE, TOTAL_CAPITAL
 from holdings_loader import compute_total_capital, load_holdings
+import logging
 
 WEIGHT_CAP_PCT = 25.0
 
@@ -106,6 +107,12 @@ QUADRANT_LETTER = {
     "G_other": "G",
 }
 
+# 矩阵切点（由 load_quadrant_lookup 填充）。
+# ★ 2026-09-15：单票现场推算象限时必须与矩阵用**同一把尺**，否则「矩阵里已有 label 的票」
+#   与「矩阵外现场算的票」会按两套阈值分档 —— 而 2026-09-15 起阈值是池内分位，
+#   单票根本算不出分位（拿不到全池），只能取回矩阵产出的切点。
+_MATRIX_THRESHOLDS = None
+
 # 规则阈值（与 v2 定稿参数口径一致）
 BIAS_HIGH = 0.10
 VOL_FACTOR_HIGH = 0.75
@@ -148,7 +155,7 @@ def _f(val, default=None):
         return default
     try:
         return float(val)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _f 类型转换助手：解析失败返回调用方显式传入的 default，非伪装正常值
         return default
 
 
@@ -509,7 +516,10 @@ def attach_action_overlay(h: dict, overlay_lookup: dict[str, dict] | None) -> di
 
 
 def load_quadrant_lookup() -> dict[str, dict]:
-    """ts_code -> quadrant / quadrant_label / fundamental_score"""
+    """ts_code -> quadrant / quadrant_label / fundamental_score / turnaround；顺带取回切点。"""
+    global _MATRIX_THRESHOLDS
+    from build_trend_fundamental_matrix import thresholds_from_frame
+
     lookup: dict[str, dict] = {}
     if INPUT_MATRIX.exists():
         df = pd.read_csv(INPUT_MATRIX, encoding="utf-8-sig")
@@ -517,14 +527,22 @@ def load_quadrant_lookup() -> dict[str, dict]:
         for _, row in df.iterrows():
             code = str(row["ts_code"])
             label = str(row.get("quadrant_label", "") or "")
+            tr_raw = row.get("turnaround_flag")
+            if tr_raw is None or (isinstance(tr_raw, float) and pd.isna(tr_raw)):
+                is_turn = False
+            else:
+                is_turn = str(tr_raw).strip().lower() in ("true", "1", "1.0", "yes")
             lookup[code] = {
                 "quadrant_label": label,
                 "quadrant": QUADRANT_LETTER.get(label, "?"),
                 "fundamental_score": _f(row.get("fundamental_score")),
+                "turnaround": is_turn,
             }
+        # 切点从矩阵取回（attrs 不带过 CSV，故走 thr_* 列）；取不到会打印 [SILENT-FAIL]
+        _MATRIX_THRESHOLDS = thresholds_from_frame(df)
     elif INPUT_FUND.exists():
         print(
-            "warning: 无 trend_fund_matrix.csv，将尝试用 pool_fundamentals + score_v2 现场算象限"
+            "warning: 无 trend_fund_matrix.csv，将尝试用 pool_fundamentals + 主分现场算象限"
         )
         fund = pd.read_csv(INPUT_FUND, encoding="utf-8-sig")
         fund.columns = [c.lstrip("\ufeff") for c in fund.columns]
@@ -534,6 +552,7 @@ def load_quadrant_lookup() -> dict[str, dict]:
                 "quadrant_label": "",
                 "quadrant": "—",
                 "fundamental_score": _f(row.get("fundamental_score")),
+                "turnaround": False,
             }
     else:
         print("warning: 无 trend_fund_matrix.csv 且无 pool_fundamentals_latest.csv")
@@ -541,24 +560,27 @@ def load_quadrant_lookup() -> dict[str, dict]:
 
 
 def attach_quadrant(h: dict, lookup: dict) -> dict:
-    from build_trend_fundamental_matrix import QUADRANT_LABELS, assign_quadrant
+    from build_trend_fundamental_matrix import QUADRANT_LABELS, assign_quadrant, primary_trend_score
 
     code = h["ts_code"]
     info = lookup.get(code, {})
     label = info.get("quadrant_label") or ""
     fs = info.get("fundamental_score")
-    sv2 = _f(h.get(PRIMARY_SCORE_COL)) or _f(h.get("score_v2"))
+    # 与矩阵共用取数与**切点**（主分优先、0 分不回退），避免两处口径漂移
+    trend_score, scale = primary_trend_score(h)
 
-    if not label and sv2 is not None and fs is not None:
-        label = assign_quadrant(sv2, fs)
+    if not label and trend_score is not None and fs is not None:
+        label = assign_quadrant(trend_score, fs, scale, _MATRIX_THRESHOLDS)
 
     letter = QUADRANT_LETTER.get(label, "—") if label else "—"
     h["quadrant"] = letter
     h["quadrant_label"] = label or "—"
     if fs is not None:
         h["fundamental_score"] = fs
-    h["_trend_score_ok"] = sv2 is not None
+    h["_trend_score_ok"] = trend_score is not None
     h["quadrant_desc"] = QUADRANT_LABELS.get(label, "") if label else ""
+    # L 标记（强业绩·趋势转机）：矩阵已算好，这里只做透传（无矩阵数据时为 False）
+    h["turnaround"] = bool(info.get("turnaround"))
     return h
 
 
@@ -575,7 +597,12 @@ def format_quadrant_line(h: dict) -> str:
             f"趋势分待数据）"
         )
     tail = f"{desc}" if desc else str(h.get("quadrant_label", ""))
-    return f"- 趋势×财务象限：**{q}**（{tail}；fundamental_score={fs_s}）"
+    line = f"- 趋势×财务象限：**{q}**（{tail}；fundamental_score={fs_s}）"
+    if h.get("turnaround"):
+        from build_trend_fundamental_matrix import TURNAROUND_DESC
+
+        line += f"\n  - 🌀 **L 标记**：{TURNAROUND_DESC}"
+    return line
 
 
 def assign_pos_stage(h: dict) -> str:
@@ -1216,7 +1243,8 @@ def format_us_peer_lines(h: dict) -> list[str]:
             from us_peer_stats import format_peer_lines
 
             return format_peer_lines(snap, prefix="- ")
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] us_peer 行格式化失败，回退本地 us_top: %s", exc)
             pass
     if h.get("us_top"):
         def pct(x):

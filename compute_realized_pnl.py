@@ -76,14 +76,24 @@ def fee_of(sell: float, cost: float, shares: int, fees: dict) -> dict:
 
 
 def price_of(ev: dict) -> tuple[float | None, str]:
-    """返回 (使用的价格, 口径)。未填成交价时返回 (None, 'unfilled')。"""
+    """返回 (使用的价格, 口径)。
+
+    口径三档（★ 2026-09-15 新增第三档，此前只有 real / unfilled 两档）：
+      · `real`        —— 券商成交回报价（`sell_price_basis` 缺失或为其它值）
+      · `close_proxy` —— **当日收盘价代理成交**（Kaka 2026-09-15 指示口径）
+      · `unfilled`    —— 未填（下方会退到 ref_close，标 `est_close`）
+    前两者都「有价」，但**不可混为一谈**：收盘价代理与真实成交的差 = 尾盘滑点。
+    """
     sp = ev.get("sell_price")
     if sp is not None:
         try:
-            return float(sp), "real"
+            v = float(sp)
         except (TypeError, ValueError):
             print(f"[WARN] {ev.get('ts_code')} {ev.get('name')} 的 sell_price={sp!r} 不是数字 → 视作未填")
             return None, "unfilled"
+        if ev.get("sell_price_basis") == "close_proxy":
+            return v, "close_proxy"
+        return v, "real"
     return None, "unfilled"
 
 
@@ -107,9 +117,8 @@ def main() -> int:
     for ev in events:
         shares = int(ev["shares"])
         cost = float(ev["cost_price"])
-        basis = "real"
-        px, kind = price_of(ev)
-        if kind == "unfilled":
+        px, basis = price_of(ev)   # ★ basis 必须原样承接 price_of 的口径
+        if basis == "unfilled":
             unfilled.append(f"{ev['name']}({ev['sell_date']})")
             px_f = ev.get("ref_close")
             basis = "est_close"
@@ -130,6 +139,7 @@ def main() -> int:
             "cost_price": cost,
             "sell_price": px,
             "basis": basis,
+            "cost_confidence": ev.get("cost_confidence") or "unknown",
             "gross_pnl": round(gross, 2),
             "fees": {k: round(v, 2) for k, v in fee.items()},
             "net_pnl": round(net, 2),
@@ -137,6 +147,7 @@ def main() -> int:
         })
 
     real_rows = [r for r in rows if r["basis"] == "real"]
+    close_rows = [r for r in rows if r["basis"] == "close_proxy"]
     est_rows = [r for r in rows if r["basis"] == "est_close"]
 
     def agg(rs: list[dict]) -> dict:
@@ -149,36 +160,57 @@ def main() -> int:
 
     by_acct: dict[str, dict] = {}
     for r in rows:
-        a = by_acct.setdefault(r["account"] or "?", {"real": [], "est": []})
-        a["real" if r["basis"] == "real" else "est"].append(r)
+        a = by_acct.setdefault(r["account"] or "?", {"real": [], "close": [], "est": []})
+        a["real" if r["basis"] == "real"
+          else "close" if r["basis"] == "close_proxy" else "est"].append(r)
 
     print("=" * 78)
-    print("已实现盈亏核算 · 2026-08-31 ~ 2026-09-01")
+    print("已实现盈亏核算 · 2026-08-31 ~ 2026-09-15")
     print("=" * 78)
-    print(f"{'日期':<12}{'名称':<10}{'账户':<7}{'股数':>6}{'成本':>10}{'成交价':>10}"
+    print(f"{'日期':<12}{'名称':<10}{'账户':<7}{'股数':>6}{'成本':>10}{'卖出价':>10}"
           f"{'毛盈亏':>11}{'净盈亏':>11}  口径")
     print("-" * 78)
     for r in sorted(rows, key=lambda x: (x["sell_date"], x["ts_code"])):
-        tag = "✅实际" if r["basis"] == "real" else "🔵估算"
+        tag = {"real": "✅成交回报",
+               "close_proxy": "🟡收盘代理",
+               "est_close": "🔵收盘估算"}[r["basis"]]
+        if r["cost_confidence"] == "placeholder":
+            tag += "⚠️成本占位"
         print(f"{r['sell_date']:<12}{r['name']:<10}{(r['account'] or '')[:5]:<7}"
               f"{r['shares']:>6}{r['cost_price']:>10.2f}{r['sell_price']:>10.2f}"
               f"{r['gross_pnl']:>+11,.0f}{r['net_pnl']:>+11,.0f}  {tag}")
     print("-" * 78)
 
-    real_t, est_t = agg(real_rows), agg(est_rows)
-    print(f"✅ 实际成交价口径：{real_t['n']} 笔  毛 {real_t['gross']:+,.0f}  "
+    real_t, close_t, est_t = agg(real_rows), agg(close_rows), agg(est_rows)
+    print(f"✅ 券商成交回报口径：{real_t['n']} 笔  毛 {real_t['gross']:+,.0f}  "
           f"费 {real_t['fees']:,.0f}  净 {real_t['net']:+,.0f}")
-    print(f"🔵 收盘价估算口径：{est_t['n']} 笔  毛 {est_t['gross']:+,.0f}  "
-          f"费 {est_t['fees']:,.0f}  净 {est_t['net']:+,.0f}")
+    print(f"🟡 收盘价代理口径：{close_t['n']} 笔  毛 {close_t['gross']:+,.0f}  "
+          f"费 {close_t['fees']:,.0f}  净 {close_t['net']:+,.0f}  ← 含滑点误差")
+    if est_t["n"]:
+        print(f"🔵 收盘价估算口径：{est_t['n']} 笔  毛 {est_t['gross']:+,.0f}  "
+              f"费 {est_t['fees']:,.0f}  净 {est_t['net']:+,.0f}")
     print()
 
     for acc, d in sorted(by_acct.items()):
-        ra, ea = agg(d["real"]), agg(d["est"])
-        print(f"  【{acc}】实际 {ra['n']} 笔净 {ra['net']:+,.0f} ｜ 估算 {ea['n']} 笔净 {ea['net']:+,.0f}")
+        ra, ca, ea = agg(d["real"]), agg(d["close"]), agg(d["est"])
+        print(f"  【{acc}】成交回报 {ra['n']} 笔净 {ra['net']:+,.0f} ｜"
+              f" 收盘代理 {ca['n']} 笔净 {ca['net']:+,.0f} ｜ 估算 {ea['n']} 笔净 {ea['net']:+,.0f}")
 
     # ---- 告警区：任何一处未确认都必须喊出来，不能让它看起来是完整数字 ----
     print()
     warns: list[str] = []
+    if close_rows:
+        warns.append(
+            f"⚠️ {len(close_rows)}/{len(rows)} 笔用的是**收盘价代理成交**（Kaka 2026-09-15 指示口径），"
+            f"不是券商成交回报 ⇒ 上表净额含**尾盘滑点误差**，"
+            f"可作方向/量级的参考，**不可当作与券商对账一致的已实现盈亏**。"
+        )
+    ph = [r for r in rows if r["cost_confidence"] == "placeholder"]
+    if ph:
+        warns.append(
+            "⚠️ 成本占位：" + "、".join(f"{r['name']}（{r['cost_price']:.2f} 为收盘价占位）" for r in ph) +
+            " ⇒ 这几笔的**成本侧本身是估的**，盈亏双侧都不精确，不可作业绩引用。"
+        )
     if unfilled:
         warns.append(
             f"⚠️ {len(unfilled)}/{len(events)} 笔缺**真实成交价**（{', '.join(unfilled)}）"
@@ -193,8 +225,10 @@ def main() -> int:
     cap = cfg.get("capital") or {}
     if not cap.get("confirmed"):
         warns.append(
-            "⚠️ 账户资本 430,000（进取 350,000 + 稳健 80,000）**未经券商对账**，"
-            "cash 为 2026-09-01 口径 → 任何「占总资金 X%」的分母都不可信。"
+            "⚠️ 账户资本**未经券商对账** —— 权威值请现读 `data/dual_account_holdings.json` "
+            "的 `capital` 字段（2026-09-15 为 进取 373,744.55 / 稳健 66,214.00；"
+            "此处**不再硬编码快照**，历史曾写死 350,000/80,000 与 366,280.54/62,096.20 两版，"
+            "换仓后静默失真）。cash 口径亦偏旧 → 任何「占总资金 X%」的分母都不可信。"
         )
     for u in cfg.get("open_unknowns") or []:
         warns.append(

@@ -31,12 +31,13 @@ DEFCON覆盖：
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 
@@ -615,7 +616,8 @@ def _prev_composite_score(as_of_ts: pd.Timestamp) -> float | None:
         return None
     try:
         df = pd.read_csv(HISTORY_CSV)
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] L1 历史综合分读取失败，prev_score 为 None: %s", exc)
         return None
     if df.empty or "trade_date" not in df.columns or "composite_score" not in df.columns:
         return None
@@ -1062,6 +1064,42 @@ def save_snapshot(snap: MarketTimingSnapshot) -> Path:
         hist = pd.DataFrame([row])
     hist.to_csv(HISTORY_CSV, index=False)
     return OUTPUT_JSON
+
+
+def load_snapshot(path: Path | None = None) -> MarketTimingSnapshot | None:
+    """从落盘 JSON 读回 L1 快照（不重算、不写盘）。
+
+    用途：独立入口（如 ml_daily_score.py 单独跑）必须拿到**主链算过的同一份** L1，
+    而不是自己造一个默认值。以前没有这个函数 ⇒ 独立入口只能传 None ⇒
+    `l1_factor` 静默变 1.0（= BULL 的合法乘数），把体制调制抹平且无法察觉。
+
+    读不到 / 解析失败时**出声**并返回 None（调用方必须显式处理，不得当成 1.0）。
+    """
+    p = path or OUTPUT_JSON
+    if not p.exists():
+        print(f"[SILENT-FAIL] L1 快照不存在: {p} — 不得退化为 1.0，请先跑主链 step_2")
+        return None
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[SILENT-FAIL] L1 快照解析失败: {p} ({exc}) — 不得退化为 1.0")
+        return None
+    if not isinstance(raw, dict):
+        print(f"[SILENT-FAIL] L1 快照格式异常（非 dict）: {p} — 不得退化为 1.0")
+        return None
+    known = {f.name for f in fields(MarketTimingSnapshot)}
+    unknown = set(raw) - known
+    if unknown:
+        print(f"[SILENT-FAIL] L1 快照含未知字段 {sorted(unknown)} — 已忽略（模型已变更？）")
+    snap = MarketTimingSnapshot(**{k: v for k, v in raw.items() if k in known})
+    if not snap.trade_date:
+        print(f"[SILENT-FAIL] L1 快照无 trade_date: {p} — 无法做数据日一致性校验")
+    if not (0.0 < float(snap.position_factor) <= 1.0):
+        print(
+            f"[SILENT-FAIL] L1 快照 position_factor={snap.position_factor} 越界(0,1]: {p}"
+        )
+        return None
+    return snap
 
 
 # ── CLI ───────────────────────────────────────────────────────

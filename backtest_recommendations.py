@@ -163,26 +163,39 @@ def load_pool_all() -> pd.DataFrame:
 
 def benchmark_returns(panel: pd.DataFrame, trade_dates: list[str],
                       pool: pd.DataFrame | None = None,
-                      top_codes: pd.DataFrame | None = None) -> pd.DataFrame:
+                      top_codes: pd.DataFrame | None = None,
+                      stat: str = "median") -> pd.DataFrame:
     """三个基准，同口径：
 
     bm_real_n     全 A 中位数      —— 检验「选对赛道」
     bm_pool_n     池内全部中位数    —— 检验「池整体表现」
     bm_rest_n     池内除 Top10 外   —— **决定性**：检验「在池里选对票」
+
+    ★ stat 参数（2026-09-14 新增）：默认 "median" = **原行为，未改任何现有输出**。
+      背景（铁律 51）：选票侧收益取的是**均值**，而基准取的是**中位数** —— 统计量错配。
+      精选池 5 日收益右偏（池内 mean +1.66% vs median +0.44%，差 122bp），
+      压低基准 = 系统性抬高 alpha（实测全样本 +204bp → 同口径 +83bp）。
+      同口径对照应传 stat="mean"。**是否切换属决策级变更，开关权在 Kaka**，
+      故此处只提供入口、不改默认值。
     """
+    if stat not in ("median", "mean"):
+        raise ValueError(f"stat 只能为 'median' 或 'mean'，收到 {stat!r}")
+
     wide_open = panel.set_index(["ts_code", "date"])["open"].unstack("date")
     wide_close = panel.set_index(["ts_code", "date"])["close"].unstack("date")
     dates = sorted(wide_close.columns)
     pos = {d: i for i, d in enumerate(dates)}
 
     def med_for(codes, i: int, n: int) -> float:
-        """T+1 开盘买 → T+n 收盘卖，给定代码集合的收益中位数。"""
+        """T+1 开盘买 → T+n 收盘卖，给定代码集合的收益统计量（median/mean 由 stat 定）。"""
         if i + 1 >= len(dates) or i + n >= len(dates):
             return np.nan
         buy = wide_open[dates[i + 1]].reindex(codes)
         sell = wide_close[dates[i + n]].reindex(codes)
         r = (sell / buy - 1).replace([np.inf, -np.inf], np.nan).dropna()
-        return float(r.median()) if len(r) >= 5 else np.nan
+        if len(r) < 5:
+            return np.nan
+        return float(r.median() if stat == "median" else r.mean())
 
     pool_by_day: dict[str, list[str]] = {}
     rest_by_day: dict[str, list[str]] = {}

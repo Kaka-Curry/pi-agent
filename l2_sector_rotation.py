@@ -33,7 +33,7 @@ L2 板块轮动层 (Sector Rotation Layer)
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -487,6 +487,52 @@ def save_snapshot(snap: SectorRotationSnapshot) -> Path:
         encoding="utf-8",
     )
     return OUTPUT_JSON
+
+
+def load_snapshot(path: Path | None = None) -> SectorRotationSnapshot | None:
+    """从落盘 JSON 读回 L2 快照（不重算、不写盘）。
+
+    用途：独立入口必须拿到**主链算过的同一份** L2 板块温度，否则板块倾斜
+    （HOT 1.15 / COLD 0.70）会被静默抹平为全 1.0。
+
+    注意：`get_sector_factor(ts_code, snap=None)` 会**实时重算并写盘**，
+    因此绝不能把 None 传给它当作「加载」——那是副作用，不是加载。
+    读不到 / 解析失败时出声并返回 None（调用方必须显式处理）。
+    """
+    p = path or OUTPUT_JSON
+    if not p.exists():
+        print(f"[SILENT-FAIL] L2 快照不存在: {p} — 不得退化为全 1.0，请先跑主链 step_2")
+        return None
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[SILENT-FAIL] L2 快照解析失败: {p} ({exc}) — 不得退化为全 1.0")
+        return None
+    if not isinstance(raw, dict):
+        print(f"[SILENT-FAIL] L2 快照格式异常（非 dict）: {p} — 不得退化为全 1.0")
+        return None
+    s_known = {f.name for f in fields(SectorInfo)}
+    sectors: list[SectorInfo] = []
+    for sd in raw.get("sectors") or []:
+        if not isinstance(sd, dict):
+            continue
+        sectors.append(SectorInfo(**{k: v for k, v in sd.items() if k in s_known}))
+    if not sectors:
+        print(f"[SILENT-FAIL] L2 快照 sectors 为空: {p} — 无法还原板块因子")
+        return None
+    snap = SectorRotationSnapshot(
+        trade_date=str(raw.get("trade_date") or ""),
+        sectors=sectors,
+        hot_sectors=list(raw.get("hot_sectors") or []),
+        cold_sectors=list(raw.get("cold_sectors") or []),
+        summary=str(raw.get("summary") or ""),
+    )
+    if not snap.trade_date:
+        print(f"[SILENT-FAIL] L2 快照无 trade_date: {p} — 无法做数据日一致性校验")
+    bad = [s.name for s in sectors if not (0.5 <= float(s.factor) <= 1.5)]
+    if bad:
+        print(f"[SILENT-FAIL] L2 快照存在越界 factor 的板块 {bad[:5]}: {p}")
+    return snap
 
 
 # ── HTML报告 ─────────────────────────────────────────────────

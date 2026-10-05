@@ -26,6 +26,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 INPUT_CSV = ROOT / "data" / "input_data.csv"
@@ -48,7 +49,8 @@ def _name_map() -> dict[str, str]:
     try:
         from universe import STOCK_NAME_MAP
         return dict(STOCK_NAME_MAP)
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] universe.STOCK_NAME_MAP 导入失败，名称映射为空: %s", exc)
         return {}
 
 

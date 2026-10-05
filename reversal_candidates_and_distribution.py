@@ -101,7 +101,7 @@ def _safe_float(val: Any, default: float | None = None) -> float | None:
         if np.isnan(x):
             return default
         return x
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _safe_float 类型转换助手：同上，default 由调用方显式指定
         return default
 
 

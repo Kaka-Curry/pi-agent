@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import logging
 
 ROOT = Path(__file__).resolve().parent
 ALLA_PANEL = ROOT / "data" / "all_a" / "panel_long.parquet"
@@ -26,7 +27,8 @@ TURN_LOOKBACK_Y = 240
 
 try:
     from universe import CANDIDATE_TS_CODES
-except Exception:  # pragma: no cover
+except Exception as exc:  # pragma: no cover
+    logging.warning("[SILENT-FAIL] universe.CANDIDATE_TS_CODES 导入失败，候选池为空: %s", exc)
     CANDIDATE_TS_CODES = []
 
 

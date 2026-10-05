@@ -188,7 +188,23 @@ def main():
     cfg = get_cta_blend_config()
     if cfg["enabled"]:
         n_rank = int(df_scored["score_eligible_rank"].sum()) if "score_eligible_rank" in df_scored.columns else n_eligible_v2
-        print(f"CTA 进榜池 (score_eligible_rank): {n_rank} / {len(df_scored)} | blend={cfg['blend_weight']:.0%} sharpe_min={cfg['sharpe_min']}")
+        mode = cfg.get("gate_mode", "enforce")
+        if mode == "enforce":
+            print(f"CTA 进榜池 (score_eligible_rank): {n_rank} / {len(df_scored)} | "
+                  f"blend={cfg['blend_weight']:.0%} sharpe_min={cfg['sharpe_min']}")
+        else:
+            # 闸门已降级（2026-09-13，依据 EVIDENCE_BASE §3.12）：
+            # score_eligible_rank 反映"实际生效的准入"= 全部可评分标的；
+            # CTA 自己的判定另存 cta_shadow_pass，仅观察、不影响选票。
+            n_shadow = (
+                int(df_scored["cta_shadow_pass"].fillna(False).astype(bool).sum())
+                if "cta_shadow_pass" in df_scored.columns else -1
+            )
+            print(
+                f"CTA 闸门已降级 [{mode}] —— 不参与准入。进榜池 {n_rank} / {len(df_scored)} "
+                f"（= 全部可评分）| shadow 若启用会通过 {n_shadow} 只 "
+                f"(sharpe_min={cfg['sharpe_min']}, blend={cfg['blend_weight']:.0%})"
+            )
 
     if n_eligible_v2 == 0:
         print("错误：无可评分标的，请先运行 script_0_download_daily.py。")
@@ -232,6 +248,14 @@ def main():
     df_top_baseline = pick_res.tech_baseline
     df_top_n = pick_res.top
     risk = pick_res.risk
+    # ★ 2026-09-15：把「全池名次」与「发出序」并排给出，掐掉同名不同义。
+    #   `rank_today_v3` 在本文件里是**发出序**（对已过滤子池重排后 1..10），
+    #   在 `signal_demo_all.csv` 里是**全池名次**（1..193）；实测 10 只仅 4 只同值。
+    #   新增 `rank_pool_v3` = 全池名次，**不动** `rank_today_v3`（8+ 脚本硬读该列名）。
+    from live_primary_picks import attach_pool_rank
+
+    df_top_baseline = attach_pool_rank(df_top_baseline, df_scored)
+    df_top_n = attach_pool_rank(df_top_n, df_scored)
     output_cols_top = [
         "trade_date", "ts_code", "name", "close", "ret_5d", "ret_10d", "factors_valid_count_new",
         "score_v2_core", "score_pullback_20", "score_trend_60", "vol_factor", "score_ram_60",
@@ -241,6 +265,10 @@ def main():
         "position_cap", "position_weight", "position_weight_norm", "selection_mode",
         "soft_risk_off_severity", "theme_tags",
     ]
+    # `rank_pool_v3` 紧跟在 `rank_today_v3` 后面，便于肉眼对照两个语义
+    if "rank_pool_v3" in df_top_n.columns or "rank_pool_v3" in df_top_baseline.columns:
+        _i = output_cols_top.index(PRIMARY_RANK_COL) + 1
+        output_cols_top = [*output_cols_top[:_i], "rank_pool_v3", *output_cols_top[_i:]]
     # 滞回加成留痕列：仅在启用时存在，用于追溯「这只票是靠加分进榜的」
     if "carry_bonus" in df_scored.columns:
         output_cols_top = [*output_cols_top, "carry_bonus"]

@@ -68,11 +68,19 @@ def build_dataset(lim, pf, mf, lhb, mkd):
     df = df.merge(t1[["ts_code", "trade_date", "label", "ret_1d"]], on=["ts_code", "trade_date"], how="left")
     return df.dropna(subset=["label"])
 
-def walk_forward_train(df, train_days=63, test_days=21):
-    """滚动 walk-forward: 每 fold 用前 train_days 天训练, 预测后 test_days 天"""
+def walk_forward_train(df, train_days=63, test_days=21, verbose=True):
+    """滚动 walk-forward: 每 fold 用前 train_days 天训练, 预测后 test_days 天
+
+    FIX 2026-09-26: 原上界 `len(dates) - test_days + 1` 会静默丢弃最后一个
+    不完整 fold, 导致**最近 ~10 个交易日永远不进评估、也不进落盘模型的训练集**
+    (落盘模型 = folds[-1], 训练截止一直被卡在末尾前 ~31 天)。
+    这是 P2-8「信号时滞」的根因之一 —— 表现为 AUC/样本数每周重训都纹丝不动。
+    现改为 `range(train_days, len(dates), test_days)`, 允许尾部不完整 fold
+    (te_end 本来就已用 min() 做了钳制), 使最新交易日进入评估。
+    """
     dates = sorted(df["trade_date"].unique())
     folds, models = [], []
-    for i in range(train_days, len(dates) - test_days + 1, test_days):
+    for i in range(train_days, len(dates), test_days):
         tr_end = dates[i - 1]
         te_end = dates[min(i + test_days - 1, len(dates) - 1)]
         tr = df[(df["trade_date"] <= tr_end) & (df["trade_date"] >= dates[max(0, i - train_days)])]
@@ -88,34 +96,77 @@ def walk_forward_train(df, train_days=63, test_days=21):
         proba = m.predict_proba(Xte)[:, 1]
         te = te.assign(proba=proba)
         folds.append((te, m))
+        if verbose:
+            print(f"  fold {len(folds)-1}: train≤{tr_end} | test {te['trade_date'].min()}→{te['trade_date'].max()} | n_te={len(te)}")
+    if verbose and folds:
+        covered = max(f[0]["trade_date"].max() for f in folds)
+        lag = len([d for d in dates if d > covered])
+        print(f"  [覆盖检查] 评估最新日={covered} | 数据集最新日={dates[-1]} | "
+              f"未进评估的尾部交易日数={lag}")
     return folds
 
 def evaluate(folds):
+    """FIX 2026-09-26: 原口径把各 fold 的 proba 拼在一起全局 nlargest —— 不同 fold
+    由不同模型产生, proba 尺度/校准不可比, TopN 会被 proba 尺度最高的 fold 垄断,
+    打出「Top10 命中率 100%」这类误导数字(见 audit_limit_upside_metrics.py)。
+    现并排报告两个口径, 并新增日内 AUC, 以★标注实盘真实可得口径。"""
     all_te = pd.concat([f[0] for f in folds], ignore_index=True)
     base = all_te["label"].mean()
     print(f"=== 涨停潜质模型 walk-forward 评估 ===")
-    print(f"样本: {len(all_te)} | 涨停样本率(基线): {base*100:.1f}%")
+    print(f"样本: {len(all_te)} | 交易日: {all_te['trade_date'].nunique()} | 涨停样本率(基线): {base*100:.1f}%")
+
+    print("  [口径① 全局跨fold] ⚠️ proba 跨 fold 不可比, 仅作历史对照, 勿据此下结论")
     for n in [10, 20, 30, 50]:
         top = all_te.nlargest(n, "proba")
         prec = top["label"].mean() * 100
-        print(f"  Top{n}: 命中率 {prec:.1f}% | lift = {prec/base/100:.1f}x")
+        print(f"    Top{n}: 命中率 {prec:.1f}% | lift = {prec/base/100:.1f}x")
+
+    print("  [口径② 日内均值] ★实盘真实可得(每日只能在当天候选池内挑N只)")
+    for n in [5, 10, 20, 50]:
+        vals = [g.nlargest(n, "proba")["label"].mean() * 100
+                for _, g in all_te.groupby("trade_date") if len(g) >= n]
+        if vals:
+            mv = float(np.mean(vals))
+            print(f"    Top{n}: 命中率 {mv:.1f}% | lift = {mv/base/100:.2f}x | 参与天数 {len(vals)}")
+
     auc = _auc(all_te["label"].values, all_te["proba"].values)
-    print(f"  AUC: {auc:.3f}")
+    print(f"  AUC(全局): {auc:.3f}")
+    from sklearn.metrics import roc_auc_score
+    dauc = []
+    for _, g in all_te.groupby("trade_date"):
+        if g["label"].nunique() == 2 and len(g) >= 20:
+            dauc.append(roc_auc_score(g["label"].values, g["proba"].values))
+    if dauc:
+        print(f"  AUC(日内均值 ★): {np.mean(dauc):.3f} (n={len(dauc)} 天)")
     return all_te
 
 def _auc(y, p):
     from sklearn.metrics import roc_auc_score
     return roc_auc_score(y, p)
 
-def predict_latest(df, folds):
-    """用最后一个fold的模型预测最新交易日候选池"""
+def fit_full(df):
+    """部署模型: 用全量数据重训。
+
+    FIX 2026-09-26: 原实现把 walk-forward 的**末 fold 模型**直接落盘当部署模型,
+    而末 fold 的训练集截止于「测试窗起点前一日」, 于是部署模型的训练数据
+    永远落后数据集末端一个测试窗(21 个交易日)。walk-forward 的用途是
+    **无偏评估**, 不该兼任部署。现改为单独用全量数据重训, 时滞归零。
+    """
+    m = lgb.LGBMClassifier(n_estimators=200, learning_rate=0.05, num_leaves=31,
+                           max_depth=-1, subsample=0.8, colsample_bytree=0.8,
+                           random_state=42, verbose=-1)
+    m.fit(df[FEATS].values, df["label"].values)
+    return m
+
+
+def predict_latest(df, model):
+    """用部署模型预测最新交易日候选池(预测下一交易日接力)"""
     latest = df["trade_date"].max()
     sub = df[df["trade_date"] == latest].copy()
     if not len(sub):
         print("最新交易日无候选池(涨停池为空)")
         return
-    m = folds[-1][1]
-    sub["proba"] = m.predict_proba(sub[FEATS].values)[:, 1]
+    sub["proba"] = model.predict_proba(sub[FEATS].values)[:, 1]
     sub = sub.sort_values("proba", ascending=False).drop_duplicates("ts_code")
     print(f"\n=== 涨停潜质观察池 ({latest}) ===")
     print("  命中率参考: 池内基线 ~22%, 模型Top50目标 30-50%")
@@ -137,10 +188,13 @@ def main():
         return
     all_te = evaluate(folds)
     os.makedirs(os.path.dirname(MODEL_OUT), exist_ok=True)
-    joblib.dump(folds[-1][1], MODEL_OUT)
-    print(f"模型已存: {MODEL_OUT}")
+    deploy = fit_full(df)
+    joblib.dump(deploy, MODEL_OUT)
+    dts = sorted(df["trade_date"].unique())
+    print(f"模型已存: {MODEL_OUT} (全量重训, 训练截止 {dts[-1]})")
+    print(f"[时滞自检] 数据集末端={dts[-1]} | 部署模型训练截止={dts[-1]} | 落后 0 个交易日")
     if mode in ("predict", "all"):
-        predict_latest(df, folds)
+        predict_latest(df, deploy)
 
 if __name__ == "__main__":
     main()

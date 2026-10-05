@@ -3,22 +3,66 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from scoring import score_panel_by_date
 
 STYLE_FACTORS = ["ret_60d", "bias_ma20", "vol_20d", "vol_60d"]
+SCORING_CHUNK_DATES = max(1, int(os.getenv("SCORING_CHUNK_DATES", "30")))
+SCORING_PARTS_DIR = Path(os.getenv("SCORING_PARTS_DIR", "./output/cache/backtest_v3_scored_panel_parts"))
+SCORING_COMBINED_CACHE_PATH = Path(os.getenv("SCORING_COMBINED_CACHE_PATH", "./output/cache/backtest_v3_scored_panel.parquet"))
 
 
 def prepare_scored_panel(df: pd.DataFrame) -> pd.DataFrame:
-    """行情+因子表 → daily_ret + 横截面评分（含 v1/v2）。"""
+    """行情+因子表 → daily_ret + 横截面评分（含 v1/v2/v3），按日期分片串行落盘，可断点续跑。"""
     out = df.copy()
     if not np.issubdtype(out["trade_date"].dtype, np.datetime64):
         out["trade_date"] = pd.to_datetime(out["trade_date"].astype(str), format="%Y%m%d", errors="coerce")
     out = out.sort_values(["trade_date", "ts_code"]).reset_index(drop=True)
     out["daily_ret"] = out.groupby("ts_code")["close"].pct_change()
-    return score_panel_by_date(out)
+
+    unique_dates = list(pd.Index(out["trade_date"].dropna().unique()).sort_values())
+    if not unique_dates:
+        return score_panel_by_date(out)
+
+    date_chunks = [
+        unique_dates[i : i + SCORING_CHUNK_DATES]
+        for i in range(0, len(unique_dates), SCORING_CHUNK_DATES)
+    ]
+    if len(date_chunks) == 1:
+        return score_panel_by_date(out)
+
+    SCORING_PARTS_DIR.mkdir(parents=True, exist_ok=True)
+    SCORING_COMBINED_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    print(
+        f"prepare_scored_panel: {len(unique_dates)} dates -> {len(date_chunks)} serial chunks, chunk_dates={SCORING_CHUNK_DATES}",
+        flush=True,
+    )
+
+    part_paths: list[Path] = []
+    total = len(date_chunks)
+    for idx, date_chunk in enumerate(date_chunks, start=1):
+        part_path = SCORING_PARTS_DIR / f"part_{idx:03d}.parquet"
+        part_paths.append(part_path)
+        if part_path.exists():
+            print(f"  scoring chunk {idx}/{total} exists -> skip ({part_path.name})", flush=True)
+            continue
+        df_chunk = out[out["trade_date"].isin(date_chunk)].copy()
+        scored = score_panel_by_date(df_chunk)
+        scored.to_parquet(part_path, index=False)
+        print(f"  scoring chunk {idx}/{total} written -> {part_path.name}", flush=True)
+
+    parts = [pd.read_parquet(path) for path in part_paths if path.exists()]
+    if not parts:
+        raise RuntimeError("未生成任何评分分片")
+    combined = pd.concat(parts, ignore_index=True, sort=False)
+    combined.to_parquet(SCORING_COMBINED_CACHE_PATH, index=False)
+    print(f"评分总缓存写入: {SCORING_COMBINED_CACHE_PATH}", flush=True)
+    return combined
 
 
 def run_topn_equal_weight_backtest(

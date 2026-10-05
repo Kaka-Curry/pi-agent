@@ -18,7 +18,7 @@
   int32  low      price*100
   int32  close    price*100
   float32 amount  成交额(元)
-  int32  volume   成交量(股)
+  uint32 volume   成交量(股)  # 无符号; 极端天量日(>42.9亿股, 仅大盘股如京东方A)钳制到上限并告警
 
 单位 (2026-09-13 实测确认):
   bars_1min:   vol=股, amount=元, OHLC=元
@@ -45,7 +45,10 @@ DB1 = ROOT / "data" / "minute_db" / "pool_1min.sqlite"
 DBD = ROOT / "data" / "minute_db" / "pool_daily.sqlite"
 VIPDOC = ROOT / "data" / "vipdoc"
 
-REC = struct.Struct("<6ifi")  # date,time,open,high,low,close (6x i32) + amount(f32) + volume(i32) = 32B
+REC = struct.Struct("<6ifI")  # date,time,open,high,low,close (6x i32) + amount(f32) + volume(u32) = 32B
+
+VOL_MAX = 4_294_967_295  # uint32 上限
+VOL_CLAMPED = 0  # 钳制计数 (极端天量日)
 
 
 def mkt_of(ts_code: str) -> str:
@@ -71,6 +74,13 @@ def date_only(trade_date) -> int:
 
 
 def pack_rec(date_i: int, time_i: int, o, h, l, c, a, v) -> bytes:
+    global VOL_CLAMPED
+    vi = int(v or 0)
+    if vi < 0:
+        vi = 0
+    elif vi > VOL_MAX:
+        VOL_CLAMPED += 1
+        vi = VOL_MAX
     return REC.pack(
         date_i, time_i,
         int(round((o or 0) * 100)),
@@ -78,7 +88,7 @@ def pack_rec(date_i: int, time_i: int, o, h, l, c, a, v) -> bytes:
         int(round((l or 0) * 100)),
         int(round((c or 0) * 100)),
         float(a or 0.0),
-        int(v or 0),
+        vi,
     )
 
 
@@ -246,11 +256,26 @@ def main() -> None:
         build_lc5(con, index)
         con.close()
     if args.only in (None, "day"):
+        # 前置告警：列出日成交量将触发 uint32 钳制的极端天量标的 (仅大盘股如京东方A)
+        try:
+            _conn = sqlite3.connect(str(DBD))
+            over = _conn.execute(
+                "SELECT ts_code, trade_date, vol FROM bars_daily WHERE vol > ? "
+                "ORDER BY vol DESC LIMIT 20", (VOL_MAX,)
+            ).fetchall()
+            _conn.close()
+            if over:
+                print(f"[warn] {len(over)} 条日线成交量 > uint32 上限({VOL_MAX:,}股)，将钳制到上限：")
+                for c, d, v in over[:10]:
+                    print(f"        {c} {d}: {int(v):,} 股")
+        except sqlite3.OperationalError:
+            pass
         con = sqlite3.connect(str(DBD))
         build_day(con, index)
         con.close()
 
-    # 统计
+    if VOL_CLAMPED:
+        print(f"[warn] 共 {VOL_CLAMPED} 条记录被钳制到 uint32 上限 (极端天量日，单位仍为股)")
     cnt = {"lc1": 0, "lc5": 0, "day": 0, "bars_lc1": 0, "bars_lc5": 0, "bars_day": 0}
     for m in index.values():
         for k in ("lc1", "lc5", "day"):
@@ -262,7 +287,7 @@ def main() -> None:
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "source_1min": str(DB1),
         "source_daily": str(DBD),
-        "format": "32B <6ifi>: date(int),time(int),O/H/L/C(int*100),amount(f32元),vol(int股)",
+        "format": "32B <6ifI>: date(int),time(int),O/H/L/C(int*100),amount(f32元),vol(uint32股)",
         "codes": len(index),
         "counts": cnt,
         "index": index,

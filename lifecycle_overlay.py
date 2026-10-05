@@ -94,6 +94,42 @@ STOCK_THEME = {
     "688183.SH": "AI_SERVER",          # 生益电子 算力PCB
     "300760.SZ": "MEDICAL_DEVICE",     # 迈瑞医疗；非佩雷斯主线，单独主题避免 UNKNOWN
     "300776.SZ": "SEMI_EQUIP",         # 帝尔激光 光伏激光设备
+    # —— 2026-09-15 补录：C2 分类法覆盖 —— 14 只持仓中 7 只缺主题 ——
+    #    背景：9/14 已把 C2 由 FAIL 降 WARN（audit-only 缺口不阻塞主链），但**缺口本身未补**
+    #    ⇒ portfolio_risk 把 7 只并进 UNKNOWN，报出「UNKNOWN 32% > 30%」这条**假 breach**。
+    #    分类依据：data/sector_map.json 的 business/basis 原文 + universe.STOCK_THEME_TAGS；
+    #    两表口径不一致或主业跨链的用 ⚠️ 标出并注明分歧（不擅自替 Kaka 拍板）。
+    #    ⚠️ 补录后 SEMI_EQUIP / OPTICAL 两主题由「藏进 UNKNOWN」变为**显性超限**
+    #       —— 那是本来就存在的集中度，不是新增风险；详见 2026-09-15 复核记录。
+    "688362.SH": "ADV_PACKAGING",  # 甬矽电子 集成电路封装测试（storage_universe 标 HBM_PACKAGING）
+    "688820.SH": "ADV_PACKAGING",  # 盛合晶微 先进封装/晶圆级封装
+    "002008.SZ": "SEMI_EQUIP",     # 大族激光 激光加工设备（同 杰普特/帝尔激光 口径）
+    "301312.SZ": "SEMI_EQUIP",     # 智立方 自动化测试/组装设备（universe: 耦合设备/CPO/排巴检测）
+    "301095.SZ": "SEMI_EQUIP",     # ⚠️待核 广立微 EDA/良率软件+测试芯片；表内无 EDA 主题，暂按设备/工具口径
+    "002428.SZ": "SEMI_MATERIAL",  # ⚠️待核 云南锗业 锗/InP 衬底（同 有研新材 口径，universe 归 InP 磷化铟组）；
+                                   #        sector_map 归 DEFENSE（东财行业=小金属），两表不一致
+    "301486.SZ": "OPTICAL_800G_1P6T",  # ⚠️待核 致尚科技 光纤连接器/光模块结构件（sector_map OPTICAL, confidence=medium）；
+                                       #        universe 标签作「连接器/算力PCB」，两表不一致 —— 归 OPTICAL 会让该主题达 31%
+    # —— 2026-09-15 换仓补录（Kaka 当日回写新持仓；致尚科技/盛合晶微/炬光科技/广立微 已清仓，
+    #    历史条目保留不删，便于回看旧报告）——
+    #    新进 4 只若不补，portfolio_risk / portfolio_rebalance 会把它们并进 UNKNOWN：
+    #    既伪造主题暴露，又可能报出**凭空产生的假 breach**（9/03、9/15 两轮各发生过一次）。
+    #    分类依据：东财 F10 主营原文（RPT_F10_BASIC_ORGINFO.MAIN_BUSINESS）+ data/sector_map.json 的 basis 字段。
+    "688530.SH": "SEMI_MATERIAL",  # 欧莱新材 高性能溅射靶材（半导体显示/集成电路/HJT）；同 江丰电子·有研新材 口径
+    "603650.SH": "SEMI_MATERIAL",  # ⚠️待核 彤程新材 新型化工材料；电子材料板块含半导体光刻胶（北京科华微电子）。
+                                   #        sector_map 归 SEMI(medium)；东财行业="橡胶"是其传统助剂业务，具误导性
+    "688001.SH": "SEMI_EQUIP",     # 华兴源创 工业自动化测试设备/整线（芯片/SIP/模块测试）；同 智立方 口径
+    "603259.SH": "CXO",            # ⚠️待核 药明康德 CRDMO 医药外包；非佩雷斯 AI 主线，
+                                   #        沿用 迈瑞医疗(MEDICAL_DEVICE) 先例单独建主题，避免并进 UNKNOWN
+    # —— 2026-09-16 补录：C2 分类法覆盖 —— 15 只持仓中缺 3 只新票（赛微电子/天通股份/石英股份）——
+    #    同型第三次：不补 ⇒ portfolio_risk 把它们并进 UNKNOWN，主题暴露失真并可能报**假 breach**
+    #    （9/03、9/15 各发生过一次）。分类依据：东财行业字段 f127 + data/sector_map.json 的 basis。
+    "300456.SZ": "SEMI_CHIP",      # 赛微电子 MEMS 晶圆代工/半导体制造（东财行业=半导体）；
+                                   #        与 ADV_PACKAGING/SEMI_EQUIP 都不同，单独按芯片制造口径
+    "600330.SH": "SEMI_MATERIAL",  # ⚠️待核 天通股份 蓝宝石/压电晶体材料 + 晶体生长加工设备
+                                   #        （东财行业="电子化学品Ⅱ"；跨材料与设备两端，此处按材料口径）
+    "603688.SH": "SEMI_MATERIAL",  # ⚠️待核 石英股份 高纯石英砂/石英坩埚（半导体坩埚 + 光伏单晶拉制）；
+                                   #        sector_map 同归 SEMI(medium)，东财行业="非金属材料Ⅱ"具误导性
 }
 
 # 佩雷斯环境 overlay：判定当前处于 AI 安装期狂热段时的规则

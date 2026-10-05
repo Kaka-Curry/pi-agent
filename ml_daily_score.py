@@ -58,6 +58,7 @@ from candidate_score_table import (
     write_candidate_scoreboard_md,
 )
 from phase_label import phase_zh
+import logging
 
 # ── 特征定义（与 phase2_analysis.py / paper_ab_v2.py 保持一致）──
 
@@ -240,6 +241,12 @@ def run_ml_daily_score(l1_snapshot=None, l2_snapshot=None) -> bool:
                      传入时会在HTML报告中显示L1状态卡片和仓位建议。
         l2_snapshot: L2板块轮动快照(SectorRotationSnapshot)，可选。
                      传入时会在HTML报告中显示L2板块温度和因子。
+
+    ⚠️ **铁律 92：不要把 None 当默认值用**。None ⇒ `l1_factor`/`l2_sector_factor`
+    写 **NaN**（可见的「不知道」），而不是 1.0。1.0 是 BULL/WARM 的合法乘数，
+    写进去会与「真的没有体制调制」无法区分 ⇒ 体制调制被静默抹平。
+    独立入口请用 `main()`（它会显式加载落盘快照）；主链用
+    `daily_core.py`（它现算并传快照）。任何新调用方都必须显式提供快照。
     """
     if not ML_MODEL_FUSION_ENABLED:
         print("[ML] ML_MODEL_FUSION_ENABLED=False — skip ML daily scoring")
@@ -316,23 +323,47 @@ def run_ml_daily_score(l1_snapshot=None, l2_snapshot=None) -> bool:
     merged["final_rank"] = merged["final_score"].rank(method="average", pct=True)
 
     # L1×L2 调制：adjusted_score = L1_position × L2_sector × final_score
-    l1_factor = 1.0
-    l2_factor = 1.0
-    if l1_snapshot is not None:
-        l1_factor = l1_snapshot.position_factor
+    # ★ 铁律 92：快照缺失时**不得**退化为 1.0。
+    #   1.0 恰是 BULL 的 position_factor 与 WARM 的板块因子 —— 是**语义完全合法的正常值**，
+    #   事后无法与「真的没有体制调制」区分。2026-09-15 实测：独立入口（不传快照）把主链
+    #   算好的 L1=0.5×L2 调制静默抹平，全池 193 只中 166 只排序改变、最大位移 34 位。
+    #   因此缺失一律写 NaN（可见的「不知道」），并出声。
+    if l1_snapshot is None:
+        print(
+            "[SILENT-FAIL] 未传入 L1 快照 ⇒ l1_factor 写 NaN（禁止用 1.0 冒充："
+            "1.0 是 BULL 的合法乘数，写进去无法与真实值区分）"
+        )
+        l1_factor = np.nan
+    else:
+        l1_factor = float(l1_snapshot.position_factor)
 
     # 计算每只股票的L2板块因子
-    if l2_snapshot is not None:
+    if l2_snapshot is None:
+        print(
+            "[SILENT-FAIL] 未传入 L2 快照 ⇒ l2_sector_factor 写 NaN（禁止用 1.0 冒充："
+            "板块倾斜 HOT+15%/COLD-30% 会被静默取消）"
+        )
+        merged["l2_sector_factor"] = np.nan
+    else:
         try:
-            from l2_sector_rotation import get_sector_factor, _build_sector_map
+            from l2_sector_rotation import get_sector_factor, _build_sector_map, FACTOR_WARM
             sector_map = _build_sector_map()
             merged["l2_sector_factor"] = merged["ts_code"].map(
                 lambda c: get_sector_factor(c, l2_snapshot)
-            ).fillna(L2_FACTOR_WARM if 'L2_FACTOR_WARM' in dir() else 1.0)
-        except Exception:
-            merged["l2_sector_factor"] = 1.0
-    else:
-        merged["l2_sector_factor"] = 1.0
+            )
+            _miss = merged["l2_sector_factor"].isna()
+            if _miss.any():
+                # 板块映射缺口（新增票未收录）——不是「中性」，须出声
+                print(
+                    f"[SILENT-FAIL] {int(_miss.sum())} 只未取到 L2 因子（板块映射缺口，"
+                    f"成员未收录）⇒ 按 WARM={FACTOR_WARM} 计"
+                )
+                merged["l2_sector_factor"] = merged["l2_sector_factor"].fillna(FACTOR_WARM)
+        except Exception as exc:
+            logging.warning(
+                "[SILENT-FAIL] L2 板块因子计算失败，写 NaN（板块倾斜不明，禁止用 1.0 冒充）: %s", exc
+            )
+            merged["l2_sector_factor"] = np.nan
 
     merged["l1_factor"] = l1_factor
     merged["adjusted_score"] = (
@@ -403,7 +434,8 @@ def run_ml_daily_score(l1_snapshot=None, l2_snapshot=None) -> bool:
         try:
             from universe import STOCK_NAME_MAP
             merged["name"] = merged["ts_code"].map(STOCK_NAME_MAP).fillna("")
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] STOCK_NAME_MAP 导入失败，name 置空: %s", exc)
             merged["name"] = ""
     else:
         merged["name"] = merged["name"].fillna("")
@@ -658,12 +690,18 @@ def _generate_daily_ml_html(df: pd.DataFrame, latest_date, train_end: str, l1_sn
                 ret5_pct = f"{float(ret5)*100:+.1f}%" if pd.notna(ret5) else "—"
             except (ValueError, TypeError):
                 ret5_pct = "—"
-            # L2因子颜色
-            l2_color = "#D85A30" if l2_f > 1 else "#1D9E75" if l2_f < 1 else "#888"
+            # L2因子颜色（NaN = 快照缺失，须显式显示为「未知」而非中性）
+            if pd.isna(l2_f):
+                l2_txt = '<span style="color:#FF4444">未知</span>'
+                l1_txt = '<span style="color:#FF4444">N/A</span>'
+            else:
+                l2_color = "#D85A30" if l2_f > 1 else "#1D9E75" if l2_f < 1 else "#888"
+                l2_txt = f'<span style="color:{l2_color}">×{l2_f:.2f}</span>'
+                l1_txt = f"{l1_f:.0%}" if pd.notna(l1_f) else '<span style="color:#FF4444">N/A</span>'
             rows += f"""<tr><td>{i}</td><td>{code}</td><td class="name">{name}</td>
             <td>{v3_s:.3f}</td><td>{ml_r:.3f}</td><td>{final_s:.3f}</td>
             <td><b style="color:#FF4444">{adj_s:.3f}</b></td><td>{adj_r:.3f}</td>
-            <td>{l1_f:.0%}</td><td style="color:{l2_color}">×{l2_f:.2f}</td>
+            <td>{l1_txt}</td><td>{l2_txt}</td>
             <td>{ret5_pct}</td><td>{ob_tag}</td></tr>"""
         return f"""<h2>L1×L2 调制 Top10（最终推荐）</h2>
         <table><thead><tr><th>#</th><th>代码</th><th>名称</th><th>score_v3</th><th>ml_rank</th><th>final_score</th><th>adjusted_score</th><th>adjusted_rank</th><th>L1仓位</th><th>L2板块</th><th>5日涨幅</th><th>超涨</th></tr></thead>
@@ -790,9 +828,99 @@ OFF（regime 关闭或不在 H5 入选）。不新增入选、不改阈值。
 {body}"""
 
 
+def _norm_date(s) -> str:
+    """把 2026-09-14 / 20260914 / 2026/09/14 统一成 8 位数字，便于比较。"""
+    return "".join(ch for ch in str(s) if ch.isdigit())[:8]
+
+
+def _resolve_snapshots(as_of) -> tuple[object | None, object | None]:
+    """独立入口专用：从**落盘快照**读回 L1/L2，并做数据日一致性校验。
+
+    为什么必须这样：`run_ml_daily_score()` 的默认参数是 None，而 None 会让
+    `l1_factor` / `l2_sector_factor` 落到「合法值」1.0，把主链算好的体制调制
+    静默抹平（**铁律 92**）。独立入口自己 `assess_*()` 重算是错误做法 ——
+    那会顺带重写快照、且可能与主链数据日不一致。
+
+    返回 (l1 | None, l2 | None)；unusable 的那个为 None，并在 stdout 出声。
+    """
+    from l1_market_timing import load_snapshot as _l1_load
+    from l2_sector_rotation import load_snapshot as _l2_load
+
+    want = _norm_date(as_of)
+    out: list = []
+    for name, loader in (("L1", _l1_load), ("L2", _l2_load)):
+        snap = loader()
+        if snap is None:
+            # loader 已经打过 [SILENT-FAIL]，这里补一句后果
+            print(f"[SILENT-FAIL] {name} 快照不可用 ⇒ 本次不写 {name} 派生列")
+            out.append(None)
+            continue
+        got = _norm_date(getattr(snap, "trade_date", ""))
+        if not want or not got:
+            print(
+                f"[SILENT-FAIL] {name} 快照数据日无法比对"
+                f"（快照={getattr(snap, 'trade_date', '')!r} / 信号={as_of!r}）⇒ 作废"
+            )
+            out.append(None)
+            continue
+        if got != want:
+            print(
+                f"[SILENT-FAIL] {name} 快照数据日 {got} ≠ 信号数据日 {want} ⇒ 作废"
+                f"（跨日混用会把不同交易日的体制调制乘到当日票上）"
+            )
+            out.append(None)
+            continue
+        out.append(snap)
+    return out[0], out[1]
+
+
 def main() -> int:
-    """独立运行入口。"""
-    success = run_ml_daily_score()
+    """独立运行入口（16:30 自动化步骤 7 等）。
+
+    ★ 铁律 92：必须**显式**把 L1/L2 快照传进去。
+    以前这里是无参 `run_ml_daily_score()` ⇒ l1_factor/l2_sector_factor 恒为 1.0，
+    与主链（`daily_core.py:507-508` 传了快照）产出**同名不同值**的
+    `signal_demo_all.csv` / `signal_demo_top10.csv`，每天 16:30→18:00 一次 1.74× 锯齿。
+    """
+    import argparse
+
+    ap = argparse.ArgumentParser(description="ML 每日跑分（独立入口）")
+    ap.add_argument(
+        "--allow-missing-snapshots",
+        action="store_true",
+        help="快照不可用时仍继续（L1/L2 派生列写 NaN）。默认拒绝执行，避免静默抹平体制调制。",
+    )
+    args, _unknown = ap.parse_known_args()
+
+    # 信号数据日 = 本入口要对齐的那一天
+    signal_path = ROOT / "output" / "signal_demo_all.csv"
+    as_of = ""
+    if signal_path.exists():
+        try:
+            _s = pd.read_csv(signal_path, usecols=["trade_date"])
+            as_of = _s["trade_date"].astype(str).max()
+        except Exception as exc:
+            print(f"[SILENT-FAIL] 无法读取信号数据日（{signal_path.name}）: {exc}")
+    else:
+        print(f"[SILENT-FAIL] 信号文件不存在: {signal_path}")
+
+    l1_snap, l2_snap = _resolve_snapshots(as_of)
+    print(
+        f"[ML] 独立入口快照: 信号数据日={as_of or 'N/A'} | "
+        f"L1={'OK' if l1_snap else 'MISSING'} | L2={'OK' if l2_snap else 'MISSING'}"
+    )
+
+    if (l1_snap is None or l2_snap is None) and not args.allow_missing_snapshots:
+        print(
+            "[SILENT-FAIL] 快照不齐 ⇒ 拒绝执行（不写任何 CSV）。\n"
+            "    理由：本入口会原地重写 signal_demo_all.csv / signal_demo_top10.csv，"
+            "用缺失快照写出的 adjusted_score 是「合法但错误」的数字，事后无法归因。\n"
+            "    处理：先跑主链（run_daily_decision.sh）生成快照；"
+            "确需强行跑请加 --allow-missing-snapshots（派生列将写 NaN）。"
+        )
+        return 1
+
+    success = run_ml_daily_score(l1_snapshot=l1_snap, l2_snapshot=l2_snap)
     return 0 if success else 1
 
 

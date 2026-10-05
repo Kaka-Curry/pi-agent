@@ -47,8 +47,12 @@ from scoring_config import V2_WEIGHT_BY_STANCE
 import backfill_recommendations as BR
 import indicator_incremental_test as IIT
 
-# 与 live 保持一致（live_primary_picks.CARRY_BONUS_ENABLED=True, δ=0.03）
-CARRY = 0.03
+# 滞回值必须**从生产配置读**，不能写死（铁律 48）。此前硬编码 0.03，
+# 注释写着「与 live 保持一致」—— 但靠注释维持一致就是靠不住：
+# 生产一旦调 δ，这里会静默失配，扫描结论随之为另一个系统的结论。
+from live_primary_picks import (CARRY_BONUS_ENABLED as _CB_EN,
+                                CARRY_BONUS_VALUE as _CB_V)
+CARRY = float(_CB_V) if _CB_EN else 0.0
 RECO_LOG = Path("output/reco_performance_log.csv")
 
 

@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from universe import STOCK_NAME_MAP
+import logging
 
 ROOT = Path(__file__).resolve().parent
 LEDGER_PATH = ROOT / "analyst_ledger.json"
@@ -85,7 +86,8 @@ def load_ledger(path: Optional[Path] = None) -> dict[str, Any]:
             data = json.loads(p.read_text(encoding="utf-8"))
             if isinstance(data, dict) and "calls" in data:
                 return data
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] 分析师账本 JSON 解析失败，按空账本继续: %s", exc)
             pass
     return {
         "version": 1,
@@ -108,7 +110,8 @@ def live_regime() -> str:
         lvl = str(g.get("crisis_level") or "").strip()
         if mode:
             return f"{mode}/{lvl}" if lvl else mode
-    except Exception:
+    except Exception as exc:
+        logging.warning("[SILENT-FAIL] live regime 读取失败，返回 unknown: %s", exc)
         pass
     return "unknown"
 
@@ -336,7 +339,7 @@ def _r(x: Optional[float], nd: int = 4) -> Optional[float]:
         return None
     try:
         f = float(x)
-    except Exception:
+    except Exception:  # AUDIT-OK: _r 浮点格式化助手：不可解析返回 None，展示为 -
         return None
     return f if f == f else None
 

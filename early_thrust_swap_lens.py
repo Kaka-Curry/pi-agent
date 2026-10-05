@@ -20,6 +20,7 @@ import pandas as pd
 
 from lot_guard import board_label, feasible_sell_actions, min_unit
 from universe import STOCK_NAME_MAP
+import logging
 
 ROOT = Path(__file__).resolve().parent
 HOLDINGS_PATH = ROOT / "data" / "dual_account_holdings.json"
@@ -123,7 +124,8 @@ def fill_open_days(holdings: list[dict[str, Any]], asof: str) -> list[str]:
             continue
         try:
             dt = datetime.strptime(raw[:10], "%Y-%m-%d")
-        except ValueError:
+        except ValueError as exc:
+            logging.warning("[SILENT-FAIL] filled_at 日期解析失败，该条跳过: %s", exc)
             continue
         if dt >= cut:
             day = dt.strftime("%Y-%m-%d")
@@ -173,7 +175,7 @@ def _f(row: pd.Series | None, col: str) -> float | None:
         return None
     try:
         x = float(row[col])
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _f 取列助手：缺失列返回 None，下游显式判空
         return None
     if pd.isna(x):
         return None

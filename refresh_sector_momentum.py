@@ -97,7 +97,7 @@ def load_rows(path: Path) -> tuple[str, list[dict]]:
 def fnum(x):
     try:
         return float(x)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: fnum 类型转换助手：返回 None，下游显式判空
         return None
 
 

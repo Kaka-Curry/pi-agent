@@ -135,7 +135,7 @@ def _finite(v: Any) -> float | None:
         return None
     try:
         x = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: _finite 数值清洗助手：非有限值返回 None，下游显式判空
         return None
     if not math.isfinite(x):
         return None

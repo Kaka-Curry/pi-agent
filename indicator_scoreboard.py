@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import lifecycle_overlay as life  # 佩雷斯产业生命周期 / 渗透率 overlay（定性框架工程外壳）
+import logging
 
 ROOT = Path(__file__).resolve().parent
 LEDGER_PATH = ROOT / "signal_ledger.json"
@@ -74,7 +75,8 @@ def _load() -> dict[str, Any]:
     if LEDGER_PATH.exists():
         try:
             return json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] 指标账本 JSON 解析失败，按空账本继续: %s", exc)
             pass
     return {"version": 1, "notes": "regime-aware 指标有效性账本", "signals": []}
 
@@ -311,7 +313,8 @@ def load_backtest() -> Optional[dict[str, Any]]:
     if BACKTEST_PATH.exists():
         try:
             return json.loads(BACKTEST_PATH.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] 分环境回测 JSON 解析失败: %s", exc)
             return None
     return None
 
@@ -400,7 +403,8 @@ def load_model_metrics() -> Optional[dict]:
     if MODEL_JSON.exists():
         try:
             return json.loads(MODEL_JSON.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
+            logging.warning("[SILENT-FAIL] 模型指标 JSON 解析失败: %s", exc)
             pass
     return None
 

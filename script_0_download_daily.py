@@ -55,6 +55,8 @@ def main():
     new_data_list = []
     backfill_count = 0
     incremental_count = 0
+    attempted_codes: list[str] = []
+    failed_codes: list[str] = []
 
     # --- 3. 按股票决定全量回补或增量更新 ---
     for i, ts_code in enumerate(CANDIDATE_TS_CODES):
@@ -82,6 +84,7 @@ def main():
             continue
 
         incremental_count += 1 if mode == 'incremental' else 0
+        attempted_codes.append(ts_code)
         print(f"  [ {i+1} / {len(CANDIDATE_TS_CODES)} ] {ts_code} ({mode}) {stock_start} -> {END_DATE}")
         try:
             df = pro.daily(ts_code=ts_code, start_date=stock_start, end_date=END_DATE)
@@ -89,7 +92,21 @@ def main():
                 new_data_list.append(df)
             time.sleep(0.3)
         except Exception as e:
+            failed_codes.append(ts_code)
             print(f"  下载 {ts_code} 时发生错误: {e}")
+
+    # --- 硬失败保护：避免接口异常时静默沿用旧行情（对交易系统是致命的）---
+    if attempted_codes and not new_data_list and len(failed_codes) == len(attempted_codes):
+        print("\n" + "!" * 60)
+        print(f"严重错误：{len(attempted_codes)} 只股票全部下载失败，未获取到任何新行情。")
+        print("拒绝写入（否则会静默沿用旧数据）。请排查：")
+        print("  1) 是否被系统代理污染：Tushare 走明文 HTTP http://api.tushare.pro，")
+        print("     若报 'Expecting value: line 1 column 1 (char 0)'，说明代理转发明文 HTTP 异常。")
+        print("     已由 tushare_secrets.ensure_tushare_no_proxy() 自动绕过；也可在 shell 中：")
+        print("       export no_proxy=\"api.tushare.pro,api.waditu.com\"")
+        print("  2) Token 是否失效 / 积分是否不足（单独跑一次 pro.daily 验证）。")
+        print("!" * 60)
+        raise SystemExit(2)
 
     pool_info = analyze_pool_membership(existing_df)
     print("\n--- 股票池同步检查 ---")

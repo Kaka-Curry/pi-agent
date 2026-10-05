@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping
 
+import logging
+
 import numpy as np
 
 from storage_watchlist import LONG_HOLD_CORE10_CODES
@@ -69,7 +71,7 @@ def _safe_float(val: Any, default: float | None = None) -> float | None:
         if np.isnan(x):
             return default
         return x
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # AUDIT-OK: 类型转换助手，解析失败返回调用方显式传入的 default（默认 None），非伪装正常值
         return default
 
 
@@ -583,7 +585,10 @@ def weak_week_regime_from_paper(paper_df, window: int = 5) -> dict | None:
     """近 window 日 baseline pick_avg_5d 偏弱 → 弱周 regime 提示。"""
     try:
         import pandas as pd
-    except ImportError:
+    except ImportError as exc:
+        logging.warning(
+            "[SILENT-FAIL] pandas 不可用，弱周 regime 判定直接跳过并返回 None"
+            "（与「确无弱周数据」不可区分，下游会当成没有信号）: %s", exc)
         return None
     if paper_df is None or getattr(paper_df, "empty", True):
         return None
@@ -781,5 +786,8 @@ def pd_notna(v) -> bool:
         import pandas as pd
 
         return bool(pd.notna(v))
-    except Exception:
+    except Exception as exc:
+        logging.warning(
+            "[SILENT-FAIL] pandas 不可用，pd_notna 退化为 `v is not None`"
+            "（NaN 会被误判成有效值，下游过滤会放行脏数据）: %s", exc)
         return v is not None
