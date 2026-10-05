@@ -579,7 +579,7 @@ def test_real_repo_production_files_untouched():
     for rel, _, _ in [("universe.py", 0, 0)]:
         pass
     assert (ROOT / "universe.py").exists()
-    assert rs.file_md5(ROOT / "universe.py") == "ede6b6f46678847149e94dfee989c6a2"
+    assert rs.file_md5(ROOT / "universe.py") == ug.MANAGED_POOL_HASH
     assert (ROOT / "data" / "rec_backfill_topN.csv").exists()
     assert (ROOT / "output" / "paper_ab_picks.csv").exists()
     for f in bw.score_history_fingerprints(ROOT):

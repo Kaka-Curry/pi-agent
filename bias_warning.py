@@ -38,9 +38,10 @@ WARNED_ARTIFACTS: tuple[str, ...] = (
 WARNING_FILENAME = "_BIAS_WARNING.md"
 
 #: ⚠️ 2026-09-20：池 193 → 195（新增 300661.SZ 圣邦股份、603156.SH 养元饮品）。下面两个 hash **各司其职，不可合并**：
-#:   POOL_HASH_LIVE            —— 当前 universe.py md5（**生成新警示**时用）
+#:   POOL_HASH_LIVE            —— 当前 universe.py md5（**生成新警示**时用）；2026-10-03 非成分改动后重钉
 #:   POOL_HASH_FROZEN_WARNING  —— 2026-09-19 冻结的那两份 _BIAS_WARNING.md 里嵌入的历史 hash（**校验**用）
-POOL_HASH_LIVE = "ede6b6f46678847149e94dfee989c6a2"
+#: 注：`POOL_HASH_LIVE` 是**文件层**指纹（字节敏感）。成分层权威指纹是 `pool_snapshot.MANAGED_ROSTER_HASH`。
+POOL_HASH_LIVE = "2611eea3595cd6cdae9288fba09731d3"
 POOL_HASH_FROZEN_WARNING = "d68ea7bc304b2302ecad03a5abb0f9dd"
 #: 向后兼容别名（语义 = live）
 CURRENT_193_POOL_HASH = POOL_HASH_LIVE

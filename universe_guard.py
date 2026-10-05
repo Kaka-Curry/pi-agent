@@ -11,7 +11,9 @@
 --------
 1. 必填字段齐全且非空：`universe_id`、`pool_hash`、`pool_known_at`、`bias_flags`
 2. `CURRENT_193_BACKFILL` 的 `pool_hash` **必须**等于当前 `universe.py` 的 md5
-   （受管值 `ede6b6f46678847149e94dfee989c6a2`；2026-09-20 池 193→195 后更新，历史值 `d68ea7bc304b2302ecad03a5abb0f9dd`/`82fb30ca468cbdb3ddf079b6ca399f2f` 仅存于冻结警示与既有 manifest）
+   （受管值 `2611eea3595cd6cdae9288fba09731d3`；2026-10-03 **非成分改动**后重钉，成分层指纹
+   `pool_snapshot.MANAGED_ROSTER_HASH` 未变；历史值 `d68ea7bc…`/`82fb30ca…`/`ede6b6f4…`
+   仅存于冻结警示与既有 manifest）
 3. 声称 PIT（`universe_id` 含 `POOL_SNAPSHOT`/`PIT`，或 `is_pit=true`）时，
    **必须**给 `snapshot_id`，且该 snapshot_id 必须存在于 `chain.jsonl`
 4. `pool_hash` 必须是合法 md5（32 位十六进制）

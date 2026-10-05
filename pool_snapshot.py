@@ -48,10 +48,25 @@ SNAPSHOT_ID_PREFIX = "POOLSNAP-"
 SNAPSHOT_SUFFIX = ".parquet"
 FAILED_SUFFIX = ".FAILED"
 
+#: ★ 池冻结是**双层**的（2026-10-05 裁决；依据见
+#:   `control_plane/registry/POOL_HASH_RECONCILIATION_20261003.md`）：
+#:   成分层 `MANAGED_ROSTER_HASH` —— **权威**，只吃成员代码集合，抗简称/注释/格式等行政性改字；
+#:   文件层 `MANAGED_POOL_HASH`     —— **完整性**，吃整文件字节，对任何改动都敏感。
+#:   ⇒ 文件层一变**不等于**池变了；必须先用 roster 层判定，再决定是「重钉」还是「人工对账」。
+#:
 #: `universe.py` 的受管 md5（D10=a）。任何校验都不得绕过这一条。
-#: 2026-09-20：池 193 → 195（新增 300661.SZ 圣邦股份、603156.SH 养元饮品），hash 随之更新。
-#: 历史 hash `d68ea7bc304b2302ecad03a5abb0f9dd` 仅保留在 2026-09-19 冻结的 _BIAS_WARNING.md 与既有实验 manifest 中，两者不可互换。
-MANAGED_POOL_HASH = "ede6b6f46678847149e94dfee989c6a2"
+#: hash 沿革：
+#:   `d68ea7bc…`（193 池）→ `82fb30ca…`（194，+300661.SZ）
+#:   → `ede6b6f4…`（195，+603156.SH；2026-09-20）
+#:   → `2611eea3…`（2026-10-03 **非成分改动**：300223.SZ 简称 北京君正→君正股份 + 一处注释；
+#:      roster_hash 未变 = `a8e67446…` ⇒ 成分零变化）
+#: 历史 hash `d68ea7bc…` 仅保留在 2026-09-19 冻结的 _BIAS_WARNING.md 与既有实验 manifest 中，两者不可互换。
+MANAGED_POOL_HASH = "2611eea3595cd6cdae9288fba09731d3"
+
+#: `universe.py` 成员集合的 SHA256（= `roster_hash(CANDIDATE_STOCKS 的代码)`）—— **成分层权威指纹**。
+#: 2026-09-21 池定型为 195 起 = `a8e67446…`，必须与 PIT 链末条 `roster_hash` 逐字相同。
+#: 简称 / 注释 / 格式等**非成分**改动不得改变本值；本值一变即为真池变更，必须走人工对账。
+MANAGED_ROSTER_HASH = "a8e6744621180ae347419afe4b1b291487d64bde120338928c95e3057941f5e7"
 
 #: 当前生产池规模。变更池子必须同步更新，否则 `load_universe_members` 报错。
 EXPECTED_MEMBER_COUNT = 195

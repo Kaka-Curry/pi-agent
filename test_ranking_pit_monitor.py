@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import pool_snapshot as ps  # noqa: E402
 import ranking_pit_monitor as mon  # noqa: E402
 
 D0 = "20260916"
@@ -635,7 +636,12 @@ def test_real_repo_readonly_invariants():
 
 
 def test_real_repo_universe_hash_unchanged():
-    assert mon._md5(ROOT / "universe.py") == "ede6b6f46678847149e94dfee989c6a2"
+    """文件层指纹跟随**唯一权威常量**，不重复硬编码字面量（2026-10-05 去字面量）。
+
+    字面量散落在 4 个文件里时，一次非成分改动会以 24 个零散失败呈现、掩盖真因；
+    收敇到唯一常量后，同类漂移只由 `test_pool_hash_freeze.py` 单点报出。
+    """
+    assert mon._md5(ROOT / "universe.py") == ps.MANAGED_POOL_HASH
 
 
 def test_real_repo_pit_counts():

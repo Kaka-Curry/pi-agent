@@ -122,7 +122,7 @@ def test_universe_json_declares_required_bias_flags(universe_json):
                 "UNIVERSE_BETA", "INDUSTRY_NON_PIT"}
     assert required.issubset(set(universe_json["bias_flags"]))
     assert universe_json["universe_id"] == "CURRENT_193_BACKFILL"
-    assert universe_json["pool_hash"] == "ede6b6f46678847149e94dfee989c6a2"
+    assert universe_json["pool_hash"] == ug.MANAGED_POOL_HASH  # 声明字段跟随活值（2026-10-05 去字面量）
     assert universe_json["pool_known_at"] == "2026-08-28"
 
 
@@ -451,7 +451,7 @@ def test_inputs_untouched_by_module_use(mod):
     _ = mod.stats_block(pd.Series([0.01, -0.02] * 40), "smoke")
     after = {t: _fp(t) for t in targets}
     assert before == after, "只读使用不得改动任何输入文件"
-    assert hash_before == "ede6b6f46678847149e94dfee989c6a2"
+    assert hash_before == ps.MANAGED_POOL_HASH
 
 
 def test_manifest_declares_inputs_untouched(manifest):
@@ -552,20 +552,31 @@ def test_manifest_hash_stable(manifest):
       - `pool_hash_expected`（声明字段）→ 已更新为新 hash；
       - `pool_hash_before` / `pool_hash_after`（历史 run 值）→ **保留旧 hash 不改**；
       - `_migration_20260920` → 记录迁移前后的 hash，便于审计。
+
+    ★ 2026-10-05 修正：此前把**历史审计事实** `_migration_20260920.new_pool_hash` 也钉在
+    `ps.MANAGED_POOL_HASH` 上 —— 那是错的：一旦 universe.py 发生**非成分**改动，历史迁移记录
+    就被迫「漂移」成新值，审计链失真。现在历史块钉死当时的字面值（**更强**，防事后篡改），
+    只有**最新一次**迁移块 `_migration_20261003` 的 `new_pool_hash` 跟随活值。
     """
     assert manifest["pool_hash_before"] == manifest["pool_hash_after"]
     assert manifest["pool_hash_stable"] is True
     assert manifest["pool_hash_expected"] == ps.MANAGED_POOL_HASH
     mig = manifest["_migration_20260920"]
     assert mig["old_pool_hash"] == manifest["pool_hash_before"]
-    assert mig["new_pool_hash"] == ps.MANAGED_POOL_HASH
+    # 历史事实：钉死 2026-09-20 当时的产物值，不得跟随活常量
+    assert mig["new_pool_hash"] == "ede6b6f46678847149e94dfee989c6a2"
     assert mig["from"] == "193" and mig["to"] == "195"
     assert set(mig["added"]) == {"300661.SZ 圣邦股份", "603156.SH 养元饮品"}
     # 两步迁移链：193 --(300661)--> 194 --(603156)--> 195
     steps = mig["steps"]
     assert [x["to_count"] for x in steps] == ["194", "195"]
     assert steps[0]["to_hash"] == steps[1]["from_hash"]
-    assert mig["new_pool_hash"] == steps[-1]["to_hash"] == ps.MANAGED_POOL_HASH
+    assert mig["new_pool_hash"] == steps[-1]["to_hash"]
+    # 最新一次迁移块才是「活声明」：必须跟随 MANAGED_POOL_HASH
+    latest = manifest["_migration_20261003"]
+    assert latest["new_pool_hash"] == ps.MANAGED_POOL_HASH
+    assert latest["prev_pool_hash"] == mig["new_pool_hash"]
+    assert latest["roster_hash_unchanged"] is True, "2026-10-03 改动必须被记录为成分未变"
     assert ps.EXPECTED_MEMBER_COUNT == 195
 
 
