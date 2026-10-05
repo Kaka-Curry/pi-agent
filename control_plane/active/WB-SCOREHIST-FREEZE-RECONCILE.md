@@ -8,6 +8,14 @@
 - Scope class: 数据层口径对账 + 守卫判据对齐
 - Approval ceiling: **D**（判据口径变更 + 受守护数据文件相关写入）
 - Canonical repository: `/Users/kaka/stock 0518/adaptive_factor_search`
+- ★ **交付通道（已实证，2026-10-06）**：根目录任务单 **`WORKBUDDY_FREEZE_RECONCILE_TASK_20261006.md`**。
+  依据：`SYSTEM_ROLE_CONTRACT.md` 规定 WorkBuddy 无控制面执行授权，数据活走「**日链 + 已发布任务包**」；
+  而 `control_plane/hermes_dispatcher_bridge.py` 的终点是 **Hermes**，且其路径白名单仅
+  `control_plane/ tests/ docs/` —— **载不动需要写 `data/`、`output/` 的本任务**（会被拒）。
+  ⇒ 本卡是**治理记录**，根目录任务单是**投递载体**。二者内容一致、互为引用。
+  通道有效性证据：2026-09-20 的根目录任务单确实被执行过 ——
+  `output/research/tech_route_evidence_proposal_20260920.json` 内 `generated_by = "workbuddy"`（该单 §9），
+  `data/theme_tag_evidence.json::records` 31 条（该单 §8）。
 
 ## 0. 为什么是 WorkBuddy
 

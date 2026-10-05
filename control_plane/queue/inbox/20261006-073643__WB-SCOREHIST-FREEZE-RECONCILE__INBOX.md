@@ -8,6 +8,7 @@
 - Route status: NOT_ROUTED（**刻意停留 inbox**）
 - Assigned agent（建议）: **WorkBuddy — 数据与文件**
 - Source of truth: `control_plane/active/WB-SCOREHIST-FREEZE-RECONCILE.md`
+- ★ 投递载体（WorkBuddy 实际取活处）: `WORKBUDDY_FREEZE_RECONCILE_TASK_20261006.md`（项目根）
 - Governance note: 本卡是「已发布任务包」形式的投递记录，**本身不授予执行权**。
 
 ## Objective（一行）
