@@ -1,0 +1,101 @@
+[update_vipdoc 2026-09-28 15:31:30] start
+[1/3] 分钟线 akshare 近端拉取
+[akshare] 全池 195 只 → /Users/kaka/stock 0518/adaptive_factor_search/data/minute_db/pool_1min.sqlite
+  [1/195] 000021.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [2/195] 000048.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [3/195] 000725.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [4/195] 000963.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [5/195] 000988.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [6/195] 001309.SZ (库内历史日=12)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [7/195] 002008.SZ (库内历史日=10)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [8/195] 002012.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [9/195] 002130.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [10/195] 002222.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [11/195] 002240.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [12/195] 002281.SZ (库内历史日=11)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [13/195] 002317.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9
+  [14/195] 002371.SZ (库内历史日=9)
+Exception ignored in: <function MiniRacer.__del__ at 0x10b9319e0>
+Traceback (most recent call last):
+  File "/Users/kaka/miniconda3/lib/python3.13/site-packages/py_mini_racer/py_mini_racer.py", line 315, in __del__
+    self.ext.mr_free_context(getattr(self, "ctx", None))
+AttributeError: 'NoneType' object has no attribute 'mr_free_context'
+    +1970 rows days=9

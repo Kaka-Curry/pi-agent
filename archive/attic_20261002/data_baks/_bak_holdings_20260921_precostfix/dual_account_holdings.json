@@ -1,0 +1,191 @@
+{
+  "asof": "20260921",
+  "updated": "20260921",
+  "note": "2026-09-21 由 stock-selector 网页交易录入回写：进取 8 只 + 稳健 4 只（原文件已备份至 _bak_holdings_20260921/）",
+  "aggressive": {
+    "capital": 44607892.96,
+    "holdings": [
+      {
+        "ts_code": "688001.SH",
+        "name": "华兴源创",
+        "shares": 670.0,
+        "role": "unknown",
+        "cost_price": 73.3686,
+        "last_price": 75.17,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 15034.0,
+        "shares_estimated": false,
+        "weight_pct": 13.41,
+        "pnl_pct": 4.4
+      },
+      {
+        "ts_code": "002916.SZ",
+        "name": "深南电路",
+        "shares": 100.0,
+        "cost_price": 382.69,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 395.02,
+        "pnl_pct": 3.22,
+        "market_value": 39502.0,
+        "weight_pct": 35.24
+      },
+      {
+        "ts_code": "688700.SH",
+        "name": "东威科技",
+        "shares": 200.0,
+        "role": "unknown",
+        "cost_price": 65.59,
+        "last_price": 64.68,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 12936.0,
+        "shares_estimated": false,
+        "weight_pct": 11.54,
+        "pnl_pct": -1.39
+      },
+      {
+        "ts_code": "601869.SH",
+        "name": "长飞光纤",
+        "shares": 100.0,
+        "role": "unknown",
+        "cost_price": 463.08,
+        "last_price": 458.99,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 45899.0,
+        "shares_estimated": false,
+        "weight_pct": 40.95,
+        "pnl_pct": -0.88
+      },
+      {
+        "ts_code": "688766.SH",
+        "name": "普冉股份",
+        "shares": 206.0,
+        "cost_price": 431.0,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "300567.SZ",
+        "name": "精测电子",
+        "shares": 200.0,
+        "cost_price": 216.345,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688535.SH",
+        "name": "华海诚科",
+        "shares": 400.0,
+        "cost_price": 110725.0,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "002281.SZ",
+        "name": "光迅科技",
+        "shares": 200.0,
+        "cost_price": 194.93,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      }
+    ],
+    "invested": 113371.0,
+    "invested_pct": 101.14,
+    "cash": -1276.0,
+    "cash_pct": -1.14,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "stable": {
+    "capital": 86318.88,
+    "holdings": [
+      {
+        "ts_code": "600488.SH",
+        "name": "津药药业",
+        "shares": 2800.0,
+        "cost_price": 6.2846,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "002821.SZ",
+        "name": "凯莱英",
+        "shares": 100.0,
+        "cost_price": 186.82,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "300760.SZ",
+        "name": "迈瑞医疗",
+        "shares": 100.0,
+        "cost_price": 157.23,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "600186.SH",
+        "name": "莲花控股",
+        "shares": 2700.0,
+        "cost_price": 12.71,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false
+      }
+    ],
+    "invested": 0.0,
+    "invested_pct": 0.0,
+    "cash": 20539.0,
+    "cash_pct": 100.0,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "confirmed_at": "2026-09-21 20:48:59",
+  "confirmed_by": "stock-selector（网页交易录入）",
+  "price_asof": "20260921",
+  "price_note": "20260921 由 refresh_prices 刷新 last_price/市值；asof 仍是成交回写日，不是行情日。",
+  "capital_note": "进取 347,209.26 + 稳健 66,214.00 = 413,423.26；Kaka 2026-09-16 选择「按新持仓成本重算」，未增资。",
+  "changes_vs_20260915": {
+    "added_aggressive": [
+      "300456.SZ 赛微电子",
+      "600330.SH 天通股份",
+      "603688.SH 石英股份"
+    ],
+    "removed_aggressive": [
+      "603259.SH 药明康德（200 股 @开盘 156.13）",
+      "600176.SH 中国巨石（300 股 @开盘 47.09）"
+    ],
+    "removed_reason": "Kaka 2026-09-16 指示「其他清仓股按开盘价卖出」。",
+    "intraday_roundtrip": "688001.SH 华兴源创：卖 920 股@62.944 → 买回 200 股@65.21 （⚠️ Kaka 首版写 922 股 > 账本 920 股，当场确认为 920）",
+    "reduced": [
+      "688700.SH 东威科技: 843 股 @65.503 → 643 股 @65.391（−200 股 @开盘 66.10）",
+      "688807.SH 优迅股份: 231 股 @327.356 → 200 股 @327.356（−31 股 @开盘 322.07）"
+    ],
+    "increased": [
+      "688362.SH 甬矽电子: 200 股 @57.805 → 205 股 @57.780（+5 股 @56.78）"
+    ],
+    "stable_change": "无操作（云南锗业 / 智立方 / 三环集团 均不变）"
+  },
+  "asof_note": "asof = 日历口径最近交易日（20260921）；updated = 记录回写日（20260921）；今天为交易日"
+}

@@ -1,0 +1,198 @@
+{
+  "asof": "20260928",
+  "updated": "20260928",
+  "note": "2026-09-28 由 stock-selector 网页交易录入回写：进取 8 只 + 稳健 3 只（原文件已备份至 _bak_holdings_20260928/）",
+  "aggressive": {
+    "capital": 315641.62,
+    "holdings": [
+      {
+        "ts_code": "002916.SZ",
+        "name": "深南电路",
+        "shares": 100.0,
+        "cost_price": 382.69,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 370.98,
+        "pnl_pct": -3.06,
+        "market_value": 37098.0,
+        "weight_pct": 9.28
+      },
+      {
+        "ts_code": "688700.SH",
+        "name": "东威科技",
+        "shares": 200.0,
+        "role": "unknown",
+        "cost_price": 65.59,
+        "last_price": 61.92,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 12384.0,
+        "shares_estimated": false,
+        "weight_pct": 3.1,
+        "pnl_pct": -5.6
+      },
+      {
+        "ts_code": "688766.SH",
+        "name": "普冉股份",
+        "shares": 206.0,
+        "cost_price": 431.0,
+        "price_source": "stock-selector_trade_entry;close_20260921(stock-selector data_cache/daily)",
+        "filled_at": "20260921",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 379.57,
+        "market_value": 78191.42,
+        "weight_pct": 19.57,
+        "pnl_pct": -11.93
+      },
+      {
+        "ts_code": "688337.SH",
+        "name": "普源精电",
+        "shares": 391.0,
+        "cost_price": 51.81,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260928",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "300782.SZ",
+        "name": "卓胜微",
+        "shares": 100.0,
+        "cost_price": 71.6,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260928",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688120.SH",
+        "name": "华海清科",
+        "shares": 201.0,
+        "cost_price": 245.387,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260928",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688548.SH",
+        "name": "广钢气体",
+        "shares": 298.0,
+        "cost_price": 32.98,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260928",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688795.SH",
+        "name": "摩尔线程",
+        "shares": 212.0,
+        "cost_price": 419.34,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260928",
+        "role": "unknown",
+        "shares_estimated": false
+      }
+    ],
+    "invested": 357976.82,
+    "invested_pct": 89.59,
+    "cash": 41604.54,
+    "cash_pct": 10.41,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "stable": {
+    "capital": 25363.0,
+    "holdings": [
+      {
+        "ts_code": "300223.SZ",
+        "name": "君正股份",
+        "shares": 100.0,
+        "cost_price": 150.19,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260922",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 132.26,
+        "pnl_pct": -11.94,
+        "market_value": 13226.0,
+        "weight_pct": 18.64
+      },
+      {
+        "ts_code": "300238.SZ",
+        "name": "冠昊生物",
+        "shares": 300.0,
+        "cost_price": 12.1,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260923",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 12.1,
+        "pnl_pct": null,
+        "market_value": 3630.0,
+        "weight_pct": 5.12
+      },
+      {
+        "ts_code": "300442.SZ",
+        "name": "润泽科技",
+        "shares": 100.0,
+        "cost_price": 67.14,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "20260923",
+        "role": "unknown",
+        "shares_estimated": false,
+        "last_price": 65.05,
+        "pnl_pct": -3.11,
+        "market_value": 6505.0,
+        "weight_pct": 9.17
+      }
+    ],
+    "invested": 63835.0,
+    "invested_pct": 89.96,
+    "cash": 7128.0,
+    "cash_pct": 10.04,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "confirmed_at": "2026-09-28 20:37:28",
+  "confirmed_by": "stock-selector（网页交易录入）",
+  "price_asof": "20260928",
+  "price_note": "20260928 由 refresh_prices 刷新 last_price/市值；asof 仍是成交回写日，不是行情日。",
+  "capital_note": "进取 347,209.26 + 稳健 66,214.00 = 413,423.26；Kaka 2026-09-16 选择「按新持仓成本重算」，未增资。",
+  "changes_vs_20260915": {
+    "added_aggressive": [
+      "300456.SZ 赛微电子",
+      "600330.SH 天通股份",
+      "603688.SH 石英股份"
+    ],
+    "removed_aggressive": [
+      "603259.SH 药明康德（200 股 @开盘 156.13）",
+      "600176.SH 中国巨石（300 股 @开盘 47.09）"
+    ],
+    "removed_reason": "Kaka 2026-09-16 指示「其他清仓股按开盘价卖出」。",
+    "intraday_roundtrip": "688001.SH 华兴源创：卖 920 股@62.944 → 买回 200 股@65.21 （⚠️ Kaka 首版写 922 股 > 账本 920 股，当场确认为 920）",
+    "reduced": [
+      "688700.SH 东威科技: 843 股 @65.503 → 643 股 @65.391（−200 股 @开盘 66.10）",
+      "688807.SH 优迅股份: 231 股 @327.356 → 200 股 @327.356（−31 股 @开盘 322.07）"
+    ],
+    "increased": [
+      "688362.SH 甬矽电子: 200 股 @57.805 → 205 股 @57.780（+5 股 @56.78）"
+    ],
+    "stable_change": "无操作（云南锗业 / 智立方 / 三环集团 均不变）"
+  },
+  "asof_note": "asof = 日历口径最近交易日（20260928）；updated = 记录回写日（20260928）；今天为交易日",
+  "_cost_fix_log": [
+    {
+      "ts_code": "688535.SH",
+      "field": "cost_price",
+      "old": 110725.0,
+      "new": 110.725,
+      "reason": "录入小数点错位（110725→110.725）；美股? 真实成交价≈110.7",
+      "at": "2026-09-21T20:53:45"
+    }
+  ],
+  "data_fix_note": "2026-09-21 修正 688535.SH cost_price 小数点错位并重算 capital/weight_pct/market_value/pnl_pct（依据 A 侧 20260921 收盘）"
+}

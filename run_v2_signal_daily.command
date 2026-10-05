@@ -45,6 +45,16 @@
 
 set -euo pipefail
 
+# --- 代理绕过（必需，勿删）---
+# Tushare Pro 使用明文 HTTP（http://api.tushare.pro）。本机若开启系统代理
+# （Clash 类，127.0.0.1:7899），明文 HTTP 经代理转发时响应体会被污染：
+# 正文开头混入上游状态行/响应头（"HTTP/1.1 200 OK..."），requests 解析 JSON 即报
+#   Expecting value: line 1 column 1 (char 0)
+# 导致行情下载全量失败。把 tushare 域名加入 no_proxy 强制直连。
+TUSHARE_DIRECT_HOSTS="api.tushare.pro,api.waditu.com"
+export NO_PROXY="${NO_PROXY:+${NO_PROXY},}${TUSHARE_DIRECT_HOSTS}"
+export no_proxy="${no_proxy:+${no_proxy},}${TUSHARE_DIRECT_HOSTS}"
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEFAULT_PROJECT="/Users/kaka/stock 0518/adaptive_factor_search"
 STOCK_ROOT="/Users/kaka/stock 0518"

@@ -87,3 +87,26 @@ FAILED test_ranking_snapshot.py::test_real_repo_production_files_untouched
 | CAND-05 | `execution_agent` 越受控词汇（`Claude Code`/`Perplexity`/`perplexity`） | 6 | WARN | 全部在 `completed/`；受控词汇由本卡（2026-09-27）引入，不追溯历史卡。 |
 | CAND-06 | `allowed_paths` 越信封（`output/audit/`、`.venv/`、`requirements.txt`、`pyproject.toml`） | 5 | WARN | 信封为后置治理模型，历史卡按旧口径授权。 |
 | CAND-07 | lane 内非卡残留：`.json.promoted`×3、`.DS_Store`×2 | 5 | WARN | `.promoted` 为提升后未清原件（`CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA` 同名存在于 3 个 lane）；清理属归档治理，须先定口径。 |
+
+---
+
+## 附：2026-09-29 A-1b `revision` 语义独立复核（**候选**，尚未定为 blocker）
+
+来源：`control_plane/reports/POLARIS_A1B_REVISION_VERIFICATION_20260929.md`（14,519 B / 只读复核件）。
+方法：18 卡逐卡键枚举 + `control_plane/**/*.py` 全量扫描（35 文件）+ 两契约件逐字节哈希 + `git log` 定因。**本件只登记，不修复。**
+
+| 候选 | 内容 | 定级 | 为何尚未登记为 blocker |
+|---|---|---|---|
+| CAND-08 | **契约层同时声明两个派发入口**：`contracts/hermes_bridge_task.schema.json` 的 `x-control-plane.dispatch_entrypoint = "task_dispatcher.dispatch_card"`，与 A-1c FINAL 定裁「`runtime/polaris_queue_runner.py` 为唯一受控 dispatcher path」冲突。**A-1b 的 `change_plan[1]` 正要修改同一文件** ⇒ 不对齐则会把 A-1c 定裁在契约层抹掉。 | **WARN→高** | 尚无双入口实际并存（现网只有 `polaris_queue_runner` 在跑）；属**落地 A-1b 时的同批对齐项**，建议并入 `change_plan[1]`，不单独开卡。 |
+| CAND-09 | **A-1b DRAFT 自身 `pending_owner_rulings` 残块**：仍列 R-A1b-1…4 四问，而同文件 `owner_rulings_incorporated` 已标 4 条全部裁定（2026-09-27）。两块自相矛盾 ⇒ 下游（含 B-3 挂起条件）会误判「仍缺 4 条裁决」。 | **WARN** | 属草案内部残留，随 A-1b 新 revision 一并清理；不改既有件（只增不改）。 |
+
+**同批事实更正（草案记值已过期，勿再引用）**
+
+| 事实 | 草案记 | 2026-09-29 实测 | 定因 |
+|---|---|---|---|
+| F-6 代码消费者 | 0 命中 | **1 命中**（`runtime/check_lifecycle_canonicalization_readonly.py:273`，只读） | A-1a 产物后于起草时点 |
+| F-7 工具快照 | 148 行 / 5,360 B / `325df128…5ccd9` | **158 行 / 6,087 B / `76ea4a19…9165f`**；且**冻结已落地**（`authorization_write='forbidden_by_owner_decision_20260928'`） | 提交 `e3bf47a`（主人 2026-09-28 裁定甲） |
+| F-12 旁注 | 「另 15 张…在 completed/」 | **应为 9**（与同卡 F-13 的 True 10−1 自洽）| 草案内部笔误 |
+| F-13 授权分布 | True 10 / False 8 | **True 13 / False 5**（completed 9 + executing 3 + ready 1）| 提交 `e202a9b`（主人逐字「追认授权」） |
+
+**净影响**：A-1b 实施面**缩小 1 项**（`change_plan[7]` 冻结改动已由 `e3bf47a` 完成，A-1b 只需补回归断言）；清点数字须更正 1 处、事实须更正 4 条、新发现须并入 2 条。设计本体（`revision_model` / payload 子集口径 / `legacy_handling` / `revision_authority`）**未被漂移触及**。

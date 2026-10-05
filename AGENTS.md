@@ -5,7 +5,11 @@
 
 ## 角色
 
-你是系统审计与运维修补 agent，不是交易员，不给买卖指令。
+席位以 `SYSTEM_ROLE_CONTRACT.md`（2026-10-02）为准。
+
+- 本文件的默认读者是 DSH / 工程修补会话：做审计和运维修补，不给买卖指令。
+- 对 kaka 讲持仓的会话是小7（组合研究员），建议可以给，下单不代做。
+- 不要把本会话签成 Hermes，也不要写成「Hermes（小7）」。
 
 ## 禁止
 
@@ -24,7 +28,7 @@
 
 ## 持仓事实源
 
-权威持仓 = `data/dual_account_holdings.json`。改仓后必须同步 `data/holdings.json` 与复盘规则，禁止只改其中一份。
+北极星认 `data/dual_account_holdings.json`。名单只经 stock-selector `agent/workbuddy_sync.py` 的 `pull` / `push` 改（`push` 大量删除默认拒绝）。`data/holdings.json` 只刷价格，不当名单。禁止手改 dual 的股数、成本、账户。角色与交接以 `SYSTEM_ROLE_CONTRACT.md` 为准。
 
 ## 数据口径
 

@@ -1,0 +1,236 @@
+{
+ "schema_version": "1.0",
+ "id": "POLARIS-SCORE-V3-ATTRIBUTION-V1",
+ "task_id": "POLARIS-SCORE-V3-ATTRIBUTION-V1",
+ "title": "score_v3 两段扣减归因：base→raw→final，不改打分数学",
+ "requested_by": "DSH",
+ "forwarded_by": "kaka",
+ "objective": "在现有 score_v3 管线上追加 base→raw、raw→final 两段扣减，以及扣减来自哪条规则。不改任何分数数值。",
+ "objective_frozen_statement": "Observability only. score_v3 on the default path must be bitwise unchanged. Expose all three consecutive transformations (factor-filter delta, CTA-blend delta, risk-pipeline delta) plus a residual column that must be zero within 1e-9, so the final score is reproducible from its parts and any future stage addition surfaces as a non-zero residual. The CTA-blend stage must be represented even though V3_CTA_BLEND_ENABLED is currently False: its being off is a runtime state, not an invariant. No weight, blend, regime, clip, threshold, or stage-order change; no production switch is flipped.",
+ "status": "awaiting_approval",
+ "bucket": "awaiting_approval",
+ "task_mode": "PROPOSAL_ONLY",
+ "execution_authorized": false,
+ "execution_agent": "Cursor",
+ "dispatchable": false,
+ "approval_ceiling": "B",
+ "priority": "P1",
+ "risk_class": "B",
+ "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+ "created_at": "2026-10-05T10:14:00+08:00",
+ "updated_at": "2026-10-05T10:14:00+08:00",
+ "needs_ranking_evidence": false,
+ "waiver_note": "kaka 2026-10-05 的豁免登记在 stock-selector/governance/evidence/evidence_waivers.yaml，waiver_id=W-0001-score-v3-design-window-venue（条件里亦称 W-0001）。豁免不授权本卡开工。授权仍须 kaka 把本卡提升为 ready 并填写 authorization。豁免也不替代 250 天 PIT 快照（登记时 RANKSNAP 为 6/250）。",
+ "why_this_order": "第三方现在只能看到 score_v3_base 与最终 score_v3。看不到中间被扣了多少、被哪条规则扣的。没有这段归因，权重改动和下游过滤就分不开。所以本卡先于 POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1。",
+ "verified_anchors": [
+  {
+   "file": "scoring_v3.py",
+   "symbol": "blend_score_v3_components",
+   "lines": "185-204",
+   "note": "默认权重取自 :200-204"
+  },
+  {
+   "file": "scoring_v3.py",
+   "symbol": "apply_score_v3_columns",
+   "lines": "331,347-351,367-369",
+   "note": "已写入 score_v3_base、score_v3_raw、score_v3；没有逐规则扣减列"
+  },
+  {
+   "file": "v3_factor_filter.py",
+   "symbol": "apply_v3_factor_filter",
+   "lines": "16-40",
+   "note": "弱因子分位被 clip 到 cap，这是 base→raw"
+  },
+  {
+   "file": "v3_risk_controls.py",
+   "symbol": "apply_risk_caps",
+   "lines": "114-126",
+   "note": "inertia / crash / crowding。crowding 的 audit=True 返回值目前被丢弃"
+  },
+  {
+   "file": "v3_risk_controls.py",
+   "symbol": "apply_v3_risk_pipeline",
+   "lines": "129-154",
+   "note": "返回最终分"
+  },
+  {
+   "file": "v3_factor_slow.py",
+   "symbol": "_apply_filter_by_date",
+   "lines": "346,357",
+   "note": "同一顺序的真实调用点：先 filter 再 risk"
+  },
+  {
+   "file": "compare_v3_yesterday_today.py",
+   "symbol": "base/raw/final",
+   "lines": "124-126",
+   "note": "最小可读样例"
+  },
+  {
+   "file": "scoring_common.py",
+   "symbol": "V3_SCORE_COLS",
+   "lines": "259-278",
+   "note": "已含 base/raw/final 等中间列。本卡不得再加一遍这些列"
+  }
+ ],
+ "allowed_paths": [
+  "scoring_v3.py",
+  "scoring_common.py",
+  "v3_risk_controls.py",
+  "tests/",
+  "control_plane/receipts/"
+ ],
+ "targets": [
+  "scoring_v3.py",
+  "scoring_common.py",
+  "v3_risk_controls.py",
+  "tests/test_score_v3_attribution.py",
+  "control_plane/receipts/POLARIS-SCORE-V3-ATTRIBUTION-V1_receipt.md"
+ ],
+ "change_plan": [
+  {
+   "n": 1,
+   "file": "scoring_v3.py",
+   "loc": "apply_score_v3_columns，base 已在 :331，raw 已在 :347-351，final 已在 :367-369",
+   "do": "只追加归因列，不改 base/raw/final 的计算式。**链路是三段，不是一个等式**：①filter 段：score_v3_attr_filter_delta = score_v3_raw - score_v3_base；score_v3_attr_filter_hit = raw < base。②CTA 段（scoring_v3.py:357-365）：score = raw.copy()，当 V3_CTA_BLEND_ENABLED and cfg['enabled'] and 'score_cta_norm' in sub.columns 时 score = (1-w)*score + w*cta ⇒ score_v3_attr_cta_delta = score - score_v3_raw（未启用时恒为 0，但**列必须存在**）。③risk 段：传给 apply_v3_risk_pipeline 的是 **score 而不是 raw**（:367），故 score_v3_attr_risk_delta = score_v3 - score。**不得把 'CTA 当前关闭' 写成公式的前提**——那是把今天的状态固化进不变量。 另加**闭合校验列**：score_v3_attr_residual = score_v3 - (score_v3_base + score_v3_attr_filter_delta + score_v3_attr_cta_delta + score_v3_attr_risk_delta)，必须在 1e-9 内为 0。该列不参与排序、不参与任何计算，只用于自证归因完整。",
+   "do_not": "不重排阶段，不改 clip 上下界，不打开 CTA。"
+  },
+  {
+   "n": 2,
+   "file": "v3_risk_controls.py",
+   "loc": "apply_risk_caps :114-126；apply_crowding_cap 在 audit=True 时已能返回 before/after（:101-110），但 :123 没有打开 audit",
+   "do": "把三条规则是否命中记成布尔列。**inertia / crash 有真实来源**：attach_risk_flags(panel)（:38/:53）算出 inertia_overheat 与 crash_cooldown，且 apply_v3_risk_pipeline 已把两列按 (ts_code, trade_date) 映射进 merged（:145-152）后再调 apply_risk_caps，故 score_v3_attr_inertia_hit = merged['inertia_overheat']、score_v3_attr_crash_hit = merged['crash_cooldown']，复用现成列即可。**crowding 不同**：①V3_USE_CROWDING_CAP 当前为 False，apply_crowding_cap 直接原样返回；②更根本的是 crowding_score 从未进入 merged（merge 循环里只有 inertia/crash 两列），其来源在 fuzong_attention_layer.py:291，与本管线未接通；③crowding_cap_applied 只存在于 audit=True 的返回 DataFrame，而 :123 调它时没传 audit=True 且丢弃 tuple。⇒ score_v3_attr_crowding_hit **在当前实现下结构性恒假**，不是『没有拥挤』。本卡**只记该列并落盘其恒假状态**（见 operations 8），**不接通 crowding_score、不打开 crowding cap**（那会改变打分，属另一张卡）。",
+   "do_not": "不改 INERTIA_SCORE_CAP、CRASH_SCORE_CAP、V3_CROWDING_*。"
+  },
+  {
+   "n": 3,
+   "file": "scoring_common.py",
+   "loc": "V3_SCORE_COLS :259",
+   "do": "只把 new_columns 里的列名追加进 V3_SCORE_COLS，使下游空白列初始化能看见它们（8 列，或按 alternative 为 7 列）。",
+   "do_not": "不改已有列名，不改列顺序中已有项的含义。"
+  }
+ ],
+ "new_columns": [
+  "score_v3_attr_filter_delta",
+  "score_v3_attr_filter_hit",
+  "score_v3_attr_cta_delta",
+  "score_v3_attr_risk_delta",
+  "score_v3_attr_inertia_hit",
+  "score_v3_attr_crash_hit",
+  "score_v3_attr_crowding_hit",
+  "score_v3_attr_residual"
+ ],
+ "tests_plan": [
+  {
+   "id": "T1",
+   "assert": "默认路径上 score_v3 逐位不变。用合成的一日截面（不得使用 2025-01-01 至 2026-09-30 的行情来证明这一点）。打补丁前后的 score_v3 用 array_equal。",
+   "this_is_the_core": true
+  },
+  {
+   "id": "T2",
+   "assert": "**残差恒等式（替代原来的两段等式）**：对全部非空行，|score_v3_attr_residual| <= 1e-9，其中 residual = score_v3 - (score_v3_base + filter_delta + cta_delta + risk_delta)。并逐列独立校验：filter_delta == score_v3_raw - score_v3_base；cta_delta == score - score_v3_raw（score 必须在实现中可取到，作为内部量或新列）；risk_delta == score_v3 - score。**禁止**使用 'score_v3_attr_risk_delta == score_v3 - score_v3_raw' —— 该式只在 V3_CTA_BLEND_ENABLED 为 False 时成立，属条件而非不变量。"
+  },
+  {
+   "id": "T3",
+   "assert": "hit 列与来源旗标逐行一致：inertia_hit == merged['inertia_overheat']、crash_hit == merged['crash_cooldown']（逐元素相等）。**并补两个存在性反例（防空列平凡通过）**：必须各构造至少一行满足 hit=True 且对应 delta < 0（即 clip 真的产生了扣减）。若构造不出 crash 的反例，须在回执中说明原因（例如阈值 CRASH_RET1D_THRESHOLD=-0.07 在合成截面上可达性），不得静默跳过。crowding_hit 允许恒假，但必须在回执中给出 V3_USE_CROWDING_CAP 的实测值并注明『结构性恒假』。"
+  },
+  {
+   "id": "T4",
+   "assert": "V3_W_LAUNCH/REVERSAL/VOLUME_RHYTHM/FACTOR 仍是 0.45/0.15/0.40/0.00。"
+  },
+  {
+   "id": "T5",
+   "assert": "**链路不变量（防条件恰好成立）**：在合成截面上把 V3_CTA_BLEND_ENABLED 置 True 且提供 score_cta_norm 列，重跑归因，残差恒等式仍须在 1e-9 内闭合，且 cta_delta != 0 至少对一行成立。测后恢复该开关原值（测试内使用 monkeypatch/临时改常量，不得写回配置文件）。",
+   "note": "这是把『CTA 段存在』变成机械证明，而不是靠『当前它关着』。合成截面不涉及 2025-01-01 之后的数据，符合 T1 约束。"
+  }
+ ],
+ "acceptance": [
+  "T1 必须通过：score_v3 逐位不变",
+  "T2-T5 通过（T2 为残差恒等式；T5 为 CTA 段开启下的闭合校验）",
+  "residual 列在全非空行上 |residual| <= 1e-9",
+  "inertia / crash 各有至少一个 hit=True 且 delta<0 的存在性反例",
+  "回执明确写出 crowding_hit 的实测恒假状态与 V3_USE_CROWDING_CAP 的值",
+  "回执落盘 runtime_flags_to_manifest 的 7 个开关实测值",
+  "回执含逐文件 sha256、前后像对照、测试原始输出、每条 stop_condition 的核查结果",
+  "回执路径 control_plane/receipts/POLARIS-SCORE-V3-ATTRIBUTION-V1_receipt.md",
+  "新列不进入排序，不写回生产权重",
+  "authorization.protected_domain_opened.scoring_math 为 true 且 scope 与『只追加归因列』一致；否则不得开工"
+ ],
+ "non_goals": [
+  "不改生产默认权重 0.45/0.15/0.40/0.00",
+  "不改 blend 公式、归一化、regime 乘数、clip 边界、阈值、管线阶段顺序",
+  "不在本卡做任何权重实验或 A/B",
+  "不用 2025-01-01 至 2026-09-30 做评估或选参",
+  "不读、不拼接、不引用 data/rec_backfill_topN.csv 与 output/paper_ab_picks.csv（见 data/SCORE_HISTORY_EVIDENCE_WARNING.md）",
+  "不碰 holdings / trading / production_scheduling / publish_policy",
+  "不移动、不删除 lane 文件；不修 cron / launchd",
+  "不把 V3_SCORE_COLS 里已有的中间列再加一遍"
+ ],
+ "stop_conditions": [
+  "补丁后合成截面上 score_v3 有任何一个值变化 → 停，回滚",
+  "需要改 V3_W_*、blend、regime、clip、阈值或阶段顺序才能写出归因列 → 停",
+  "执行中打开 data/rec_backfill_topN.csv 或 output/paper_ab_picks.csv → 停",
+  "用 2025-01-01 至 2026-09-30 的收益来验收 → 停",
+  "触及 holdings / trading / production_scheduling / publish_policy → 停",
+  "准入闸把本卡对 scoring_v3.py 的修改判为 scoring_math 且授权块没有写明「只追加归因列」→ 停，不得由执行人自行打开该域",
+  "本卡仍是 pending / PROPOSAL_ONLY / execution_authorized=false 时有人改打分源码 → 停"
+ ],
+ "prohibited_domains": [
+  "holdings",
+  "trading",
+  "production_scheduling",
+  "publish_policy",
+  "scoring_math"
+ ],
+ "scoring_math_note": "本卡会改 scoring_v3.py 与 scoring_common.py，但只追加列。数值公式不在授权范围内。若闸门把整个文件视为 scoring_math，执行前必须由 kaka 在 authorization 里写明 scope=只追加归因列。起草人不预开。",
+ "blocking_preconditions": [
+  {
+   "id": "scoring_math_domain",
+   "status": "closed_until_owner_opens",
+   "requirement": "受保护域 scoring_math 需 kaka 显式打开（本卡改 scoring_v3.py / scoring_common.py）",
+   "protected_domain_opened": false,
+   "scope_when_opened": "只追加归因列；不改任何数值、不改公式、不改归一化、不改阈值、不改阶段顺序",
+   "note": "与 scoring_math_note 一致；该 note 是散文，本条目是机器可读位"
+  }
+ ],
+ "authorization_template": {
+  "controller_id": "polaris-controller",
+  "authorized_by": "<kaka 填写。起草人不得填写>",
+  "authorization_ref": "<control_plane/active/ 或 control_plane/queue/ready/ 下提及本 task_id 的文书>",
+  "authorized_at": "<kaka 填写>",
+  "expires_at": "<kaka 填写>",
+  "approval_class": "B",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "note": "填完后才把 status/bucket 改为 ready。未填之前本模板不是授权。"
+ },
+ "authorization": null,
+ "expected_receipt_path": "control_plane/receipts/POLARIS-SCORE-V3-ATTRIBUTION-V1_receipt.md",
+ "rollback": "删掉新列及其在 V3_SCORE_COLS 中的名字，恢复 apply_risk_caps 的调用形态。score_v3 计算式本来就不应被改动；若 T1 失败，按写前 sha256 还原三个源文件。",
+ "provenance": {
+  "source": "DSH 2026-10-05 任务包，由 kaka 交给 Cursor 起草",
+  "drafted_as": "PROPOSAL_ONLY",
+  "not_an_authorization": true
+ },
+ "status_authority": "dispatcher.validation",
+ "status_reason": "prohibited_domains must include all protected production domains",
+ "status_updated_at": "2026-10-05T10:18:17+08:00",
+ "status_history": [
+  {
+   "status": "awaiting_approval",
+   "previous_status": "pending",
+   "authority": "dispatcher.validation",
+   "at": "2026-10-05T10:18:17+08:00",
+   "reason": "prohibited_domains must include all protected production domains"
+  }
+ ],
+ "runtime_flags_to_manifest": [
+  "V3_CTA_BLEND_ENABLED",
+  "V3_USE_RISK_CONTROLS",
+  "V3_USE_CROWDING_CAP",
+  "get_cta_blend_config()['blend_weight']",
+  "V3_FACTOR_FILTER_ENABLED",
+  "V3_FACTOR_MIN_QUANTILE",
+  "V3_FACTOR_FILTER_SCORE_CAP",
+  "V3_REVERSAL_REGIME_ENABLED"
+ ]
+}

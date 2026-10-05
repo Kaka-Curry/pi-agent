@@ -51,3 +51,28 @@
 
 - `pkg/data/loader.py` — 统一读入口（`load_raw_daily` / `load_factor_panel` / `load_pool_daily` / `load_pool_minute`），单位按 DATA_CONVENTIONS.md 归一
 - 新代码优先进 pkg/，根目录只留薄 CLI 入口；老脚本按接触频率渐进迁移，不一次性大重构
+
+## 数据源（2026-10-02）
+
+不另开一条日链。读这些路径，不要再复制一份。
+
+- `data/all_a/panel_long.parquet` — 全 A 日线。`backtest_recommendations.py`、`wb_period_ab.py` 用它算 T+1 开盘到 T+N 收盘。
+- `data/input_data_with_factors.csv` — 池内因子面板，打分主输入。`data/input_data.csv` 是未加因子的池内日线。
+- `data/minute_db/`（以及 `minute_bars*`）— 分钟库。日线面板新于分钟库时，以日线面板为准；不要删分钟库来腾地方。
+- `data/dual_account_holdings.json` — 持仓权威。`holdings.json`、`guardian_targets.json` 是派生账，留在原地。
+- `output/_archive/dated/signal_demo_top10_*.csv` — 当日归档榜，不可变。A/B 记分板只读这里。
+- `output/_backup/` — 唯一数据资产的 30 天快照。`backup_unique_data.py` 的 `KEEP_DAYS = 30` 不缩。
+- `output/cache/` — `backtest_v3_walk_forward.py` 的断点，不是垃圾。
+
+## 根目录与 attic（2026-10-02）
+
+根目录脚本不按零引用删除。launchd、Hermes、日链按路径点名，搬走会断。
+
+一次性脚本放进 `archive/attic_*`，不要再堆在根上。2026-10-02 已收入 `archive/attic_20261002/`：
+
+- `scripts/` — 日期写死的审计与持仓回写。仍留在根上的哨兵：`wb_period_ab.py`、`wb_trend_watch.py`、`wb_fetch_kl.py`、`wb_fetch_kline.py`、`wb_holdings_levels.py`、`wb_render_portfolio.py`
+- `data_baks/` — 每个活文件只在 `data/` 留最新一份备份；更早的备份在这里。`dual_account_holdings.json` 本身没动
+- `output/_tmp_quad_study.csv` — 临时表
+- `control_plane_backups/20260923-185328__POLARIS-BASELINE/` — 章程快照。`control_plane/active/` 仍是现行控制面
+
+`FILE_INDEX.md` 停在 2026-09-14（顶层 403 个文件）。它是当时的索引，不再当文件清单。现行布局以本文件和 `daily_core.py` 文件头为准。
