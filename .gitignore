@@ -35,3 +35,6 @@ __pycache__/
 .hermes/
 .workbuddy/
 .claude/
+
+# Polaris MEMORY_V1 — track memory JSONL facts (override *.jsonl)
+!control_plane/memory/**/*.jsonl
