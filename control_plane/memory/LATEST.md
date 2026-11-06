@@ -1,5 +1,5 @@
 # 北极星记忆 · LATEST
-- updated: 2026-11-06 11:09:41 Asia/Shanghai
+- updated: 2026-11-06 11:13:00 Asia/Shanghai
 - schema: MEMORY_V1
 - as_of: 20261106
 - journal: `control_plane/memory/journal/20261106.md`
@@ -21,7 +21,7 @@
 - `MEMORY_WRITES_SCORES_OR_WEIGHTS` = `False`
 
 ## 开票 / 冻结项
-- [OPS-SS-FORK-20261106] 生产检出缺口：live /Users/kaka/stock-selector 分叉不含 PR#2–#7；日链在 AFS；鉴权 fail-closed 未落到旧 SS
+- [OPS-SS-FORK-20261106] **已釐清**（CTRL-SS-FORK-CLARIFY-20261106）：live SS=`25bb18f` 跑 gateway/a2a/web（ahead492/behind452）；tip=`stock-selector-run@a934c7a` 含 17e164e+#8 但 0 plist；日链 AFS；判定=故意本地演进+漏切 tip；**未切 live**
 - [OPS-GATEWAY-TOKEN-ROTATE] GATEWAY_TOKEN mtime≈2026-10-08 未轮换；合入鉴权后需换发 + bot Bearer
 - [OPS-LAUNCHD-BOOTOUT] install_launchd.sh 仍含危险 bootout；PR#8 未合且未消掉该路径——禁对本机盲跑
 - [FREEZE-H20-GNN] H20 因面板修订不可复现已冻结；组头 PAPER_ONLY；GNN live production_ready=false
