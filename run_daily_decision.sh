@@ -14,6 +14,8 @@
 #  流程：
 #    0. minute_catchup.sh      — 分钟线补跑（**仅落后时**触发；后台启动 cron_minute_fetch.sh，
 #        不阻塞主链。2026-09-20 新增：09-18 因 cron 未触发导致 1min 断更 5 个交易日）
+#    0b. holdings_reconciler.py — TickFlow / PMT / dual 三边经济持仓对账（单边变更自动传播；
+#        双边冲突零写入）。必须早于 step 1，否则价格与 Guardian 会刷在旧名单上。
 #    1. refresh_prices.py      — 账本价格对齐到最新收盘（先刷，保证 Guardian 用新价）
 #    2. daily_core.py          — 行情/因子/打分（核心主分 score_v3）
 #    2b. decision_queue.py --apply — 自动默认开关求值（登记表里已授权的条目在此置位；
@@ -37,7 +39,7 @@
 #           不进 FAILS、不阻断 8b 发布。见下方「步骤分级」。
 #    7d. chokepoint_watch_daily.py — 卡点核心低位观察表（只读观测，不改主链）
 #    7e. decision_queue.py     — 待决队列渲染（只读；auto_defaults 的置位在 2b）
-#    8. daily_sanity_check.py  — C1–C11 十一项自检（仅 FAIL 退出码 1，WARN 不阻塞）
+#    8. daily_sanity_check.py  — C1–C17 十七项自检（仅 FAIL 退出码 1，WARN 不阻塞）
 #    8b. publish_latest_score_snapshot.py — 最新快照只读发布（2026-09-22 新增）：
 #        把当日四个最终产物（candidate_report / ranking_snapshot / score_snapshot / run_audit）
 #        指针化到 output/latest/latest_score_manifest.json，消除人工复制。
@@ -47,6 +49,30 @@
 #        不在脚本里）：FAIL 全在白名单内 → DEGRADED 放行；任一不在 → FAILED 拒发。
 #        停用：LATEST_SNAPSHOT_PUBLISH_ENABLED=0 ｜ 零容忍：LATEST_SNAPSHOT_STRICT=1
 #        换策略：LATEST_SNAPSHOT_POLICY=/path/to/policy.json
+#    8d. run_research_factor_gates.py — 研究晋级闸门 research-stage（fail-open；不跑 production）
+#    8f. run_daily_discovery.py — 日更发现环（fail-open；主题子池条件格；不写生产）
+#        停用：DAILY_DISCOVERY_ENABLED=0
+#    8fm. run_minute_discovery.py — 分钟条件特征格并列发现（fail-open；pool_min15；不写生产）
+#        停用：DAILY_MINUTE_DISCOVERY_ENABLED=0
+#    8fmac. run_macro_discovery.py — 宏观状态 × 科技主题子池发现（V1 后追加 V2；fail-open；独立预算；不写生产）
+#        停用：DAILY_MACRO_DISCOVERY_ENABLED=0
+#    8fv. verify_discovery_candidates.py — 发现观察候选验证/WF（fail-open；达门槛晋级 research/candidates，approved=false）
+#        停用：DISC_VERIFY_ENABLED=0
+#    8g. disc_paper_shadow.py — DISC PAPER_ONLY 影子跟踪（fail-open；旁路日账累 paper.days）
+#        停用：DISC_PAPER_SHADOW_ENABLED=0
+#        同 step 追加：macro_gate_paper_shadow.py --all（MACRO hard-gate 独立 ledger；仿 8fmac 双跑）
+#        停用 MACRO 旁路：MACRO_GATE_PAPER_SHADOW_ENABLED=0（默认开，与 DISC_PAPER_SHADOW_ENABLED 惯例一致）
+#        同 step 再追加：group_sleeve_paper_shadow.py --append-day（GROUP sleeve；停用 GROUP_SLEEVE_PAPER_SHADOW_ENABLED=0，Owner 2026-11-03 默认开）
+#    8e. refresh_promotion_evidence.py — 晋级证据包刷新（fail-open；paper 回填 + research/paper gate）
+#        停用：PROMOTION_EVIDENCE_REFRESH_ENABLED=0
+#    8h. run_pool_valuation.py — 估值池批跑（fail-open；读 pool_fundamentals_latest；汇总 _pool_* + 别名 pool_valuation_latest.csv；只读接 fin_forensic；不写主分）
+#        停用：VALUATION_POOL_ENABLED=0（Owner 2026-11-03 默认开；CTRL-VALUATION-8H-DEFAULT-ON-20261103）
+#    8c. polaris_daily_brief.py — 每日驾驶舱（只读汇总）
+#    8i. polaris_memory_digest.py — 记忆层 digest（fail-open；写 control_plane/memory；不写主分）
+#        停用：POLARIS_MEMORY_DIGEST_ENABLED=0（Owner/主控 2026-11-06 默认开；CTRL-MEMORY-V1-LAND）
+#
+#  发现环顺序（2026-10-31 闭合；2026-11-03 +8h 估值旁路，Owner 点开默认开）：8d → 8f → 8fm → 8fmac → 8fv → 8g → 8e → 8h → 8c → 8i。
+#  先发现（8f/8fm/8fmac）→ 验证晋级观察池（8fv）→ 影子累 paper.days（8g）→ 证据刷新（8e）→ 估值池（8h，默认开）→ 驾驶舱（8c）→ 记忆 digest（8i，默认开）。
 #
 #  步骤分级（2026-09-30 新增，修「影子步骤阻断生产发布」）：
 #    · **核心步骤**（step）：失败 → 进 FAILS → 8b 发布闸门关闭（保守，正确）。
@@ -153,9 +179,8 @@ done
 # 步骤标签全集。用于校验 --from-step：**非本表取值一律硬报错**。
 # ⚠️ 新增/删除步骤时必须同步这里；不同步的后果是「合法步骤被判非法」→ 直接退出码 2，
 #    属**响亮失败**（可以，但不许反过来变成静默放行）。
-KNOWN_STEPS="0 1 2 2a 2b 2c 2d 3 4 5 6 7 7b 7c 7d 7e 8 8b"
-SHADOW_STEPS_DEFAULT="7c"
-
+KNOWN_STEPS="0 0b 1 2 2a 2b 2c 2d 3 4 4b 4c 4d 5 6 7 7b 7c 7d 7e 7f 8 8b 8d 8f 8fm 8fmac 8fv 8g 8e 8h 8c 8i"
+SHADOW_STEPS_DEFAULT="7c 8d 8f 8fm 8fmac 8fv 8g 8e 8h 8i"
 # ── 清单机器化（2026-10-06）：步骤号全表 + 影子白名单从 manifest 读，收口到一处。
 #   manifest 缺失/解析失败 → 回退上方硬编码默认值（保证日链不因清单损坏而断）。
 _CHAIN_MANIFEST="${PWD}/daily_chain_manifest.json"
@@ -179,6 +204,54 @@ _pad_step() {
   num="${s//[!0-9]/}"
   suf="${s//[0-9]/}"
   printf '%04d%s' "${num:-0}" "${suf}"
+}
+
+# ── 数据日解析（2026-11-05）──────────────────────────────────────────────
+# 事故：主链原先所有下游都用 `date +%Y%m%d` 当 as-of，而行情可能仍是前一日。
+# 结果 manifest / sanity / guardian / daily_brief 全挂在“今天”，实际内容是昨天，
+# 发布器判 V5_ROLE_ASOF_MISMATCH 后拒发，页面则整片 STALE/MISSING。
+# 现在统一从数据文件取事实日期，并把它传给所有支持 --as-of 的步骤。
+_last_csv_date() {
+  "${PY}" - "$1" "$2" <<'PY' 2>/dev/null
+import csv, re, sys
+path, col = sys.argv[1], sys.argv[2]
+try:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        r = csv.DictReader(f)
+        names = {str(n).lstrip("\ufeff"): n for n in (r.fieldnames or [])}
+        key = names.get(col)
+        if not key:
+            raise SystemExit(0)
+        best = ""
+        for row in r:
+            d = re.sub(r"\D", "", str(row.get(key) or ""))
+            if len(d) >= 8 and d[:8] > best:
+                best = d[:8]
+        print(best)
+except Exception:
+    raise SystemExit(0)
+PY
+}
+
+_data_asof() { _last_csv_date "${PWD}/data/input_data.csv" trade_date; }
+_index_asof() { _last_csv_date "${PWD}/data/index_000001_daily_full.csv" trade_date; }
+
+# 按 KNOWN_STEPS 的**实际执行序**判断 target 是否在 --from-step 之前。
+# 不能只按标签字符串排序：新顺序 8d → 8f → 8fv → 8g → 8e → 8h → 8c → 8i 里，
+# 8c/8i 标签看似靠前但靠后执行；用 _pad_step 比较会误跳 8c/8e/8h/8i。
+_step_before_from() {
+  local target="$1" idx=-1 from_idx=-1 i=0 s
+  for s in ${KNOWN_STEPS}; do
+    [[ "${s}" == "${target}" ]] && idx=${i}
+    [[ "${s}" == "${FROM_STEP}" ]] && from_idx=${i}
+    i=$((i + 1))
+  done
+  if [[ ${idx} -ge 0 && ${from_idx} -ge 0 ]]; then
+    [[ ${idx} -lt ${from_idx} ]]
+    return
+  fi
+  # target 不在清单里时回退到旧标签比较（正常不会走到这里）。
+  [[ "$(_pad_step "${target}")" < "${FROM_KEY}" ]]
 }
 
 _ok_step=0
@@ -255,7 +328,7 @@ WARNS=()   # 影子步骤失败 → 只告警，**不关闸门、不改退出码
 # ⚠️ 这是**防降级护栏**：没有它，任何人改一行 `step` → `step_shadow` 就能把
 #    核心检查静默降级成"只告警"，那等于拆掉门禁。未声明的步骤用 step_shadow
 #    调用 → 立即 exit 2（响亮失败，不静默放行）。
-# 现有成员：7c＝ADX overlay paper A/B（标注「影子运行 / 只读观测」，见 ADX_INCREMENTAL_2026-09-05.md）。
+# 现有成员：7c＝ADX overlay paper A/B；8d＝研究晋级闸门；8f＝日更发现环；8fm＝分钟并列发现；8fmac＝宏观状态并列发现；8fv＝发现候选验证/WF；8g＝DISC paper 影子 + MACRO hard-gate paper 影子（同 step 双跑）；8e＝晋级证据刷新；8h＝估值池批跑（VALUATION_POOL_ENABLED 默认 1，Owner 2026-11-03）；8i＝记忆 digest（POLARIS_MEMORY_DIGEST_ENABLED 默认 1，CTRL-MEMORY-V1-LAND）（均 fail-open，不阻断发布）。
 # SHADOW_STEPS 已在清单机器化段（KNOWN_STEPS 定义处）从 manifest 读取 + 硬编码回退，此处不再重复定义。
 
 # 真正的执行体。kind ∈ {core, shadow}，只影响「失败往哪个数组里记」。
@@ -263,8 +336,6 @@ _run_step() {
   local kind="$1"; shift
   local n="$1"; shift
   local desc="$1"; shift
-  local nkey
-  nkey="$(_pad_step "${n}")"
   if [[ "${kind}" == "shadow" ]]; then
     case " ${SHADOW_STEPS} " in
       *" ${n} "*)
@@ -280,9 +351,8 @@ _run_step() {
     esac
   fi
   # --from-step=N：断点续跑。用于本链被外部超时/kill 后补救，避免重跑已完成的慢步骤。
-  # 用「补零 + 字母后缀」的键做比较，使 --from-step=7e 能精确只跑 7e 之后的步骤
-  # （旧的纯数字比较下 7b/7c/7d/7e 全等价于 7，无法单独从 7e 起跑）。
-  if [[ "${nkey}" < "${FROM_KEY}" ]]; then
+  # 按 KNOWN_STEPS 的实际执行序比较（不是标签字符串序），否则 8c/8e 会被误跳。
+  if _step_before_from "${n}"; then
     echo ""
     echo "──────────────────────────────────────────"
     echo "[$n] ${desc}  ⏭ 跳过（--from-step=${FROM_STEP}）"
@@ -321,11 +391,27 @@ echo "  断点续跑: --from-step=${FROM_STEP}"
 echo "=========================================="
 
 step 0 "分钟线补跑 minute_catchup.sh（落后才触发）" /bin/bash minute_catchup.sh
+step 0b "三边持仓对账 holdings_reconciler.py" "${PY}" holdings_reconciler.py --apply
 step 1 "账本价格对齐 refresh_prices.py" "${PY}" refresh_prices.py --sync-guardian
 if [[ -n "${DOWNLOAD_FLAG}" ]]; then
   step 2 "行情/因子/打分 daily_core.py (skip-download)" "${PY}" daily_core.py --skip-download --skip-recap
 else
   step 2 "行情/因子/打分 daily_core.py" "${PY}" daily_core.py --skip-recap
+fi
+
+# 2 之后立刻做数据日对账：行情落后指数 = 今天整条链都在旧数据上跑。
+# 不再让下游“看起来成功”：登记 FAIL，8b 会因此拒绝发布，驾驶舱也会显示阻断。
+DATA_ASOF="$(_data_asof)"
+EXPECTED_ASOF="${POLARIS_EXPECTED_ASOF:-$(_index_asof)}"
+if [[ -z "${DATA_ASOF}" ]]; then
+  echo "  ✗ 无法解析 data/input_data.csv 的 trade_date"
+  FAILS+=("2:行情数据日缺失")
+elif [[ -n "${EXPECTED_ASOF}" && "${DATA_ASOF}" < "${EXPECTED_ASOF}" ]]; then
+  echo "  ✗ 行情数据日 ${DATA_ASOF} 落后指数数据日 ${EXPECTED_ASOF}"
+  echo "    下游将全部使用旧数据；请补跑 script_0_download_daily.py 后重试。"
+  FAILS+=("2:行情数据日 ${DATA_ASOF} < 指数 ${EXPECTED_ASOF}")
+else
+  echo "  ✓ 数据日对齐：${DATA_ASOF}（指数 ${EXPECTED_ASOF:-n/a}）"
 fi
 
 # 2a: 全A面板推进（byday 增量拉取 → panel_long 重建），2026-09-30 事故后纳入主链。
@@ -353,6 +439,12 @@ step 2c "PIT 母池快照推进 POOLSNAP（落后才跑）" /bin/bash pit_snapsh
 step 2d "PIT 排名快照推进 RANKSNAP（目标日＝池链 tail）" /bin/bash pit_snapshot_daily.sh --stage=ranking
 step 3 "复盘生成 daily_core.py --recap-only" "${PY}" daily_core.py --recap-only
 step 4 "板块动量刷新 refresh_sector_momentum.py" "${PY}" refresh_sector_momentum.py
+# 4b-4d: 此前只登记在 data_freshness.LIVE_OUTPUTS，却没有任何日链写者，
+#        因而长期停在 2026-10-30。三者均只读生成，不参与 score_v3。
+#        顺序：板块动量 → 组合姿态 → 战略触发（读姿态）→ 浮动盈亏（读账本）。
+step 4b "组合姿态 pm_decision_engine.py（只读生成 pm_posture）" "${PY}" pm_decision_engine.py
+step 4c "战略主题监控 strategic_monitor.py（只读）" "${PY}" strategic_monitor.py
+step 4d "组合浮动盈亏 portfolio_real_pnl.py（只读）" "${PY}" portfolio_real_pnl.py
 step 5 "持仓操作建议 generate_position_action_plan.py" "${PY}" generate_position_action_plan.py
 step 6 "持仓风控灯号 holdings_guardian.py" "${PY}" holdings_guardian.py
 step 7 "市场择时闸门 market_gate.py" "${PY}" market_gate.py
@@ -372,6 +464,8 @@ step 7d "卡点核心低位观察表 chokepoint_watch_daily.py（只读）" "${P
 #     到点未授权什么 / 还需你看什么 / 下一到期什么时候。产物 output/decision_queue_<日期>.md
 #     **只渲染不置位**（置位在 step 2b）；本步不改任何决策输入。
 step 7e "待决队列 decision_queue.py（只读渲染）" "${PY}" decision_queue.py
+# 7f: 动量追高闸门依赖 2a 推进后的 all_a 面板；只输出减仓/止盈候选，不产生买入信号。
+step 7f "动量追高闸门 momentum_gate.py（只读）" "${PY}" momentum_gate.py
 
 # ---- 自检（强制，失败即退出码 1）----
 echo ""
@@ -401,7 +495,7 @@ SANITY_EXIT=$?
 #      要停用本步：LATEST_SNAPSHOT_PUBLISH_ENABLED=0
 #  手动 dry-run（完全只读，不落盘）：
 #    "${PY}" scripts/publish_latest_score_snapshot.py --as-of <日期> --dry-run
-if [[ "$(_pad_step 8b)" < "${FROM_KEY}" ]]; then
+if _step_before_from 8b; then
   echo ""
   echo "──────────────────────────────────────────"
   echo "[8b] 最新快照发布  ⏭ 跳过（--from-step=${FROM_STEP}）"
@@ -419,16 +513,184 @@ else
   echo "──────────────────────────────────────────"
   echo "[8b] 最新快照发布 publish_latest_score_snapshot.py（只读指针化）"
   echo "──────────────────────────────────────────"
-  _SNAP_ARGS=(--as-of "$(date +%Y%m%d)")
+  _SNAP_ASOF="${DAILY_SNAPSHOT_ASOF:-${DATA_ASOF}}"
+  [[ -z "${_SNAP_ASOF}" ]] && _SNAP_ASOF="$(date +%Y%m%d)"
+  _SNAP_ARGS=(--as-of "${_SNAP_ASOF}")
   if [[ "${LATEST_SNAPSHOT_STRICT:-0}" == "1" ]]; then _SNAP_ARGS+=(--strict); fi
   if "${PY}" scripts/publish_latest_score_snapshot.py "${_SNAP_ARGS[@]}"; then
     echo "  ✓ 最新快照已发布 → output/latest/latest_score_manifest.json"
   else
     _SNAP_RC=$?
     echo "  ⚠ 未发布（退出码 ${_SNAP_RC}）—— output/latest/ 保持上一个 SUCCESS 不变"
-    echo "     审计：output/audit/daily_publish_$(date +%Y%m%d).json"
-    echo "     排查：${PY} scripts/publish_latest_score_snapshot.py --as-of $(date +%Y%m%d) --dry-run"
+    echo "     审计：output/audit/daily_publish_${_SNAP_ASOF}.json"
+    echo "     排查：${PY} scripts/publish_latest_score_snapshot.py --as-of ${_SNAP_ASOF} --dry-run"
   fi
+fi
+
+# ---- 8d: 研究晋级闸门（fail-open · 只跑 research）----
+#  对 research/candidates/*.json 跑 factor_promotion_gate --stage research；
+#  产物 → output/factor_promotion/*.research.{json,md}。
+#  ⚠️ step_shadow：失败 / REJECT / OBSERVATION_ONLY 不阻断 8b 发布与 8c 驾驶舱；
+#  不跑 production、不改 owner_approval / 权重 / 持仓。排在 8c 前便于当日 brief 读到结果。
+if [[ "${RESEARCH_PROMOTION_GATES_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8d] 研究晋级闸门  ⏭ 已停用（RESEARCH_PROMOTION_GATES_ENABLED=${RESEARCH_PROMOTION_GATES_ENABLED}）"
+else
+  step_shadow 8d "研究晋级闸门 research-stage（fail-open）" "${PY}" scripts/run_research_factor_gates.py
+fi
+
+# ---- 8f: 日更发现环（fail-open · audit-only）----
+#  主题子池×信号×条件预注册格；写 research/discovery/{ledger,candidates,budget}
+#  与 output/daily_discovery/。不改权重 / SCORE_PIPELINE_VERSION / approved / 持仓。
+#  排在 8d 之后、8fv 之前：先产出观察候选；失败只记 WARNS。
+if [[ "${DAILY_DISCOVERY_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8f] 日更发现环  ⏭ 已停用（DAILY_DISCOVERY_ENABLED=${DAILY_DISCOVERY_ENABLED}）"
+else
+  step_shadow 8f "日更发现环 research/discovery（fail-open）" "${PY}" scripts/run_daily_discovery.py
+fi
+
+# ---- 8fm: 分钟并列发现环（fail-open · audit-only）----
+#  与主题格 8f 完全并列：pool_min15 冻结特征 × 条件，独立 budget_minute.json /
+#  ledger/DISC-MINUTE-* / candidates/DISC-MINUTE-*。不消耗主题格预算。
+#  不改权重 / SCORE_PIPELINE_VERSION / approved / 持仓；失败只记 WARNS。
+if [[ "${DAILY_MINUTE_DISCOVERY_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8fm] 分钟并列发现  ⏭ 已停用（DAILY_MINUTE_DISCOVERY_ENABLED=${DAILY_MINUTE_DISCOVERY_ENABLED}）"
+else
+  step_shadow 8fm "分钟并列发现 research/discovery（fail-open）" "${PY}" scripts/run_minute_discovery.py
+fi
+
+# ---- 8fmac: 宏观状态并列发现（fail-open · audit-only）----
+#  与主题格/分钟格并列：交易日级宏观状态掩码 × 科技主题子池微观信号。
+#  同一 step 先跑 V1（DGS2），再追加 V2（美元/VIX/实际利率）；
+#  独立 budget_macro.json / budget_macro_v2.json 与各自 ledger/DISC-MACRO* 茎。
+#  不改权重 / SCORE_PIPELINE_VERSION / approved / 持仓；失败只记 WARNS。
+if [[ "${DAILY_MACRO_DISCOVERY_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8fmac] 宏观状态并列发现  ⏭ 已停用（DAILY_MACRO_DISCOVERY_ENABLED=${DAILY_MACRO_DISCOVERY_ENABLED}）"
+else
+  step_shadow 8fmac "宏观状态并列发现 research/discovery（fail-open）" "${PY}" scripts/run_macro_discovery.py
+  step_shadow 8fmac "宏观状态并列发现 V2 research/discovery（fail-open）" "${PY}" scripts/run_macro_discovery.py --grid research/discovery/preregistered_grid_macro_v2.json --budget research/discovery/budget_macro_v2.json
+fi
+
+# ---- 8fv: 发现观察候选验证/WF 下一闸（fail-open · 不跑 production）----
+#  读 research/discovery/candidates/DISC-*.json 做 holdout（2025+）验证、去重与小池 HOLD；
+#  达门槛者写 research/candidates/DISC-*.json（approved=false，仅 PAPER_ONLY 观察），
+#  并回写 discovery.verify_decision；产物 → output/discovery_verify/VERIFY-*.{json,md}
+#  与 output/daily_discovery/VERIFY-*.md。
+#  ⚠️ step_shadow：失败只记 WARNS，不阻断 8b 发布与 8c 驾驶舱；
+#  不跑 production、不改权重 / SCORE_PIPELINE_VERSION / owner_approval / 持仓。
+#  必须排在 8f 之后、8g/8e 之前：先晋级观察池，8g 才能累 paper.days，8e 才能回填证据。
+if [[ "${DISC_VERIFY_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8fv] 发现候选验证  ⏭ 已停用（DISC_VERIFY_ENABLED=${DISC_VERIFY_ENABLED}）"
+else
+  step_shadow 8fv "发现候选验证/WF（fail-open）" "${PY}" scripts/verify_discovery_candidates.py
+fi
+
+# ---- 8g0: factors asof 预检（fail-open · 只告警）----
+#  2026-11-03：18:05 sleeve 因 input_data_with_factors 停在前一日而幂等 skip；
+#  预检对比 factors_max vs panel_max，落后只 WARN，不阻断、不写主分。
+step_shadow 8g "factors asof 预检（fail-open）" "${PY}" scripts/shadow_factors_asof_preflight.py
+
+# ---- 8g: PAPER_ONLY 影子跟踪（fail-open · 旁路日账；同 step 双跑仿 8fmac）----
+#  (1) DISC：research/candidates/DISC-* → output/disc_paper_{picks,daily}.csv
+#  (2) MACRO hard-gate：GATE-* → output/macro_gate_paper_{picks,daily}.csv（独立 ledger）
+#  二者均不进 paper_ab 生产臂、不改主分/approved/权重/持仓。
+#  排在 8fv 之后、8e 之前：发现晋级池就绪后累影子日；失败只记 WARNS。
+if [[ "${DISC_PAPER_SHADOW_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8g] DISC paper 影子  ⏭ 已停用（DISC_PAPER_SHADOW_ENABLED=${DISC_PAPER_SHADOW_ENABLED}）"
+else
+  step_shadow 8g "DISC PAPER_ONLY 影子跟踪（fail-open）" "${PY}" feedback/disc_paper_shadow.py --all
+fi
+#  MACRO hard-gate 旁路（独立 ledger=macro_gate_shadow；默认开；停用 MACRO_GATE_PAPER_SHADOW_ENABLED=0）
+if [[ "${MACRO_GATE_PAPER_SHADOW_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8g] MACRO gate paper 影子  ⏭ 已停用（MACRO_GATE_PAPER_SHADOW_ENABLED=${MACRO_GATE_PAPER_SHADOW_ENABLED}）"
+else
+  step_shadow 8g "MACRO hard-gate PAPER_ONLY 影子跟踪（fail-open）" "${PY}" feedback/macro_gate_paper_shadow.py --all
+fi
+#  GROUP sleeve 旁路（独立 ledger=group_sleeve_shadow；Owner 2026-11-03 日更挖矿旁路票启用；
+#  默认开；停用 GROUP_SLEEVE_PAPER_SHADOW_ENABLED=0。不进 paper_ab / PRIMARY。）
+if [[ "${GROUP_SLEEVE_PAPER_SHADOW_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8g] GROUP sleeve paper 影子  ⏭ 已停用（GROUP_SLEEVE_PAPER_SHADOW_ENABLED=${GROUP_SLEEVE_PAPER_SHADOW_ENABLED}）"
+else
+  step_shadow 8g "GROUP sleeve PAPER_ONLY 影子跟踪（fail-open）" "${PY}" feedback/group_sleeve_paper_shadow.py --append-day
+fi
+
+# ---- 8e: 晋级证据包刷新（fail-open · 不跑 production）----
+#  读 paper_ab_daily 回填 research/candidates 的 paper.days/可算 metrics，并重跑 gate research+paper；
+#  戳记 → output/factor_promotion/_evidence_refresh_last.json。
+#  ⚠️ step_shadow：失败只记 WARNS，不阻断 8b 发布与 8c 驾驶舱；
+#  不跑 production、不改四通道权重 / SCORE_PIPELINE_VERSION / owner_approval / 持仓。
+#  排在 8g 之后、8c 之前：先让 8g 回填刚落地的 DISC paper.days，再统一刷新证据。
+if [[ "${PROMOTION_EVIDENCE_REFRESH_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8e] 晋级证据刷新  ⏭ 已停用（PROMOTION_EVIDENCE_REFRESH_ENABLED=${PROMOTION_EVIDENCE_REFRESH_ENABLED}）"
+else
+  step_shadow 8e "晋级证据包刷新（fail-open）" "${PY}" feedback/refresh_promotion_evidence.py
+fi
+
+# ---- 8h: 估值池批跑（fail-open · 研究旁路 · Owner 2026-11-03 默认开）----
+#  读 output/pool_fundamentals_latest.csv → scripts/run_pool_valuation.py（断点续跑）；
+#  汇总只读：output/valuation/_pool_summary.csv + _pool_index.json + INDEX.md，
+#  别名 output/pool_valuation_latest.csv；fin_forensic 只读衔接（_fin_join.csv）。
+#  ⚠️ step_shadow：失败只记 WARNS，不阻断 8b 发布与 8c 驾驶舱；
+#  不写 score_v3/v4/PRIMARY、不改权重/持仓、不下单；AUTO_PROMOTE_WEIGHTS 保持 0。
+#  开关：VALUATION_POOL_ENABLED 默认 1（CTRL-VALUATION-8H-DEFAULT-ON-20261103；停用=0）。
+#  排在 8e 之后、8c 之前。可选 as-of：VALUATION_ASOF=YYYY-MM-DD（默认当天 Asia/Shanghai）。
+if [[ "${VALUATION_POOL_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8h] 估值池批跑  ⏭ 已停用（VALUATION_POOL_ENABLED=${VALUATION_POOL_ENABLED}）"
+else
+  _VAL_ASOF="${VALUATION_ASOF:-$( [[ -n "${DATA_ASOF}" ]] && printf '%s-%s-%s' "${DATA_ASOF:0:4}" "${DATA_ASOF:4:2}" "${DATA_ASOF:6:2}" || date +%Y-%m-%d )}"
+  step_shadow 8h "估值池批跑 research/valuation（fail-open）" "${PY}" scripts/run_pool_valuation.py --as-of "${_VAL_ASOF}"
+fi
+
+# ---- 8c: 每日驾驶舱（只读汇总；失败必须出声）----
+#  把「今天做了什么 / 研究出了什么 / 卡在哪 / 证据新鲜度」写成一屏。
+#  不评分、不改账本、不产生交易指令。8b 成功后仍生成；即使 8b 未发布，
+#  驾驶舱也会把旧 manifest 标为 STALE，避免“页面正常但数据陈旧”。
+BRIEF_EXIT=0
+if _step_before_from 8c; then
+  echo ""
+  echo "[8c] 每日驾驶舱  ⏭ 跳过（--from-step=${FROM_STEP}）"
+elif [[ "${DAILY_BRIEF_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8c] 每日驾驶舱  ⏭ 已停用（DAILY_BRIEF_ENABLED=${DAILY_BRIEF_ENABLED}）"
+else
+  _BRIEF_ASOF="${DAILY_BRIEF_ASOF:-${DATA_ASOF}}"
+  [[ -z "${_BRIEF_ASOF}" ]] && _BRIEF_ASOF="$(date +%Y%m%d)"
+  echo ""
+  echo "──────────────────────────────────────────"
+  echo "[8c] 每日驾驶舱 polaris_daily_brief.py --as-of ${_BRIEF_ASOF}"
+  echo "──────────────────────────────────────────"
+  if "${PY}" polaris_daily_brief.py --as-of "${_BRIEF_ASOF}"; then
+    echo "  ✓ 驾驶舱 → output/daily_brief/latest.html"
+  else
+    BRIEF_EXIT=1
+    echo "  ✗ 驾驶舱生成失败（退出码 1）—— 可读层不可用；请检查来源文件与错误输出"
+  fi
+fi
+
+# ---- 8i: 记忆层 digest（fail-open · MEMORY_V1 · 2026-11-06 默认开）----
+#  写 control_plane/memory/{LATEST.md,journal/YYYYMMDD.md}；只读 brief/旁路指针。
+#  ⚠️ step_shadow：失败只记 WARNS，不阻断主链；
+#  不写 score_v3/v4/PRIMARY、不改权重/持仓、不下单；勿碰 feedback/reco_memory.py。
+#  开关：POLARIS_MEMORY_DIGEST_ENABLED 默认 1（CTRL-MEMORY-V1-LAND；停用=0）。
+#  排在 8c 之后。可选 as-of：POLARIS_MEMORY_ASOF=YYYY-MM-DD 或随 DATA_ASOF。
+#  下一步（系统席可选）：把 digest 一行挂进 brief——本钩子不改 brief 默认行为。
+if [[ "${POLARIS_MEMORY_DIGEST_ENABLED:-1}" != "1" ]]; then
+  echo ""
+  echo "[8i] 记忆 digest  ⏭ 已停用（POLARIS_MEMORY_DIGEST_ENABLED=${POLARIS_MEMORY_DIGEST_ENABLED}）"
+else
+  _MEM_ASOF="${POLARIS_MEMORY_ASOF:-${DATA_ASOF}}"
+  [[ -z "${_MEM_ASOF}" ]] && _MEM_ASOF="$(date +%Y%m%d)"
+  # 接受 YYYYMMDD；若含连字符则交给脚本规范化
+  step_shadow 8i "记忆层 digest MEMORY_V1（fail-open）" "${PY}" scripts/polaris_memory_digest.py --as-of "${_MEM_ASOF}"
 fi
 
 TOTAL=$(( $(date +%s) - START ))
@@ -514,6 +776,12 @@ if [[ ${SANITY_EXIT} -ne 0 ]]; then
 else
   echo "  ✓ 自检通过"
 fi
+if [[ ${BRIEF_EXIT} -ne 0 ]]; then
+  echo "  🔴 每日驾驶舱未生成 —— 可读层失败必须修复（不等同于核心评分失败）"
+fi
 echo "=========================================="
 
-exit $(( SANITY_EXIT ))
+if [[ ${SANITY_EXIT} -ne 0 || ${BRIEF_EXIT} -ne 0 ]]; then
+  exit 1
+fi
+exit 0

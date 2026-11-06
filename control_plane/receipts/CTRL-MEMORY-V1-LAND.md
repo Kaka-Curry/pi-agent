@@ -53,3 +53,10 @@
 4. 可选：跨席 `append` API 统一写入 JSONL（V1.1）
 
 署名：Grok Bot｜MEMORY_V1｜PRIMARY_UNTOUCHED
+
+## Git
+
+- 记忆层文件已本地 commit（见 `feat(memory): land MEMORY_V1…`）
+- `run_daily_decision.sh` / `daily_chain_manifest.json`：相对 git HEAD 含**此前已在本机日链运行、但未入仓**的 8d–8h 等演进；本次一并纳入以便 8i 可复现。相对挂载前 bak 的净增量仅为 +8i（约 +26/−8）。
+- **未 push**；未 add 其它脏文件（AGENTS.md 等仍留工作区）
+
