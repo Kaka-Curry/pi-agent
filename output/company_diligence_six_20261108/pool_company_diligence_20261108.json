@@ -1,0 +1,762 @@
+{
+  "schema": "POLARIS_COMPANY_DILIGENCE/v1",
+  "generated_at": "2026-11-08T19:27:36+08:00",
+  "as_of": "20261108",
+  "n": 6,
+  "tier_counts": {
+    "A": 1,
+    "C": 2,
+    "D": 1,
+    "E": 2
+  },
+  "tier_labels": {
+    "S": "核心运营",
+    "A": "成长风口",
+    "B": "周期弹性",
+    "C": "稳健观察",
+    "D": "财务疑点/待证",
+    "E": "套现/治理风险",
+    "X": "硬剔除"
+  },
+  "items": [
+    {
+      "ok": true,
+      "code": "300418.SZ",
+      "name": "昆仑万维",
+      "industry": "传媒",
+      "tier": "A",
+      "tier_label": "成长风口",
+      "total_score": 67.5,
+      "scores": {
+        "business_quality": 45.0,
+        "growth_industry": 77.0,
+        "management_alignment": 86.0,
+        "earnings_quality": 82.6,
+        "balance_sheet": 95.0,
+        "valuation": 39.2
+      },
+      "valuation": {
+        "rating": "偏高估",
+        "score": 39.2,
+        "profile": "稳定消费/服务",
+        "cycle": "景气高位"
+      },
+      "risk": {
+        "score": 8.0,
+        "level": "低",
+        "coverage": 75,
+        "cashout_score": 2,
+        "signals": [
+          {
+            "id": "nonrecurring_profit",
+            "category": "accounting",
+            "points": 5,
+            "severity": "mid",
+            "title": "扣非净利/归母净利 -59249.4%",
+            "detail": "利润较依赖非经常性损益，持续性需打折；核对政府补助、投资收益和资产处置。",
+            "pattern": "nonrecurring_profit",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "goodwill_high",
+            "category": "accounting",
+            "points": 3,
+            "severity": "mid",
+            "title": "商誉/净资产 29.1%",
+            "detail": "商誉依赖并购标的持续兑现；关注业绩承诺、减值测试和并购资金来源。",
+            "pattern": "ma_goodwill",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": -0.021317,
+        "roe": 0.0194,
+        "gross_margin": 0.6911069999999999,
+        "revenue_yoy": 0.5395539112386796,
+        "np_yoy": null,
+        "ocf_to_np_3y": null,
+        "debt_to_assets": 0.0631820754156806,
+        "cash_to_debt": 2.162751569458319,
+        "goodwill_to_equity": 0.2913547469152675,
+        "other_receivable_to_equity": 0.007026175228375401,
+        "pledge_ratio": 0.0002,
+        "net_reduce_12m": 0.0,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "待标注"
+        ],
+        "listing_date": "2015-01-21"
+      },
+      "reasons": [
+        "业务质量 45：ROIC -0.021317，ROE 0.0194",
+        "管理层一致性 86：审计“标准无保留意见”，质押 0.0%，近12月净减持 0.00%",
+        "行业/周期 稳定消费/服务 / 景气高位：主题 待标注",
+        "估值 偏高估 39；财务疑点 8 低"
+      ],
+      "next_checks": [
+        {
+          "priority": "P1",
+          "question": "拆分扣非/投资收益/政府补助/资产处置，判断可持续性",
+          "source": "年报/非经常性损益明细",
+          "due": "2026-11-22",
+          "status": "待查"
+        },
+        {
+          "priority": "P1",
+          "question": "核对商誉标的业绩承诺、减值测试关键假设和期后表现",
+          "source": "年报/减值测试公告",
+          "due": "2026-11-22",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "core"
+    },
+    {
+      "ok": true,
+      "code": "301171.SZ",
+      "name": "易点天下",
+      "industry": "传媒",
+      "tier": "C",
+      "tier_label": "稳健观察",
+      "total_score": 59.4,
+      "scores": {
+        "business_quality": 50.0,
+        "growth_industry": 69.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 92.3,
+        "balance_sheet": 85.0,
+        "valuation": 23.7
+      },
+      "valuation": {
+        "rating": "显著高估",
+        "score": 23.7,
+        "profile": "稳定消费/服务",
+        "cycle": "景气中位"
+      },
+      "risk": {
+        "score": 21.0,
+        "level": "较高",
+        "coverage": 75,
+        "cashout_score": 7,
+        "signals": [
+          {
+            "id": "insider_reduction",
+            "category": "tunneling",
+            "points": 10,
+            "severity": "high",
+            "title": "近12个月净减持约 4.96%",
+            "detail": "减持合计 4.96%，增持合计 0.00%；核对减持主体、价格和公告时点。",
+            "pattern": "insider_reduction",
+            "hard": false,
+            "source": "Tushare stk_holdertrade"
+          },
+          {
+            "id": "other_receivable_high",
+            "category": "tunneling",
+            "points": 8,
+            "severity": "high",
+            "title": "其他应收款+预付款/净资产 76.4%",
+            "detail": "其他应收款 27.85 亿，预付款 1.69 亿；核对交易对手、账龄和是否流向关联方。",
+            "pattern": "related_party_occupation",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "nonrecurring_profit",
+            "category": "accounting",
+            "points": 3,
+            "severity": "mid",
+            "title": "扣非净利/归母净利 62.0%",
+            "detail": "利润较依赖非经常性损益，持续性需打折；核对政府补助、投资收益和资产处置。",
+            "pattern": "nonrecurring_profit",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": 0.026126,
+        "roe": 0.037488,
+        "gross_margin": 0.145511,
+        "revenue_yoy": 0.25382977045181665,
+        "np_yoy": -0.30252304834221055,
+        "ocf_to_np_3y": 1.6257907222483081,
+        "debt_to_assets": 0.08991553691275982,
+        "cash_to_debt": 4.837033434092492,
+        "goodwill_to_equity": 0.009209455324901607,
+        "other_receivable_to_equity": 0.763979781773681,
+        "pledge_ratio": 0.0,
+        "net_reduce_12m": 0.049550000000000004,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "待标注"
+        ],
+        "listing_date": "2022-08-19"
+      },
+      "reasons": [
+        "业务质量 50：ROIC 0.026126，ROE 0.037488，OCF/净利 1.63",
+        "管理层一致性 60：审计“标准无保留意见”，质押 0.0%，近12月净减持 4.96%",
+        "行业/周期 稳定消费/服务 / 景气中位：主题 待标注",
+        "估值 显著高估 24；财务疑点 21 较高"
+      ],
+      "next_checks": [
+        {
+          "priority": "P0",
+          "question": "列示近12个月减持主体、数量、均价、剩余计划，确认是否继续减持",
+          "source": "减持公告/权益变动公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "列示其他应收/预付款前五大对手、账龄、关联关系、资金占用迹象",
+          "source": "年报附注/问询函/资金占用专项",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P1",
+          "question": "拆分扣非/投资收益/政府补助/资产处置，判断可持续性",
+          "source": "年报/非经常性损益明细",
+          "due": "2026-11-22",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "core"
+    },
+    {
+      "ok": true,
+      "code": "300058.SZ",
+      "name": "蓝色光标",
+      "industry": "传媒",
+      "tier": "C",
+      "tier_label": "稳健观察",
+      "total_score": 56.1,
+      "scores": {
+        "business_quality": 27.0,
+        "growth_industry": 72.0,
+        "management_alignment": 68.0,
+        "earnings_quality": 76.4,
+        "balance_sheet": 85.0,
+        "valuation": 31.9
+      },
+      "valuation": {
+        "rating": "偏高估",
+        "score": 31.9,
+        "profile": "稳定消费/服务",
+        "cycle": "景气高位"
+      },
+      "risk": {
+        "score": 19.0,
+        "level": "关注",
+        "coverage": 75,
+        "cashout_score": 3,
+        "signals": [
+          {
+            "id": "insider_reduction",
+            "category": "tunneling",
+            "points": 6,
+            "severity": "mid",
+            "title": "近12个月净减持约 1.04%",
+            "detail": "减持合计 1.04%，增持合计 0.00%；核对减持主体、价格和公告时点。",
+            "pattern": "insider_reduction",
+            "hard": false,
+            "source": "Tushare stk_holdertrade"
+          },
+          {
+            "id": "receivable_gap",
+            "category": "accounting",
+            "points": 4,
+            "severity": "mid",
+            "title": "应收增速比营收快 27.2 个百分点",
+            "detail": "应收 171.78 亿，占营收 32.3%；应收/营收同步抬升需查信用政策和回款。",
+            "pattern": "receivable_inflation",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "goodwill_high",
+            "category": "accounting",
+            "points": 3,
+            "severity": "mid",
+            "title": "商誉/净资产 21.9%",
+            "detail": "商誉依赖并购标的持续兑现；关注业绩承诺、减值测试和并购资金来源。",
+            "pattern": "ma_goodwill",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "nonrecurring_profit",
+            "category": "accounting",
+            "points": 3,
+            "severity": "mid",
+            "title": "扣非净利/归母净利 78.7%",
+            "detail": "利润较依赖非经常性损益，持续性需打折；核对政府补助、投资收益和资产处置。",
+            "pattern": "nonrecurring_profit",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "other_receivable_high",
+            "category": "tunneling",
+            "points": 3,
+            "severity": "mid",
+            "title": "其他应收款+预付款/净资产 10.9%",
+            "detail": "其他应收款 2.74 亿，预付款 6.01 亿；核对交易对手、账龄和是否流向关联方。",
+            "pattern": "related_party_occupation",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": 0.029431,
+        "roe": 0.038585,
+        "gross_margin": 0.027637000000000002,
+        "revenue_yoy": 0.03917983488586563,
+        "np_yoy": 0.5685575316214895,
+        "ocf_to_np_3y": null,
+        "debt_to_assets": 0.06954328808904932,
+        "cash_to_debt": 2.1879102990621795,
+        "goodwill_to_equity": 0.21949590605830713,
+        "other_receivable_to_equity": 0.10907378765098777,
+        "pledge_ratio": 0.013999999999999999,
+        "net_reduce_12m": 0.010412,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "待标注"
+        ],
+        "listing_date": "2010-02-26"
+      },
+      "reasons": [
+        "业务质量 27：ROIC 0.029431，ROE 0.038585",
+        "管理层一致性 68：审计“标准无保留意见”，质押 0.0%，近12月净减持 1.04%",
+        "行业/周期 稳定消费/服务 / 景气高位：主题 待标注",
+        "估值 偏高估 32；财务疑点 19 关注"
+      ],
+      "next_checks": [
+        {
+          "priority": "P0",
+          "question": "列示近12个月减持主体、数量、均价、剩余计划，确认是否继续减持",
+          "source": "减持公告/权益变动公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "列示前五大应收客户、账龄、期后回款、坏账准备，解释应收增速快于营收",
+          "source": "年报附注/问询函/公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P1",
+          "question": "核对商誉标的业绩承诺、减值测试关键假设和期后表现",
+          "source": "年报/减值测试公告",
+          "due": "2026-11-22",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "core"
+    },
+    {
+      "ok": true,
+      "code": "300724.SZ",
+      "name": "捷佳伟创",
+      "industry": "电力设备",
+      "tier": "D",
+      "tier_label": "财务疑点/待证",
+      "total_score": 52.0,
+      "scores": {
+        "business_quality": 34.0,
+        "growth_industry": 34.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 14.6,
+        "balance_sheet": 100.0,
+        "valuation": 79.8
+      },
+      "valuation": {
+        "rating": "显著低估",
+        "score": 79.8,
+        "profile": "成长制造/科技",
+        "cycle": "景气高位"
+      },
+      "risk": {
+        "score": 45.0,
+        "level": "高",
+        "coverage": 75,
+        "cashout_score": 7,
+        "signals": [
+          {
+            "id": "cash_conversion_low",
+            "category": "accounting",
+            "points": 12,
+            "severity": "high",
+            "title": "利润含金量低：3年 OCF/净利 0.32",
+            "detail": "近3年经营现金流合计 17.46 亿，归母净利合计 53.81 亿；利润没有同步变成现金。",
+            "pattern": "earnings_cash_gap",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "insider_reduction",
+            "category": "tunneling",
+            "points": 10,
+            "severity": "high",
+            "title": "近12个月净减持约 6.20%",
+            "detail": "减持合计 6.20%，增持合计 0.00%；核对减持主体、价格和公告时点。",
+            "pattern": "insider_reduction",
+            "hard": false,
+            "source": "Tushare stk_holdertrade"
+          },
+          {
+            "id": "cash_sales_low",
+            "category": "accounting",
+            "points": 8,
+            "severity": "high",
+            "title": "销售收现/营收 0.42",
+            "detail": "销售商品收到的现金明显低于营业收入，检查应收、票据、关联方或渠道压货。",
+            "pattern": "revenue_authenticity",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "receivable_gap",
+            "category": "accounting",
+            "points": 8,
+            "severity": "high",
+            "title": "应收增速比营收快 38.9 个百分点",
+            "detail": "应收 35.05 亿，占营收 86.7%；应收/营收同步抬升需查信用政策和回款。",
+            "pattern": "receivable_inflation",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "inventory_gap",
+            "category": "accounting",
+            "points": 7,
+            "severity": "high",
+            "title": "存货增速比营收快 77.0 个百分点",
+            "detail": "存货/生物资产 71.45 亿，占总资产 26.1%；关注积压、跌价和成本结转。",
+            "pattern": "inventory_fraud",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": 0.043247,
+        "roe": 0.047074,
+        "gross_margin": 0.339327,
+        "revenue_yoy": -0.6915107693032054,
+        "np_yoy": -0.7646148091904781,
+        "ocf_to_np_3y": 0.32458350774347644,
+        "debt_to_assets": 0.026707500940695638,
+        "cash_to_debt": 13.886580350169291,
+        "goodwill_to_equity": 0.0,
+        "other_receivable_to_equity": 0.009260907745796207,
+        "pledge_ratio": 0.0,
+        "net_reduce_12m": 0.062049,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "待标注"
+        ],
+        "listing_date": "2018-08-10"
+      },
+      "reasons": [
+        "业务质量 34：ROIC 0.043247，ROE 0.047074，OCF/净利 0.32",
+        "管理层一致性 60：审计“标准无保留意见”，质押 0.0%，近12月净减持 6.20%",
+        "行业/周期 成长制造/科技 / 景气高位：主题 待标注",
+        "估值 显著低估 80；财务疑点 45 高"
+      ],
+      "next_checks": [
+        {
+          "priority": "P0",
+          "question": "拆解近3年净利润→经营现金流差异桥（存货、应收、应付、合同负债、关联方回款），确认最近2个季度OCF是否转正",
+          "source": "年报/半年报/季报/问询函",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "列示近12个月减持主体、数量、均价、剩余计划，确认是否继续减持",
+          "source": "减持公告/权益变动公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "核对销售收现率低的原因：票据、应收、关联方、渠道压货或收入确认节奏",
+          "source": "现金流表/应收附注/问询函",
+          "due": "2026-11-15",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "risk_watch"
+    },
+    {
+      "ok": true,
+      "code": "300071.SZ",
+      "name": "福石控股",
+      "industry": "传媒",
+      "tier": "E",
+      "tier_label": "套现/治理风险",
+      "total_score": 48.5,
+      "scores": {
+        "business_quality": 26.0,
+        "growth_industry": 39.0,
+        "management_alignment": 57.0,
+        "earnings_quality": 95.3,
+        "balance_sheet": 75.0,
+        "valuation": 21.2
+      },
+      "valuation": {
+        "rating": "显著高估",
+        "score": 21.2,
+        "profile": "稳定消费/服务",
+        "cycle": "景气高位"
+      },
+      "risk": {
+        "score": 19.0,
+        "level": "关注",
+        "coverage": 75,
+        "cashout_score": 12,
+        "signals": [
+          {
+            "id": "insider_reduction",
+            "category": "tunneling",
+            "points": 10,
+            "severity": "high",
+            "title": "近12个月净减持约 10.93%",
+            "detail": "减持合计 10.93%，增持合计 0.00%；核对减持主体、价格和公告时点。",
+            "pattern": "insider_reduction",
+            "hard": false,
+            "source": "Tushare stk_holdertrade"
+          },
+          {
+            "id": "other_receivable_high",
+            "category": "tunneling",
+            "points": 6,
+            "severity": "high",
+            "title": "其他应收款+预付款/净资产 32.3%",
+            "detail": "其他应收款 2554 万，预付款 2262 万；核对交易对手、账龄和是否流向关联方。",
+            "pattern": "related_party_occupation",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "goodwill_high",
+            "category": "accounting",
+            "points": 3,
+            "severity": "mid",
+            "title": "商誉/净资产 17.2%",
+            "detail": "商誉依赖并购标的持续兑现；关注业绩承诺、减值测试和并购资金来源。",
+            "pattern": "ma_goodwill",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": -0.071318,
+        "roe": -0.158133,
+        "gross_margin": 0.287686,
+        "revenue_yoy": -0.4797761946515128,
+        "np_yoy": null,
+        "ocf_to_np_3y": null,
+        "debt_to_assets": 0.03450365453115888,
+        "cash_to_debt": 1.4163858890478263,
+        "goodwill_to_equity": 0.1720942287705574,
+        "other_receivable_to_equity": 0.3232422477031501,
+        "pledge_ratio": 0.1594,
+        "net_reduce_12m": 0.109276,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "待标注"
+        ],
+        "listing_date": "2010-04-21"
+      },
+      "reasons": [
+        "业务质量 26：ROIC -0.071318，ROE -0.158133",
+        "管理层一致性 57：审计“标准无保留意见”，质押 0.2%，近12月净减持 10.93%",
+        "行业/周期 稳定消费/服务 / 景气高位：主题 待标注",
+        "估值 显著高估 21；财务疑点 19 关注"
+      ],
+      "next_checks": [
+        {
+          "priority": "P0",
+          "question": "列示近12个月减持主体、数量、均价、剩余计划，确认是否继续减持",
+          "source": "减持公告/权益变动公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "列示其他应收/预付款前五大对手、账龄、关联关系、资金占用迹象",
+          "source": "年报附注/问询函/资金占用专项",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P1",
+          "question": "核对商誉标的业绩承诺、减值测试关键假设和期后表现",
+          "source": "年报/减值测试公告",
+          "due": "2026-11-22",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "risk_watch"
+    },
+    {
+      "ok": true,
+      "code": "300751.SZ",
+      "name": "迈为股份",
+      "industry": "电力设备",
+      "tier": "E",
+      "tier_label": "套现/治理风险",
+      "total_score": 43.2,
+      "scores": {
+        "business_quality": 49.0,
+        "growth_industry": 34.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 22.2,
+        "balance_sheet": 100.0,
+        "valuation": 14.7
+      },
+      "valuation": {
+        "rating": "显著高估",
+        "score": 14.7,
+        "profile": "成长制造/科技",
+        "cycle": "景气低位"
+      },
+      "risk": {
+        "score": 42.0,
+        "level": "高",
+        "coverage": 75,
+        "cashout_score": 11,
+        "signals": [
+          {
+            "id": "cash_conversion_low",
+            "category": "accounting",
+            "points": 12,
+            "severity": "high",
+            "title": "利润含金量低：3年 OCF/净利 -0.39",
+            "detail": "近3年经营现金流合计 -6.42 亿，归母净利合计 16.48 亿；利润没有同步变成现金。",
+            "pattern": "earnings_cash_gap",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "insider_reduction",
+            "category": "tunneling",
+            "points": 10,
+            "severity": "high",
+            "title": "近12个月净减持约 7.68%",
+            "detail": "减持合计 7.68%，增持合计 0.00%；核对减持主体、价格和公告时点。",
+            "pattern": "insider_reduction",
+            "hard": false,
+            "source": "Tushare stk_holdertrade"
+          },
+          {
+            "id": "cash_sales_low",
+            "category": "accounting",
+            "points": 8,
+            "severity": "high",
+            "title": "销售收现/营收 0.59",
+            "detail": "销售商品收到的现金明显低于营业收入，检查应收、票据、关联方或渠道压货。",
+            "pattern": "revenue_authenticity",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "inventory_gap",
+            "category": "accounting",
+            "points": 7,
+            "severity": "high",
+            "title": "存货增速比营收快 40.3 个百分点",
+            "detail": "存货/生物资产 73.43 亿，占总资产 30.1%；关注积压、跌价和成本结转。",
+            "pattern": "inventory_fraud",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          },
+          {
+            "id": "nonrecurring_profit",
+            "category": "accounting",
+            "points": 5,
+            "severity": "mid",
+            "title": "扣非净利/归母净利 45.0%",
+            "detail": "利润较依赖非经常性损益，持续性需打折；核对政府补助、投资收益和资产处置。",
+            "pattern": "nonrecurring_profit",
+            "hard": false,
+            "source": "本地财报 / 行情"
+          }
+        ]
+      },
+      "facts": {
+        "period_end": "20260930",
+        "roic": 1.4657,
+        "roe": 0.036046999999999996,
+        "gross_margin": 0.496797,
+        "revenue_yoy": -0.33164617601812485,
+        "np_yoy": -0.5687507048327181,
+        "ocf_to_np_3y": -0.38964341468349756,
+        "debt_to_assets": 0.30872000322590465,
+        "cash_to_debt": 0.9086383211859491,
+        "goodwill_to_equity": 0.0,
+        "other_receivable_to_equity": 0.03989822818985162,
+        "pledge_ratio": 0.061,
+        "net_reduce_12m": 0.076805,
+        "audit_result": "标准无保留意见",
+        "theme_tags": [
+          "光伏设备",
+          "HJT"
+        ],
+        "listing_date": "2018-11-09"
+      },
+      "reasons": [
+        "业务质量 49：ROIC 1.4657，ROE 0.036046999999999996，OCF/净利 -0.39",
+        "管理层一致性 60：审计“标准无保留意见”，质押 0.1%，近12月净减持 7.68%",
+        "行业/周期 成长制造/科技 / 景气低位：主题 光伏设备、HJT",
+        "估值 显著高估 15；财务疑点 42 高"
+      ],
+      "next_checks": [
+        {
+          "priority": "P0",
+          "question": "拆解近3年净利润→经营现金流差异桥（存货、应收、应付、合同负债、关联方回款），确认最近2个季度OCF是否转正",
+          "source": "年报/半年报/季报/问询函",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "列示近12个月减持主体、数量、均价、剩余计划，确认是否继续减持",
+          "source": "减持公告/权益变动公告",
+          "due": "2026-11-15",
+          "status": "待查"
+        },
+        {
+          "priority": "P0",
+          "question": "核对销售收现率低的原因：票据、应收、关联方、渠道压货或收入确认节奏",
+          "source": "现金流表/应收附注/问询函",
+          "due": "2026-11-15",
+          "status": "待查"
+        }
+      ],
+      "pool_membership": "core",
+      "recommended_membership": "risk_watch"
+    }
+  ]
+}
