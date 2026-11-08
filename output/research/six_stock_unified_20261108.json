@@ -1,0 +1,209 @@
+{
+  "schema": "POLARIS_SIX_STOCK_UNIFIED/v1",
+  "generated_at": "2026-11-08T19:44:31+08:00",
+  "as_of": "2026-11-06",
+  "rows": [
+    {
+      "code": "300058.SZ",
+      "name": "蓝色光标",
+      "weekly_return": "0.1346655082536925",
+      "weekly_excess": null,
+      "company_tier": "C",
+      "company_label": "稳健观察",
+      "company_score": 56.1,
+      "scores": {
+        "business_quality": 27.0,
+        "growth_industry": 72.0,
+        "management_alignment": 68.0,
+        "earnings_quality": 76.4,
+        "balance_sheet": 85.0,
+        "valuation": 31.9
+      },
+      "fin_score": 92.0,
+      "fin_coverage": 50.0,
+      "fin_state": "UNRATED",
+      "forensic_level": "关注",
+      "valuation": "显著高估",
+      "tier_ceiling": "D2",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D2: 财务筛查覆盖不足，不能当作财务通过",
+        "D2: 显著高估且基本面/订单验证不足"
+      ],
+      "data_gaps": [
+        "production_score: 不可用"
+      ],
+      "risk_signals": []
+    },
+    {
+      "code": "301171.SZ",
+      "name": "易点天下",
+      "weekly_return": "0.29508811398575174",
+      "weekly_excess": null,
+      "company_tier": "C",
+      "company_label": "稳健观察",
+      "company_score": 59.4,
+      "scores": {
+        "business_quality": 50.0,
+        "growth_industry": 69.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 92.3,
+        "balance_sheet": 85.0,
+        "valuation": 23.7
+      },
+      "fin_score": 75.0,
+      "fin_coverage": 60.0,
+      "fin_state": "UNRATED",
+      "forensic_level": "较高",
+      "valuation": "显著高估",
+      "tier_ceiling": "D2",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D2: 财务筛查覆盖不足，不能当作财务通过",
+        "D2: 显著高估且基本面/订单验证不足"
+      ],
+      "data_gaps": [
+        "production_score: 不可用"
+      ],
+      "risk_signals": [
+        "非经常性损益占归母 51%"
+      ]
+    },
+    {
+      "code": "300071.SZ",
+      "name": "福石控股",
+      "weekly_return": "0.2051282051282053",
+      "weekly_excess": null,
+      "company_tier": "E",
+      "company_label": "套现/治理风险",
+      "company_score": 48.5,
+      "scores": {
+        "business_quality": 26.0,
+        "growth_industry": 39.0,
+        "management_alignment": 57.0,
+        "earnings_quality": 95.3,
+        "balance_sheet": 75.0,
+        "valuation": 21.2
+      },
+      "fin_score": 73.3,
+      "fin_coverage": 30.0,
+      "fin_state": "UNRATED",
+      "forensic_level": "关注",
+      "valuation": "显著高估（DCF 不可用）",
+      "tier_ceiling": "D1",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D2: 财务筛查覆盖不足，不能当作财务通过",
+        "D1: 公司七档画像 E：套现/治理风险"
+      ],
+      "data_gaps": [
+        "production_score: 不可用"
+      ],
+      "risk_signals": []
+    },
+    {
+      "code": "300418.SZ",
+      "name": "昆仑万维",
+      "weekly_return": "0.1651127819548872",
+      "weekly_excess": null,
+      "company_tier": "A",
+      "company_label": "成长风口",
+      "company_score": 67.5,
+      "scores": {
+        "business_quality": 45.0,
+        "growth_industry": 77.0,
+        "management_alignment": 86.0,
+        "earnings_quality": 82.6,
+        "balance_sheet": 95.0,
+        "valuation": 39.2
+      },
+      "fin_score": 63.3,
+      "fin_coverage": 30.0,
+      "fin_state": "UNRATED",
+      "forensic_level": "低",
+      "valuation": "显著高估",
+      "tier_ceiling": "D2",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D2: 财务筛查覆盖不足，不能当作财务通过",
+        "D2: 显著高估且基本面/订单验证不足"
+      ],
+      "data_gaps": [
+        "production_score: 不可用"
+      ],
+      "risk_signals": [
+        "商誉/净资产 37%"
+      ]
+    },
+    {
+      "code": "300724.SZ",
+      "name": "捷佳伟创",
+      "weekly_return": "0.1621359223300971",
+      "weekly_excess": null,
+      "company_tier": "D",
+      "company_label": "财务疑点/待证",
+      "company_score": 52.0,
+      "scores": {
+        "business_quality": 34.0,
+        "growth_industry": 34.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 14.6,
+        "balance_sheet": 100.0,
+        "valuation": 79.8
+      },
+      "fin_score": 45.0,
+      "fin_coverage": 60.0,
+      "fin_state": "UNRATED",
+      "forensic_level": "高",
+      "valuation": "大致合理",
+      "tier_ceiling": "D1",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D1: 财务/治理硬红旗或疑点等级过高",
+        "D2: 财务筛查覆盖不足，不能当作财务通过",
+        "D2: 公司七档画像 D：财务疑点/待证"
+      ],
+      "data_gaps": [
+        "production_score: 不可用"
+      ],
+      "risk_signals": [
+        "净现比 -46%（经营现金流为负，利润无现金支撑）",
+        "收现比 33% < 85%（票据结算需另查应收票据）"
+      ]
+    },
+    {
+      "code": "300751.SZ",
+      "name": "迈为股份",
+      "weekly_return": "0.35237295254094914",
+      "weekly_excess": null,
+      "company_tier": "E",
+      "company_label": "套现/治理风险",
+      "company_score": 43.2,
+      "scores": {
+        "business_quality": 49.0,
+        "growth_industry": 34.0,
+        "management_alignment": 60.0,
+        "earnings_quality": 22.2,
+        "balance_sheet": 100.0,
+        "valuation": 14.7
+      },
+      "fin_score": 46.3,
+      "fin_coverage": 95.0,
+      "fin_state": "SCREEN_FAIL",
+      "forensic_level": "高",
+      "valuation": "显著高估",
+      "tier_ceiling": "D1",
+      "tier_reasons": [
+        "D2: 市场/组合闸门不允许新开或加仓",
+        "D1: 财务/治理硬红旗或疑点等级过高",
+        "D2: 显著高估且基本面/订单验证不足",
+        "D1: 公司七档画像 E：套现/治理风险"
+      ],
+      "data_gaps": [],
+      "risk_signals": [
+        "净现比 -97%（经营现金流为负，利润无现金支撑）",
+        "收现比 40% < 85%（票据结算需另查应收票据）"
+      ]
+    }
+  ]
+}
