@@ -117,6 +117,30 @@ def main() -> int:
     if not detail.empty:
         lines += ["", detail.to_markdown(index=False)]
     (OUTDIR / "v5_paper_eval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    audit_files = sorted((ROOT / "research" / "realtime_nn" / "experiments").glob("incremental_audit_*.json"))
+    audit = json.loads(audit_files[-1].read_text(encoding="utf-8")) if audit_files else {}
+    coverage = audit.get("coverage") or {}
+    status_lines = [
+        "# V5 status",
+        "",
+        f"- generated: {pd.Timestamp.now():%Y-%m-%d %H:%M}",
+        f"- paper window: 2026-11-09 起（2026-11-06 是 DRY_RUN）",
+        f"- paper status: **{status}**",
+        f"- matured: {n} / {REQUIRED_DATES}",
+        f"- mean excess (v5-v4): {mean_diff if mean_diff is None else f'{mean_diff:.2%}'}",
+        f"- t-stat: {t_stat}",
+        f"- GNN audit: **{audit.get('status', 'ABSENT')}**",
+        f"- GNN-GRAPH days: {coverage.get('gnn_gat', {}).get('days', 0)}",
+        f"- GNN-RT days: {coverage.get('gnn_rt', {}).get('days', 0)}",
+        "",
+        "## 下一步",
+        "",
+        "- 每个交易日 21:40 自动出 v5 paper 分",
+        "- 每个交易日 22:10 自动评估；满 20 个成熟日后再决定是否切主",
+        "- GNN 共同日满 20 后再做残差 IC 与融合",
+    ]
+    (OUTDIR / "v5_status.md").write_text("\n".join(status_lines) + "\n", encoding="utf-8")
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
