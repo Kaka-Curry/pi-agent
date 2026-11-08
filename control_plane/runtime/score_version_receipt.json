@@ -1,0 +1,124 @@
+{
+  "contract": "SCORE_VERSION_RECEIPT_V1",
+  "receipt_id": "61cf532c4201ed66888afd5dce5d906ee5e171bebd2b32d7282e8a0fb65ea962",
+  "emitted_at": "2026-11-08T05:29:42+00:00",
+  "emitted_on": "2026-11-08",
+  "version": "v4.0",
+  "pipeline_version": "v4.0",
+  "deployment_status": "PRODUCTION_PRIMARY",
+  "validation_status": "production_cutover_rollback_monitoring",
+  "deployment_since": "2026-11-01",
+  "valid_until": "2027-01-01",
+  "primary_score_col": "score_v3",
+  "value_source": "score_v4",
+  "legacy_score_col": "score_v3_legacy",
+  "v38_column": "score_v3_8_contrarian",
+  "v38_status": "PAPER_ONLY",
+  "outer_weights": {
+    "V3_W_LAUNCH": 0.45,
+    "V3_W_REVERSAL": 0.15,
+    "V3_W_VOLUME_RHYTHM": 0.4,
+    "V3_W_FACTOR": 0.0
+  },
+  "v4_component_weights": {
+    "score_v2": 0.06478645449271814,
+    "score_v3": 0.06784125922367594,
+    "score_slow_ma20": 0.4322835325285046,
+    "score_slow_ao": 0.4350887537551013
+  },
+  "source": {
+    "branch": "codex/score-v4-canonicalization",
+    "commit": "5d1163654cea5859b28e2777223924b486ae8b5c",
+    "commit_available": true,
+    "state": "CLEAN",
+    "dirty_runtime_files": []
+  },
+  "generator": {
+    "path": "scripts/emit_score_v4_receipt.py",
+    "sha256": "b39d30f3d88699352afe7913953c4873a155678387ab57b3a3a3838387a35e75"
+  },
+  "file_sha256": {
+    "scoring_config.py": "e02d942c554c37980e6dfe06e3eeceacb02363840bd94c247f91722b0a9e91ba",
+    "scoring_v4.py": "c251694e2f491e8574d632430ab5a7f9cf95f6ddb41c2d46ad9c18a8e223f05f",
+    "scoring_v3.py": "78455ae01311690120490dea19de1bd19f5d2608a7b94f6675be95950b4688fc",
+    "scoring_common.py": "e27f16767b4d5c7e4fa4b448b4a1988a193192c15b580cdd046ce4fad682a268",
+    "scoring_v38.py": "5b14be39d495cd5c5ccdc31a08781abae664957809dcad3ac77dbe10259281a0",
+    "signal_demo.py": "c15f8384a28b18414d95084c15507f62483ee5ac9717d0bf3a42ad1fded3d0dc",
+    "output/v4_research/v4_active_weights.json": "20a4f05f016eaca51d7da6664babd00de796a3777a6f67492a2d9015e56cded9"
+  },
+  "runtime_evidence": {
+    "scores_path": "output/recap/scores_all_20261106.csv",
+    "score_snapshot_sha256": "e0c71773c687f2800246d4a9f7a96ef1a05151cbd6dacba0db610333b8b654a8",
+    "rows": 196,
+    "trade_dates": [
+      "2026-11-06"
+    ],
+    "pipeline_versions": {
+      "v4.0": 196
+    },
+    "all_pipeline_v4": true,
+    "score_v4_nonnull": 196,
+    "score_v3_equals_score_v4": 196,
+    "score_v3_legacy_differs": 196
+  },
+  "rollback": {
+    "env": "POLARIS_PRIMARY_V4=0",
+    "behavior": "PRIMARY score_v3 keeps the v3.7 legacy value"
+  },
+  "checks": [
+    {
+      "name": "pipeline_version_is_v4",
+      "ok": true,
+      "detail": "v4.0"
+    },
+    {
+      "name": "primary_column_is_score_v3",
+      "ok": true,
+      "detail": "score_v3"
+    },
+    {
+      "name": "outer_weights_unchanged",
+      "ok": true,
+      "detail": {
+        "V3_W_LAUNCH": 0.45,
+        "V3_W_REVERSAL": 0.15,
+        "V3_W_VOLUME_RHYTHM": 0.4,
+        "V3_W_FACTOR": 0.0
+      }
+    },
+    {
+      "name": "weights_are_production_primary",
+      "ok": true,
+      "detail": "PRODUCTION_PRIMARY"
+    },
+    {
+      "name": "weights_not_expired",
+      "ok": true,
+      "detail": "2027-01-01"
+    },
+    {
+      "name": "snapshot_all_pipeline_v4",
+      "ok": true,
+      "detail": {
+        "v4.0": 196
+      }
+    },
+    {
+      "name": "snapshot_v4_coverage_complete",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_primary_equals_v4",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_legacy_is_distinct",
+      "ok": true,
+      "detail": "196/196"
+    }
+  ],
+  "status": "VERIFIED",
+  "sync_status": "SYNCED"
+}
