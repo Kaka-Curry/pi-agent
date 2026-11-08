@@ -1,7 +1,7 @@
 {
   "contract": "SCORE_VERSION_RECEIPT_V1",
-  "receipt_id": "83dd85e38d9abb8ee22e9f6708b6afa336ea40020c62e18992ce89629784fe2e",
-  "emitted_at": "2026-11-08T05:43:03+00:00",
+  "receipt_id": "4d0c3a3a731ddbc787c95b035a90b0c001d98de1040429121451299d642ed706",
+  "emitted_at": "2026-11-08T06:51:48+00:00",
   "emitted_on": "2026-11-08",
   "version": "v4.0",
   "pipeline_version": "v4.0",
@@ -9,9 +9,10 @@
   "validation_status": "production_cutover_rollback_monitoring",
   "deployment_since": "2026-11-01",
   "valid_until": "2027-01-01",
-  "primary_score_col": "score_v3",
+  "primary_score_col": "score_v4",
   "value_source": "score_v4",
-  "legacy_score_col": "score_v3_legacy",
+  "legacy_score_col": "score_v3",
+  "legacy_alias_col": "score_v3_legacy",
   "v38_column": "score_v3_8_contrarian",
   "v38_status": "PAPER_ONLY",
   "outer_weights": {
@@ -28,27 +29,32 @@
   },
   "source": {
     "branch": "codex/score-v4-canonicalization",
-    "commit": "86726b65e1aadc6e8194766cd88975847da0fb79",
+    "commit": "e112f7ede6bcc30be9c93d05b159ce0c0998b38d",
     "commit_available": true,
     "state": "CLEAN",
     "dirty_runtime_files": []
   },
   "generator": {
     "path": "scripts/emit_score_v4_receipt.py",
-    "sha256": "b39d30f3d88699352afe7913953c4873a155678387ab57b3a3a3838387a35e75"
+    "sha256": "929dc4878d0165ebdc39f082c710734d1ef1d4747ff8cf4a67cd298a015bae76"
   },
   "file_sha256": {
-    "scoring_config.py": "e02d942c554c37980e6dfe06e3eeceacb02363840bd94c247f91722b0a9e91ba",
-    "scoring_v4.py": "c251694e2f491e8574d632430ab5a7f9cf95f6ddb41c2d46ad9c18a8e223f05f",
+    "scoring_config.py": "e48a769bd0059a6be1b11d586c56990612207548afa5a8e41021759f44dd30c9",
+    "scoring_v4.py": "0395b1844043c0a85647f3597a0f647b33d5bd4d3ab419af8e36320e76d8da09",
     "scoring_v3.py": "78455ae01311690120490dea19de1bd19f5d2608a7b94f6675be95950b4688fc",
     "scoring_common.py": "e27f16767b4d5c7e4fa4b448b4a1988a193192c15b580cdd046ce4fad682a268",
     "scoring_v38.py": "5b14be39d495cd5c5ccdc31a08781abae664957809dcad3ac77dbe10259281a0",
-    "signal_demo.py": "c15f8384a28b18414d95084c15507f62483ee5ac9717d0bf3a42ad1fded3d0dc",
-    "output/v4_research/v4_active_weights.json": "20a4f05f016eaca51d7da6664babd00de796a3777a6f67492a2d9015e56cded9"
+    "v3_stage.py": "cfff86a509a7ff1dd9cb07360d12969fc757524271560e56d885fbb9e2ba55e9",
+    "v3_lead_overlay.py": "a200c1e56ef8cc9ddd26d4ee50ebeb439308a8349cfd8861d01e4c7bb6c29843",
+    "rebound_priority_boost.py": "5d52b804f2bf0db3c0cbdbdf495e0ecf3d470a0efe44dcf9ccc6fbb800520004",
+    "live_primary_picks.py": "8108ff2ba77ecc39e850752037998386704b557099087c6387ecf3aca95a1244",
+    "ranking_snapshot.py": "3c4b45d2588237943dd50ce70720784da26a6e13d5686b88f796a0c161a037ac",
+    "signal_demo.py": "ba25e9cbed403ce3d66ae7b22036698d3b4e1035f11d2fc7ea237331f46a24ee",
+    "output/v4_research/v4_active_weights.json": "14804ff2210894353436d5eb5521eb63eeceb9bb239801b7c87e1d49fa08cb88"
   },
   "runtime_evidence": {
     "scores_path": "output/recap/scores_all_20261106.csv",
-    "score_snapshot_sha256": "e0c71773c687f2800246d4a9f7a96ef1a05151cbd6dacba0db610333b8b654a8",
+    "score_snapshot_sha256": "c06da5ccc118d2370507c08ce43cfc3bcbd30d8ace6f79dcf9b1da047a0591cc",
     "rows": 196,
     "trade_dates": [
       "2026-11-06"
@@ -58,12 +64,14 @@
     },
     "all_pipeline_v4": true,
     "score_v4_nonnull": 196,
-    "score_v3_equals_score_v4": 196,
-    "score_v3_legacy_differs": 196
+    "score_v3_differs_from_v4": 196,
+    "score_v3_legacy_equals_score_v3": 196,
+    "rank_today_v4_present": 196,
+    "rank_today_v4_matches_score_v4": 196
   },
   "rollback": {
     "env": "POLARIS_PRIMARY_V4=0",
-    "behavior": "PRIMARY score_v3 keeps the v3.7 legacy value"
+    "behavior": "PRIMARY score_v4 is reverted to the v3.7 legacy value; score_v3 keeps the same legacy value"
   },
   "checks": [
     {
@@ -72,9 +80,9 @@
       "detail": "v4.0"
     },
     {
-      "name": "primary_column_is_score_v3",
+      "name": "primary_column_is_score_v4",
       "ok": true,
-      "detail": "score_v3"
+      "detail": "score_v4"
     },
     {
       "name": "outer_weights_unchanged",
@@ -109,12 +117,17 @@
       "detail": "196/196"
     },
     {
-      "name": "snapshot_primary_equals_v4",
+      "name": "snapshot_primary_is_score_v4",
       "ok": true,
       "detail": "196/196"
     },
     {
       "name": "snapshot_legacy_is_distinct",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_legacy_alias_matches",
       "ok": true,
       "detail": "196/196"
     }
