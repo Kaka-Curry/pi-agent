@@ -1,7 +1,7 @@
 {
   "contract": "SCORE_VERSION_RECEIPT_V1",
-  "receipt_id": "360309b87f59e96976cd0d4fb00b24b5b784e3e2936ec1f6c056912a937dac37",
-  "emitted_at": "2026-11-08T06:54:11+00:00",
+  "receipt_id": "632f8f327ff9679acf5a4665540371d3304de2071da247402cfb1d112bd0f834",
+  "emitted_at": "2026-11-08T07:03:25+00:00",
   "emitted_on": "2026-11-08",
   "version": "v4.0",
   "pipeline_version": "v4.0",
@@ -21,26 +21,33 @@
     "V3_W_VOLUME_RHYTHM": 0.4,
     "V3_W_FACTOR": 0.0
   },
+  "v3_component_weights": {
+    "V3_W_LAUNCH": 0.45,
+    "V3_W_REVERSAL": 0.15,
+    "V3_W_VOLUME_RHYTHM": 0.4,
+    "V3_W_FACTOR": 0.0
+  },
   "v4_component_weights": {
     "score_v2": 0.06478645449271814,
     "score_v3": 0.06784125922367594,
     "score_slow_ma20": 0.4322835325285046,
     "score_slow_ao": 0.4350887537551013
   },
+  "v4_component_weight_score_v3": 0.06784125922367594,
   "source": {
     "branch": "codex/score-v4-canonicalization",
-    "commit": "e1b28f4c42e511daaa22ed441cc129b2f96852f4",
+    "commit": "0be3ff5e310d44616ca0b0c15a56fc1431ab6910",
     "commit_available": true,
     "state": "CLEAN",
     "dirty_runtime_files": []
   },
   "generator": {
     "path": "scripts/emit_score_v4_receipt.py",
-    "sha256": "929dc4878d0165ebdc39f082c710734d1ef1d4747ff8cf4a67cd298a015bae76"
+    "sha256": "ba81f63e50802f7c7ae5af54dd2045fe4c2c5b1a52b72d93d9f87cbd976f7ddf"
   },
   "file_sha256": {
-    "scoring_config.py": "e48a769bd0059a6be1b11d586c56990612207548afa5a8e41021759f44dd30c9",
-    "scoring_v4.py": "0395b1844043c0a85647f3597a0f647b33d5bd4d3ab419af8e36320e76d8da09",
+    "scoring_config.py": "49c624933e6444287a69738eee2890d5f276424831e69fdc775f7db6b7ec5066",
+    "scoring_v4.py": "71472791edd00112579b7942b2fd48db6218c07e6725b1ce3bf11885faa0e39b",
     "scoring_v3.py": "78455ae01311690120490dea19de1bd19f5d2608a7b94f6675be95950b4688fc",
     "scoring_common.py": "e27f16767b4d5c7e4fa4b448b4a1988a193192c15b580cdd046ce4fad682a268",
     "scoring_v38.py": "5b14be39d495cd5c5ccdc31a08781abae664957809dcad3ac77dbe10259281a0",
@@ -85,7 +92,7 @@
       "detail": "score_v4"
     },
     {
-      "name": "outer_weights_unchanged",
+      "name": "v3_component_weights_unchanged",
       "ok": true,
       "detail": {
         "V3_W_LAUNCH": 0.45,
