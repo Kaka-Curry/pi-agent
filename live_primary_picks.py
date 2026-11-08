@@ -108,15 +108,15 @@ def load_prev_picks(as_of, log_path: str = RECO_LOG_PATH) -> tuple[set, str | No
 
 def apply_carry_hysteresis(df_scored: pd.DataFrame, prev_codes: set,
                            bonus: float = CARRY_BONUS_VALUE) -> pd.DataFrame:
-    """给昨日已推荐的票在 score_v3 上加绝对值，压低换手。
+    """给昨日已推荐的票在主分 score_v4 上加绝对值，压低换手。
 
-    只改 score_v3 —— 选股链的其余部分（inertia block、基本面底部过滤、
-    连续额度排序）全部走真实实现，与已验证的回测路径完全同构。
+    只改 PRIMARY_SCORE_COL（score_v4）—— 选股链的其余部分（inertia block、
+    基本面底部过滤、连续额度排序）全部走真实实现。
     """
     if not bonus or not prev_codes:
         return df_scored
-    if "score_v3" not in df_scored.columns:
-        print("⚠️ [滞回] df_scored 无 score_v3 列 → 跳过加成")
+    if PRIMARY_SCORE_COL not in df_scored.columns:
+        print(f"⚠️ [滞回] df_scored 无 {PRIMARY_SCORE_COL} 列 → 跳过加成")
         return df_scored
     m = df_scored["ts_code"].isin(prev_codes)
     if "v3_lead_chase" in df_scored.columns:
@@ -130,9 +130,9 @@ def apply_carry_hysteresis(df_scored: pd.DataFrame, prev_codes: set,
     out = df_scored.copy()
     out["carry_bonus"] = 0.0
     out.loc[m, "carry_bonus"] = float(bonus)
-    out.loc[m, "score_v3"] = out.loc[m, "score_v3"] + float(bonus)
+    out.loc[m, PRIMARY_SCORE_COL] = out.loc[m, PRIMARY_SCORE_COL] + float(bonus)
     print(f"   [滞回] 昨日 {len(prev_codes)} 只中命中 {n_hit} 只，"
-          f"score_v3 +{bonus}（已在 carry_bonus 列留痕）")
+          f"{PRIMARY_SCORE_COL} +{bonus}（已在 carry_bonus 列留痕）")
     return out
 
 
@@ -243,7 +243,7 @@ def select_live_execution_topn(
 
 
 def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFrame:
-    """给发出榜补一列 `rank_pool_v3` = **全池**的 `rank_today_v3`（不覆盖发出序）。
+    """给发出榜补一列 `rank_pool_v4` = **全池**的 `rank_today_v4`（不覆盖发出序）。
 
     背景（2026-09-15 实测）：**同一个列名 `rank_today_v3` 在两个产物里语义不同** ——
       · `signal_demo_all.csv` → **全池 1..N**（193 只里的名次）
@@ -253,8 +253,8 @@ def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFr
     实测 9/15 的 10 只里**只有 4 只两值相同**：广钢气体 7 vs **57**、中国巨石 8 vs **13**。
     ⇒ 任何跨这两张表的 join / 比对都会**静默出错**（不报错、数值看着也合理）。
 
-    修法：**不改名**（`rank_today_v3` 被 8+ 脚本硬读，改名有连带风险），
-    而是把两个语义**并排**给出、名字不同。`rank_today_v3` 保持发出序不动。
+    修法：主排名列已统一为 `rank_today_v4`；发出榜保留重排后的发出序，
+    并额外给出 `rank_pool_v4`（全池名次）。`rank_pool_v3` 保留为兼容别名。
     """
     if df_top is None or len(df_top) == 0 or "ts_code" not in getattr(df_top, "columns", []):
         return df_top
@@ -264,7 +264,8 @@ def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFr
         return df_top
     m = df_scored.drop_duplicates("ts_code").set_index("ts_code")[PRIMARY_RANK_COL]
     out = df_top.copy()
-    out["rank_pool_v3"] = out["ts_code"].map(m)
+    out["rank_pool_v4"] = out["ts_code"].map(m)
+    out["rank_pool_v3"] = out["rank_pool_v4"]  # deprecated alias
     return out
 
 

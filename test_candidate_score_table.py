@@ -77,7 +77,7 @@ class CandidateScoreTableTests(unittest.TestCase):
             path = Path(tmp) / "candidate_ml_20260911.md"
             out = write_candidate_scoreboard_md(df, "2026-09-11", path=path)
             text = out.read_text(encoding="utf-8")
-        self.assertIn("不写回 score_v3", text)
+        self.assertIn("不写回主分 score_v4", text)
         self.assertIn("overlay", text)
         self.assertIn("300408.SZ", text)
         self.assertIn("v3_rank", text)

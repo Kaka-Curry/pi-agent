@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-主链路信号（SCORE_PIPELINE_VERSION=v4.0，2026-11-01 Owner 切主）：
-v3.7 数学/overlays 保留为 legacy fallback；再附着 score_v4，默认
-promote_v4_to_primary 用 score_v4 覆盖 PRIMARY 列 score_v3（列名生态不变），
-旧值保留在 score_v3_legacy。POLARIS_PRIMARY_V4=0 强制回退 v3.7 legacy。
-v3.8 仅 paper，不覆盖 PRIMARY。
+主链路信号（SCORE_PIPELINE_VERSION=v4.0，2026-11-08 全部统一到 score v4）：
+v3.7 数学/overlays 继续产出 score_v3 / rank_today_v3，仅作 legacy 对照。
+score_v4 是 PRIMARY_SCORE_COL，rank_today_v4 是 PRIMARY_RANK_COL；
+score_v3_legacy 保留为 score_v3 的同值别名，供旧脚本读取。
+POLARIS_PRIMARY_V4=0 时主分回退为 v3.7 legacy 值。
+v3.8 仅 paper，不覆盖主分。
 选股经 live_primary_picks（tech Top + soft risk-off；fund_v3 仅审计附着）。
 v2 列仍保留供对照；v1 归档见 archive/v1/signal_v1_baseline.py。
 """
@@ -39,6 +40,8 @@ from rebound_priority_boost import save_rebound_priority_report
 from scoring_config import (
     PRIMARY_RANK_COL,
     PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
     SCORE_PIPELINE_VERSION,
 )
 from universe import CANDIDATE_TS_CODES, attach_stock_names
@@ -154,7 +157,7 @@ def main():
         print(
             f"v3.7 legacy overlays ({SCORE_PIPELINE_VERSION}): "
             f"MACD n={n_macd} | rebound n={n_rb} | CONT n={n_cont} | "
-            f"rebound_skipped={n_skip} | PRIMARY={PRIMARY_SCORE_COL}"
+            f"rebound_skipped={n_skip} | legacy={V3_SCORE_COL}"
         )
         if n_rb:
             # 从列反查 boost 字典写报告（与旧行为一致）
@@ -173,7 +176,7 @@ def main():
             top_rb = (
                 df_scored[df_scored["rebound_priority_boost"] > 0][
                     ["ts_code", "name", "rebound_priority_tier", "rebound_priority_boost",
-                     "rebound_lu_count", "rebound_lu_streak", PRIMARY_SCORE_COL, PRIMARY_RANK_COL]
+                     "rebound_lu_count", "rebound_lu_streak", V3_SCORE_COL, V3_RANK_COL]
                 ]
                 .sort_values("rebound_priority_boost", ascending=False)
                 .head(12)
@@ -216,13 +219,13 @@ def main():
 
     blocked = df_scored[~df_scored.get("short_trade_eligible", True).astype(bool)]
     if not blocked.empty and "trade_block_reason" in blocked.columns:
-        show = blocked[["ts_code", "name", "ret_1d", "trade_block_reason", PRIMARY_SCORE_COL, PRIMARY_RANK_COL]]
-        show = show.sort_values(PRIMARY_RANK_COL)
+        show = blocked[["ts_code", "name", "ret_1d", "trade_block_reason", V3_SCORE_COL, V3_RANK_COL]]
+        show = show.sort_values(V3_RANK_COL)
         print(f"\n短线不可交易（已排除 Top 池）: {len(blocked)} 只")
         print(show.head(15).to_string(index=False))
 
-    # paper 旁路 + v4 切主：v3.8 仍仅 PAPER_ONLY；v4 附着后默认 promote 覆盖 PRIMARY
-    # （列名仍 score_v3）。POLARIS_PRIMARY_V4=0 强制回退 v3.7 legacy。
+    # paper 旁路 + v4 主分：v3.8 仍仅 PAPER_ONLY；v4 附着后 score_v4 就是 PRIMARY。
+    # score_v3/rank_today_v3 保留为 v3.7 legacy；POLARIS_PRIMARY_V4=0 时主分回退 legacy。
     try:
         from scoring_v38 import attach_contrarian_score
 
@@ -240,10 +243,10 @@ def main():
         df_scored = attach_live_v4_score(df_scored, base_df, latest_trade_date)
         n_v4 = int(df_scored["score_v4"].notna().sum()) if "score_v4" in df_scored.columns else 0
         print(f"live score_v4 attached: {n_v4} / {len(df_scored)}")
-        # 默认切主；闸门失败或 POLARIS_PRIMARY_V4=0 → PRIMARY 保持 v3.7 legacy
+        # 默认切主；闸门失败或 POLARIS_PRIMARY_V4=0 → 主分回退 v3.7 legacy
         df_scored, _promoted_v4 = promote_v4_to_primary(df_scored)
     except Exception as exc:
-        print(f"warning: v4 attach/promote 失败（PRIMARY 保持现网）: {exc}")
+        print(f"warning: v4 attach/promote 失败（主分回退 v3.7 legacy）: {exc}")
         if "score_v4" not in df_scored.columns:
             df_scored["score_v4"] = float("nan")
 
@@ -254,7 +257,7 @@ def main():
         "score_trend_vol_risk", "rank_today", "bias_ma20",
  "factors_valid_count_new", "score_eligible_new", "score_pullback_20", "score_pullback_bonus",
  "score_v2_core", "score_trend_60", "vol_factor", "score_ram_60", "score_v2_factor", "cta_sharpe", "cta_best_strategy", "score_cta_norm", "score_v2", "rank_today_v2", "score_v3_launch", "score_v3_reversal", "score_v3_rhythm", "vol_day_ratio", "volume_rhythm_score", "score_v3_1d", "score_v3", "rank_today_v3", "score_eligible_rank",
-        "score_v3_8_contrarian", "score_v4",
+        "score_v3_8_contrarian", "score_v4", "rank_today_v4",
         "score_v4_valuation_ok", "score_v4_valuation_reason",
         "score_v3_legacy",
         "score_pipeline_version", "score_v3_math", "score_v3_1",
@@ -281,10 +284,10 @@ def main():
     df_top_baseline = pick_res.tech_baseline
     df_top_n = pick_res.top
     risk = pick_res.risk
-    # ★ 2026-09-15：把「全池名次」与「发出序」并排给出，掐掉同名不同义。
-    #   `rank_today_v3` 在本文件里是**发出序**（对已过滤子池重排后 1..10），
-    #   在 `signal_demo_all.csv` 里是**全池名次**（1..193）；实测 10 只仅 4 只同值。
-    #   新增 `rank_pool_v3` = 全池名次，**不动** `rank_today_v3`（8+ 脚本硬读该列名）。
+    # ★ 把「全池名次」与「发出序」并排给出，掐掉同名不同义。
+    #   `rank_today_v4` 在 top10 里是**发出序**（对已过滤子池重排后 1..10），
+    #   在 `signal_demo_all.csv` 里是**全池名次**（1..N）。
+    #   `rank_pool_v4` = 全池名次；`rank_pool_v3` 保留为兼容别名。
     from live_primary_picks import attach_pool_rank
 
     df_top_baseline = attach_pool_rank(df_top_baseline, df_scored)
@@ -298,10 +301,10 @@ def main():
         "position_cap", "position_weight", "position_weight_norm", "selection_mode",
         "soft_risk_off_severity", "theme_tags",
     ]
-    # `rank_pool_v3` 紧跟在 `rank_today_v3` 后面，便于肉眼对照两个语义
-    if "rank_pool_v3" in df_top_n.columns or "rank_pool_v3" in df_top_baseline.columns:
+    # `rank_pool_v4`（及兼容别名 `rank_pool_v3`）紧跟在主排名列后面
+    if "rank_pool_v4" in df_top_n.columns or "rank_pool_v4" in df_top_baseline.columns:
         _i = output_cols_top.index(PRIMARY_RANK_COL) + 1
-        output_cols_top = [*output_cols_top[:_i], "rank_pool_v3", *output_cols_top[_i:]]
+        output_cols_top = [*output_cols_top[:_i], "rank_pool_v4", "rank_pool_v3", *output_cols_top[_i:]]
     # 滞回加成留痕列：仅在启用时存在，用于追溯「这只票是靠加分进榜的」
     if "carry_bonus" in df_scored.columns:
         output_cols_top = [*output_cols_top, "carry_bonus"]

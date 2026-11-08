@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 
 from scoring_config import (
-    PRIMARY_RANK_COL,
-    PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
     V3_ACCEL_DD_MAX,
     V3_ACCEL_RET1_MIN,
     V3_ACCEL_RET20_MIN,
@@ -108,7 +108,7 @@ def _lg_streak(s: pd.Series) -> pd.Series:
 
 
 def compute_stage_flag_frame(merged: pd.DataFrame) -> pd.DataFrame:
-    """Row-aligned stage flags. Does not touch score_v3."""
+    """Row-aligned stage flags. Does not touch v3.7 legacy score_v3 unless apply_to_score=True."""
     r1 = pd.to_numeric(merged.get("ret_1d"), errors="coerce")
     bias = pd.to_numeric(merged.get("bias_ma20"), errors="coerce")
     r20 = pd.to_numeric(merged.get("ret_20d"), errors="coerce")
@@ -257,12 +257,12 @@ def apply_lead_overlay(
     out = tag_lead_flags(df, prices, as_of)
     if not apply_to_score:
         return out
-    if PRIMARY_SCORE_COL in out.columns:
-        base = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    if V3_SCORE_COL in out.columns:
+        base = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
         out["score_v3_pre_lead"] = base
-        out[PRIMARY_SCORE_COL] = (base + out["v3_lead_adj"]).clip(0.0, 1.0)
+        out[V3_SCORE_COL] = (base + out["v3_lead_adj"]).clip(0.0, 1.0)
         if rerank:
-            out[PRIMARY_RANK_COL] = out[PRIMARY_SCORE_COL].rank(
+            out[V3_RANK_COL] = out[V3_SCORE_COL].rank(
                 ascending=False, method="first"
             )
     return out

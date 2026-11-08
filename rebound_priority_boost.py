@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 反弹优先加权：科技/半导体/光模块在「板块整体反弹日」涨停（或第一波大涨）的标的，
-视为资金第一时间偏好，给 score_v3 额外加分；重复上榜与连续涨停权重更高。
+视为资金第一时间偏好，给 v3.7 legacy score_v3 额外加分；重复上榜与连续涨停权重更高。
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import pandas as pd
 
 from scoring_config import (
     PRIMARY_ELIGIBLE_COL,
-    PRIMARY_RANK_COL,
-    PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
     V3_REBOUND_BOOST_CAP,
     V3_REBOUND_BOOST_FIRST_WAVE,
     V3_REBOUND_BOOST_REPEAT,
@@ -226,7 +226,7 @@ def attach_rebound_priority_boost(
     apply_to_primary: bool = True,
 ) -> pd.DataFrame:
     """
-    将反弹优先加分附着到评分表；默认直接抬升 PRIMARY_SCORE_COL 并重算排名。
+    将反弹优先加分附着到评分表；默认直接抬升 v3.7 legacy score_v3 并重算排名。
     """
     out = df.copy()
     out["rebound_priority_boost"] = 0.0
@@ -256,17 +256,17 @@ def attach_rebound_priority_boost(
     out["rebound_lu_count"] = lu_s.fillna(0).astype(int)
     out["rebound_lu_streak"] = st_s.fillna(0).astype(int)
 
-    if apply_to_primary and PRIMARY_SCORE_COL in out.columns:
-        out["score_v3_pre_rebound"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    if apply_to_primary and V3_SCORE_COL in out.columns:
+        out["score_v3_pre_rebound"] = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
         elig = True
         if PRIMARY_ELIGIBLE_COL in out.columns:
             elig = out[PRIMARY_ELIGIBLE_COL].astype(bool)
         mask = elig & (out["rebound_priority_boost"] > 0)
-        out.loc[mask, PRIMARY_SCORE_COL] = (
+        out.loc[mask, V3_SCORE_COL] = (
             out.loc[mask, "score_v3_pre_rebound"] + out.loc[mask, "rebound_priority_boost"]
         ).clip(0.0, 1.0)
-        if PRIMARY_RANK_COL in out.columns:
-            out[PRIMARY_RANK_COL] = out[PRIMARY_SCORE_COL].rank(
+        if V3_RANK_COL in out.columns:
+            out[V3_RANK_COL] = out[V3_SCORE_COL].rank(
                 ascending=False, method="average"
             )
 

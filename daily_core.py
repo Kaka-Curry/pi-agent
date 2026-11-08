@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-每日核心链路。PRIMARY = score_v3。不要再平行发明第四条日链。
+每日核心链路。PRIMARY = score_v4。不要再平行发明第四条日链。
 
 A 打分  ``run_pipeline``
     行情 → 因子 → signal_demo → paper_ab append+fill → 周五→周一缝 → ML 透镜 → factor_feedback
@@ -103,11 +103,13 @@ TABLE_COL_LABELS = {
     "name": "名称",
     "theme_tags": "主题",
     "close": "收盘",
-    "score_v3": "启动/反转分",
-    "score_v3_launch": "启动分",
-    "score_v3_reversal": "反转分",
-    "score_v3_1d": "次日分",
-    "rank_today_v3": "排名",
+    "score_v4": "v4主分",
+    "rank_today_v4": "v4排名",
+    "score_v3": "v3.7 legacy",
+    "score_v3_launch": "v3.7启动分",
+    "score_v3_reversal": "v3.7反转分",
+    "score_v3_1d": "v3.7次日分",
+    "rank_today_v3": "v3.7排名",
     "score_v2": "score_v2",
     "rank_today_v2": "v2排名",
     "rank_change": "排名变化",
@@ -146,6 +148,20 @@ def _ensure_holdings_synced() -> None:
     if os.environ.get("HOLDINGS_AUTOSYNC", "1") == "0":
         return
     try:
+        from holdings_reconciler import apply_reconciliation
+
+        rec = apply_reconciliation()
+        if rec.status == "REPAIRED":
+            print(
+                f"✓ 三边持仓已自动收敛（变更边 {', '.join(rec.changed_sources)}；"
+                f"写入 {', '.join(rec.writes)}）"
+            )
+    except Exception as exc:
+        print(
+            f"⚠️ 三边持仓对账失败（{type(exc).__name__}: {exc}）→ 继续，"
+            f"C17 会报；可手动 python3 holdings_reconciler.py --check"
+        )
+    try:
         from sync_holdings_from_dual import ensure_holdings_in_sync
 
         ensure_holdings_in_sync(quiet=True)
@@ -158,7 +174,7 @@ def _ensure_holdings_synced() -> None:
 
 
 def _run_daily_sanity() -> None:
-    """C1–C11 挂在 daily_core 尾部：人手入口不是 run_daily_decision.sh。失败非 0 退出。"""
+    """C1–C17 挂在 daily_core 尾部：人手入口不是 run_daily_decision.sh。失败非 0 退出。"""
     script = ROOT / "daily_sanity_check.py"
     print(f"\n>>> 运行 {script.name}")
     r = subprocess.run([sys.executable, str(script)], cwd=ROOT)
@@ -429,7 +445,7 @@ def _ensure_signal_fresh() -> None:
 
 
 def run_pipeline(*, skip_download: bool = False, with_enrichment: bool = False) -> None:
-    print("[链·A 打分] 行情 → 因子 → score_v3 → paper_ab fill")
+    print("[链·A 打分] 行情 → 因子 → score_v4 → paper_ab fill")
     # 双账本守卫：打分前先对齐两份派生副本（HOLDINGS_AUTOSYNC=0 可关）
     _ensure_holdings_synced()
     if not skip_download:
@@ -498,6 +514,11 @@ def run_pipeline(*, skip_download: bool = False, with_enrichment: bool = False) 
     except Exception as exc:
         print(f"⚠️ 财务面板刷新失败: {exc}")
     _run_script("signal_demo.py")
+    if os.environ.get("V4_SCORE_LEDGER", "1") != "0":
+        try:
+            _run_script("v4_pool_score_ledger.py")
+        except Exception as exc:
+            print(f"⚠️ v4 score ledger 追加失败（不影响主链）: {exc}")
     _run_script("trend_fund_pipeline.py")
     if os.environ.get("SKIP_SECTOR_MOMENTUM", "0") != "1":
         try:
@@ -534,6 +555,19 @@ def run_pipeline(*, skip_download: bool = False, with_enrichment: bool = False) 
     except Exception as exc:
         print(f"⚠️ L2板块轮动失败: {exc}")
 
+    # 审计透镜（2026-10-15 纳入日链 · Kaka 批）：a_stock_ml 供 phase_label 的阶段标签、
+    #   kronos 供 K 线预测透镜。必须晚于 signal_demo（读 output/signal_demo_top10.csv）、
+    #   早于 ml_daily_score（其 phase 列经 phase_label 读 output/a_stock_ml_lens.json）；
+    #   且 a_stock_ml 必须先于 kronos（kronos 也经 phase_label 读同一文件）。
+    #   此前靠手工 refresh_audit_lenses.sh 周更，2026-10-10 后停更、阶段标签滞后。
+    #   audit-only：失败只告警，绝不阻断主链；紧急停用 SKIP_AUDIT_LENSES=1。
+    if os.environ.get("SKIP_AUDIT_LENSES", "0") != "1":
+        for _lens in ("feedback/a_stock_ml_lens.py", "feedback/kronos_forecast_lens.py"):
+            try:
+                _run_script(_lens)
+            except Exception as exc:
+                print(f"⚠️ 审计透镜 {_lens} 失败（不影响主链）: {exc}")
+
     # ML模型每日跑分（附着 ml_pred/ml_rank/final_score 到 signal_demo）
     try:
         from ml_daily_score import run_ml_daily_score
@@ -550,6 +584,13 @@ def run_pipeline(*, skip_download: bool = False, with_enrichment: bool = False) 
         _run_script("research/signal_demo_cpo_dual_lane.py")
         _run_script("research/signal_demo_cpo_product.py")
         _run_script("run_real_world_signal.py")
+    # v4 动态评分为生产主分（PRODUCTION_PRIMARY）；季度到期时重估生产权重，失败保留旧权重。
+    # 默认开启，可用 V4_REFIT_AUTO=0 关闭。非到期日只读一个 valid_until，几乎零开销。
+    if os.environ.get("V4_REFIT_AUTO", "1") != "0":
+        try:
+            _run_script("v4_quarterly_refit.py")
+        except Exception as exc:
+            print(f"⚠️ v4 quarterly refit 失败（旧 paper 权重保留）: {exc}")
     # Paper AB 研究轨：每日追加最新交易日，再用收盘价回填已到期的 1d/3d/5d/10d。
     # 全量重打分（--refresh-full）仍不放日链。
     if os.environ.get("SKIP_PAPER_AB", "0") != "1":
@@ -856,7 +897,7 @@ def build_and_write_recap() -> Path:
                 l1_note += (
                     f"\n> **PRE_CRASH_WATCH** {l1_snap.pre_crash_reason}"
                     f"（L1连降 {getattr(l1_snap, 'l1_drop', 0):.1f} 分；"
-                    f"audit-only，不改 score_v3；禁止新开）"
+                    f"audit-only，不改主分 score_v4；禁止新开）"
                 )
             # 覆盖简单MA250择时
             ctx["timing_note"] = l1_note
@@ -1073,7 +1114,7 @@ def build_and_write_recap() -> Path:
             "> 生成失败（可手动运行 python analyst_ledger.py refresh）\n"
         )
 
-    # ── A股感知简报（八族事件，audit-only，不写 score_v3）──
+    # ── A股感知简报（八族事件，audit-only，不写主分 score_v4）──
     try:
         from perception_brief import format_recap_section as format_perception
         from perception_brief import write_brief
@@ -1112,7 +1153,7 @@ def build_and_write_recap() -> Path:
             "## CH-3 透镜（audit-only）\n\n> 生成失败（可手动运行 python ch3_lens.py）\n"
         )
 
-    # ── 斐波那契回调/扩展（audit-only，不写回 score_v3）──
+    # ── 斐波那契回调/扩展（audit-only，不写回主分 score_v4）──
     try:
         from fibonacci_lens import format_recap_section as format_fibonacci
 
@@ -1125,7 +1166,7 @@ def build_and_write_recap() -> Path:
             "> 生成失败（可手动运行 python fibonacci_lens.py）\n"
         )
 
-    # ── TV 热门透镜一期+二期（audit-only，不写回 score_v3）──
+    # ── TV 热门透镜一期+二期（audit-only，不写回主分 score_v4）──
     try:
         from tv_hot_lens import format_recap_section as format_tv_hot
 
@@ -1168,7 +1209,7 @@ def build_and_write_recap() -> Path:
             "> 生成失败（可手动运行 python r7_new_open_gate.py）\n"
         )
 
-    # ── 刚启动换仓透镜（audit-only，不写回 score_v3）──
+    # ── 刚启动换仓透镜（audit-only，不写回主分 score_v4）──
     try:
         from early_thrust_swap_lens import format_recap_section as format_early_thrust
 
@@ -1409,7 +1450,7 @@ def build_and_write_recap() -> Path:
             "## 技术指标复盘\n\n> 技术指标复盘模块暂不可用。\n"
         )
 
-    # ── 旗 × 针对照（须在 technicals 快照之后；audit-only，不写回 score_v3）──
+    # ── 旗 × 针对照（须在 technicals 快照之后；audit-only，不写回主分 score_v4）──
     try:
         from flag_needle_lens import format_recap_section as format_flag_needle
 

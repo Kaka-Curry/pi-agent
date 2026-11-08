@@ -5,8 +5,8 @@
 从 data/event_mapping.json 读取事件映射表，按 intensity × decay_factor
 计算每个交易日的每股 event_score，作为 α 融合公式中的 event_overlay 项。
 
-公式：final_score = α × score_v3 + (1-α) × model_score + β × event_overlay
-本模块只负责 event_score 的计算与附着，不改动 score_v3 本身。
+公式：final_score = α × score_v4 + (1-α) × model_score + β × event_overlay
+本模块只负责 event_score 的计算与附着，不改动主分 score_v4 本身。
 
 产物：
   output/event_overlay_scores.csv  — 全历史每日每股 event_score
@@ -28,7 +28,7 @@ FACTOR_PANEL_PATH = ROOT / "data" / "input_data_with_factors.csv"
 # α 融合参数（默认值；可在 scoring_config 中覆盖）
 EVENT_OVERLAY_ENABLED = True
 EVENT_OVERLAY_BETA = 0.15          # event_overlay 在 final_score 中的权重
-EVENT_OVERLAY_ALPHA = 0.70         # score_v3 权重
+EVENT_OVERLAY_ALPHA = 0.70         # 主分 score_v4 权重
 EVENT_OVERLAY_GAMMA = 0.15         # model_score 权重 (1 - alpha - beta)
 
 # 归一化：event_score 原始范围约 [-6, +6]（多事件叠加），映射到 [-1, +1]
@@ -187,7 +187,7 @@ def attach_event_overlay(
     """在已打分面板上附着 event_score 列。
 
     Args:
-        scores_df: 已有 score_v3 等列的 DataFrame
+        scores_df: 已有 score_v4 等列的 DataFrame
         as_of_date: 指定日期；None 则从 scores_df 的 trade_date 列推断
         events: 事件列表
         trading_dates: 交易日历
@@ -253,7 +253,7 @@ def attach_event_overlay(
 
 
 def alpha_fusion(
-    score_v3: float | pd.Series,
+    primary_score: float | pd.Series,
     model_score: float | pd.Series,
     event_score: float | pd.Series,
     *,
@@ -261,13 +261,13 @@ def alpha_fusion(
     beta: float = EVENT_OVERLAY_BETA,
     gamma: float | None = None,
 ) -> float | pd.Series:
-    """α 融合公式：final_score = α × score_v3 + γ × model_score + β × event_score
+    """α 融合公式：final_score = α × score_v4 + γ × model_score + β × event_score
 
     Args:
-        score_v3: 生产 PRIMARY 分数 (0~1)
+        primary_score: 生产主分 score_v4 (0~1)
         model_score: ML 模型分数 (0~1)
         event_score: 事件叠加分 (已归一化到 [-1, +1])
-        alpha: score_v3 权重
+        alpha: 主分权重
         beta: event_score 权重
         gamma: model_score 权重；None 则 = 1 - alpha - beta
 
@@ -280,7 +280,7 @@ def alpha_fusion(
         gamma = 0.0
     total = alpha + gamma + beta
     alpha, gamma, beta = alpha / total, gamma / total, beta / total
-    return alpha * score_v3 + gamma * model_score + beta * event_score
+    return alpha * primary_score + gamma * model_score + beta * event_score
 
 
 def save_event_overlay_panel(panel: pd.DataFrame, path: Path | None = None) -> Path:

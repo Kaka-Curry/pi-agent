@@ -11,8 +11,8 @@ import pandas as pd
 
 from scoring_config import (
     PRIMARY_ELIGIBLE_COL,
-    PRIMARY_RANK_COL,
-    PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
     V3_CONT_QUOTA_ENABLED,
     V3_CONT_QUOTA_N,
     V3_LEAD_QUOTA_ENABLED,
@@ -89,7 +89,7 @@ def tag_stage_flags(day_df: pd.DataFrame, dd120: pd.Series) -> pd.DataFrame:
     return out
 
 
-def apply_stage_bonus(df: pd.DataFrame, *, score_col: str = PRIMARY_SCORE_COL) -> pd.DataFrame:
+def apply_stage_bonus(df: pd.DataFrame, *, score_col: str = V3_SCORE_COL) -> pd.DataFrame:
     """CONT 加分只给配额席（默认 3 只），避免中继日 50+ 只 CONT 把趋势席挤掉。"""
     out = df.copy()
     bonus = pd.Series(0.0, index=out.index, dtype=float)
@@ -114,8 +114,8 @@ def apply_stage_bonus(df: pd.DataFrame, *, score_col: str = PRIMARY_SCORE_COL) -
 def apply_cont_quota_ranks(
     df: pd.DataFrame,
     *,
-    score_col: str = PRIMARY_SCORE_COL,
-    rank_col: str = PRIMARY_RANK_COL,
+    score_col: str = V3_SCORE_COL,
+    rank_col: str = V3_RANK_COL,
     eligible_col: str = PRIMARY_ELIGIBLE_COL,
     n_cont: int | None = None,
 ) -> pd.DataFrame:
@@ -265,7 +265,7 @@ def apply_v32_stage_overlay(
     prices: pd.DataFrame,
     asof: pd.Timestamp | str,
     *,
-    score_col: str = PRIMARY_SCORE_COL,
+    score_col: str = V3_SCORE_COL,
 ) -> pd.DataFrame:
     if not V3_STAGE_ENABLED:
         return df
@@ -287,7 +287,7 @@ def attach_sector_momentum_blend(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     if "score_v3_pre_sector" in out.columns:
         return out
-    out["score_v3_pre_sector"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    out["score_v3_pre_sector"] = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
     if not V3_SECTOR_MOMENTUM_LIVE_ENABLED:
         return out
     col = V3_SECTOR_MOMENTUM_COL
@@ -304,8 +304,8 @@ def attach_sector_momentum_blend(df: pd.DataFrame) -> pd.DataFrame:
         return out
     sec_rank = sec.loc[mask].rank(pct=True, method="average")
     blended = (1.0 - w) * out.loc[mask, "score_v3_pre_sector"] + w * sec_rank
-    out.loc[mask, PRIMARY_SCORE_COL] = blended.clip(0.0, 1.0)
-    out[PRIMARY_RANK_COL] = out[PRIMARY_SCORE_COL].rank(
+    out.loc[mask, V3_SCORE_COL] = blended.clip(0.0, 1.0)
+    out[V3_RANK_COL] = out[V3_SCORE_COL].rank(
         ascending=False, method="average"
     )
     return out
@@ -334,7 +334,7 @@ def apply_v32_live_overlays(
         apply_macd=False if not mutate else apply_macd,
         apply_rebound=False,
     )
-    v31 = pd.to_numeric(out.get("score_v3_1", out.get(PRIMARY_SCORE_COL)), errors="coerce")
+    v31 = pd.to_numeric(out.get("score_v3_1", out.get(V3_SCORE_COL)), errors="coerce")
     out = apply_v32_stage_overlay(out, prices, as_of)
     want_rebound = (
         mutate and (V3_REBOUND_PRIORITY_ENABLED if apply_rebound is None else bool(apply_rebound))
@@ -351,7 +351,7 @@ def apply_v32_live_overlays(
     if mutate:
         out = attach_sector_momentum_blend(out)
     else:
-        out["score_v3_pre_sector"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+        out["score_v3_pre_sector"] = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
     from v3_lead_overlay import apply_lead_overlay
 
     out = apply_lead_overlay(

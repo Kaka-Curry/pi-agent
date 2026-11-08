@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""候选复盘表：v3 / ml / final 基本列。audit-only，不写回 score_v3。"""
+"""候选复盘表：v4 / ml / final 基本列。audit-only，不写回主分 score_v4。"""
 from __future__ import annotations
 
 from datetime import datetime
@@ -161,7 +161,7 @@ def write_candidate_scoreboard_md(
     asof: str | datetime,
     path: Path | None = None,
 ) -> Path:
-    """三张 raw Top10 + 生产发出对照。不写回 score_v3。"""
+    """三张 raw Top10 + 生产发出对照。不写回主分 score_v4。"""
     d = pd.Timestamp(asof)
     out = path or (ROOT / "output" / "recap" / f"candidate_ml_{d.strftime('%Y%m%d')}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -193,7 +193,7 @@ def write_candidate_scoreboard_md(
             f"# 候选分数复盘 · {d.date()}",
             "",
             f"> audit-only。`final = {ML_MODEL_ALPHA}×v3_rank + {ML_MODEL_GAMMA}×ml_rank`。"
-            "这是 overlay，**不是**生产发出，不写回 score_v3。买卖仍认 `monday_e_plan` / 生产 `signal_demo_top10`。",
+            "这是 overlay，**不是**生产发出，不写回主分 score_v4。买卖仍认 `monday_e_plan` / 生产 `signal_demo_top10`。",
             "",
             f"重叠：v3∩ml={ov_v3_ml}/10 · final∩v3={ov_f_v3}/10 · final∩ml={ov_f_ml}/10。",
             "",
@@ -201,7 +201,7 @@ def write_candidate_scoreboard_md(
             "",
             emit_tbl or "> 当日 signal_demo_top10 缺失。",
             "",
-            "## score_v3 raw Top10（全池，含 ineligible）",
+            "## score_v4 raw Top10（全池，含 ineligible）",
             "",
             scoreboard_table(v3_top),
             "",

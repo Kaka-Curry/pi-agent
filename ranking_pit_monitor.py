@@ -604,24 +604,35 @@ def check_cross_section(root: Path, as_of: str) -> tuple[dict, list[dict]]:
     except Exception:
         want_col = None
     cols = sorted(set(df["score_primary_col"].astype(str)))
+    legacy_schema = "score_v4" not in df.columns and cols == ["score_v3"]
     info["score_primary_col"] = cols
     info["primary_score_col_expected"] = want_col
-    if want_col and cols != [want_col]:
+    info["schema"] = "LEGACY_V3_PRIMARY" if legacy_schema else "V4_PRIMARY"
+    if want_col and cols != [want_col] and not legacy_schema:
         alerts.append(make_alert(
             d, "CRITICAL", "SCORE_FIELD_MISSING",
             f"score_primary_col={cols} 与生产 PRIMARY_SCORE_COL={want_col} 不一致",
             {"actual": cols, "expected": want_col}, "检查配置漂移"))
-    bad = int((pd.to_numeric(df["score_primary"], errors="coerce")
-               - pd.to_numeric(df["score_v3"], errors="coerce")).abs().gt(1e-12).sum())
-    if bad:
-        alerts.append(make_alert(
-            d, "CRITICAL", "SCORE_FIELD_MISSING",
-            f"score_primary 与 score_v3 不一致行数={bad}",
-            {"n_mismatch": bad}, "检查字段映射"))
+    if "score_v4" in df.columns:
+        bad = int((pd.to_numeric(df["score_primary"], errors="coerce")
+                   - pd.to_numeric(df["score_v4"], errors="coerce")).abs().gt(1e-12).sum())
+        if bad:
+            alerts.append(make_alert(
+                d, "CRITICAL", "SCORE_FIELD_MISSING",
+                f"score_primary 与 score_v4 不一致行数={bad}",
+                {"n_mismatch": bad}, "检查字段映射"))
+    elif legacy_schema:
+        bad = int((pd.to_numeric(df["score_primary"], errors="coerce")
+                   - pd.to_numeric(df["score_v3"], errors="coerce")).abs().gt(1e-12).sum())
+        if bad:
+            alerts.append(make_alert(
+                d, "CRITICAL", "SCORE_FIELD_MISSING",
+                f"legacy score_primary 与 score_v3 不一致行数={bad}",
+                {"n_mismatch": bad}, "检查字段映射"))
 
     # 关键列缺失率
     miss = {c: float(df[c].isna().mean()) for c in
-            ("score_v3", "launch", "reversal", "volume_rhythm", "factor",
+            ("score_v4", "score_v3", "launch", "reversal", "volume_rhythm", "factor",
              "close", "amount_20d_avg", "eligible_asof") if c in df.columns}
     info["missing_rate"] = {k: round(v, 6) for k, v in miss.items()}
     for c, v in miss.items():

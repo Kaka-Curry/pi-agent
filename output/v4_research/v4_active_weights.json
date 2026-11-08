@@ -3,7 +3,7 @@
   "status": "PRODUCTION_PRIMARY",
   "deployment_status": "PRODUCTION_PRIMARY",
   "deployment_since": "2026-11-01",
-  "primary_column": "score_v3",
+  "primary_column": "score_v4",
   "value_source": "score_v4",
   "rollback_env": "POLARIS_PRIMARY_V4=0",
   "legacy_fallback": "v3.7",
@@ -60,5 +60,7 @@
     "required_days": 20,
     "status": "ACCUMULATING",
     "note": "生产已切主，paper 窗口继续用于回滚监测，不代表尚未上线"
-  }
+  },
+  "legacy_column": "score_v3",
+  "legacy_alias_column": "score_v3_legacy"
 }

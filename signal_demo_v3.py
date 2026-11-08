@@ -20,8 +20,8 @@ from scoring import (
     validate_score_v3,
 )
 from scoring_config import (
-    PRIMARY_RANK_COL,
-    PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
     V3_ELIGIBLE_COL,
     V3_RANK_COL,
     V3_SCORE_COL,
@@ -107,8 +107,8 @@ def main():
         "ret_20d",
         "ret_60d",
         "score_v2_factor",
-        PRIMARY_SCORE_COL,
-        PRIMARY_RANK_COL,
+        V3_SCORE_COL,
+        V3_RANK_COL,
         "score_v3_base",
         V3_SCORE_COL,
         V3_RANK_COL,

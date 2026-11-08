@@ -400,6 +400,30 @@ def _env_primary_v4_enabled(env_var: str = "POLARIS_PRIMARY_V4") -> bool:
     return str(raw).strip().lower() not in {"0", "false", "no"}
 
 
+def _revert_primary_to_legacy(out: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
+    """Fail-closed rollback: PRIMARY score_v4 takes the v3.7 legacy value."""
+    from scoring_config import (
+        PRIMARY_LEGACY_SCORE_COL,
+        PRIMARY_RANK_COL,
+        PRIMARY_SCORE_COL,
+    )
+
+    if PRIMARY_SCORE_COL != "score_v4" or PRIMARY_LEGACY_SCORE_COL not in out.columns:
+        return out, False
+    out = out.copy()
+    legacy = pd.to_numeric(out[PRIMARY_LEGACY_SCORE_COL], errors="coerce")
+    out["score_v4"] = legacy
+    out[PRIMARY_RANK_COL] = legacy.rank(method="first", ascending=False)
+    out["score_v3_legacy"] = legacy
+    if "score_pipeline_version" in out.columns:
+        out["score_pipeline_version"] = "v3.7-legacy"
+    print(
+        "promote_v4_to_primary: ROLLBACK — "
+        "score_v4 <- v3.7 legacy; PRIMARY stays available but is not v4"
+    )
+    return out, False
+
+
 def promote_v4_to_primary(
     df_scored: pd.DataFrame,
     *,
@@ -414,10 +438,14 @@ def promote_v4_to_primary(
       - ``score_v4_valuation_ok`` truthy on first row / scalar
       - weights usable (attach success implied; all-NaN score_v4 = fail)
 
-    On success: backup current PRIMARY into ``score_v3_legacy`` if missing,
-    overwrite ``score_v3`` with ``score_v4``, recompute ``rank_today_v3``
-    (descending rank 1..n on non-null scores, method=first), set
-    ``score_pipeline_version`` to ``v4.0`` when that column exists.
+    On success (v4 canonical schema): ``score_v4`` is PRIMARY, ``score_v3``
+    keeps the v3.7 legacy value, ``score_v3_legacy`` is kept as an alias,
+    and ``rank_today_v4`` is recomputed (descending rank 1..n on non-null
+    scores, method=first). ``score_pipeline_version`` is set to ``v4.0``.
+
+    If a caller still runs with the old ``PRIMARY_SCORE_COL=score_v3``
+    configuration, the function falls back to copying ``score_v4`` onto that
+    slot so historical callers keep working.
 
     On skip/fail: PRIMARY unchanged; no exception (fail-open for the day chain).
     Returns ``(df, promoted)``.
@@ -428,18 +456,18 @@ def promote_v4_to_primary(
     n = len(out)
     if n == 0:
         print("promote_v4_to_primary: empty frame — skip")
-        return out, False
+        return _revert_primary_to_legacy(out)
 
     if not _env_primary_v4_enabled(env_var):
         print(
             f"promote_v4_to_primary: {env_var} disabled — "
             "PRIMARY stays v3.7 legacy fallback (no cutover)"
         )
-        return out, False
+        return _revert_primary_to_legacy(out)
 
     if "score_v4" not in out.columns:
         print("promote_v4_to_primary: score_v4 missing — skip (PRIMARY unchanged)")
-        return out, False
+        return _revert_primary_to_legacy(out)
 
     score_v4 = pd.to_numeric(out["score_v4"], errors="coerce")
     n_valid = int(score_v4.notna().sum())
@@ -450,7 +478,7 @@ def promote_v4_to_primary(
             f"({n_valid}/{n}={coverage:.1%} < {float(min_coverage):.0%}) — "
             "PRIMARY unchanged"
         )
-        return out, False
+        return _revert_primary_to_legacy(out)
 
     valuation_ok = False
     if "score_v4_valuation_ok" in out.columns:
@@ -464,7 +492,7 @@ def promote_v4_to_primary(
                 f"promote_v4_to_primary: valuation_ok read fail ({exc}) — "
                 "PRIMARY unchanged"
             )
-            return out, False
+            return _revert_primary_to_legacy(out)
     if not valuation_ok:
         reason = (
             out["score_v4_valuation_reason"].iloc[0]
@@ -475,7 +503,7 @@ def promote_v4_to_primary(
             f"promote_v4_to_primary: valuation_ok=False "
             f"(reason={reason}) — PRIMARY unchanged"
         )
-        return out, False
+        return _revert_primary_to_legacy(out)
 
     # Weights: attach_live_v4_score leaves all-NaN score_v4 when stale/missing.
     # Optional explicit stale check if weight metadata columns present.
@@ -494,14 +522,24 @@ def promote_v4_to_primary(
                         f"promote_v4_to_primary: weights stale "
                         f"(age_days={age_days}) — PRIMARY unchanged"
                     )
-                    return out, False
+                    return _revert_primary_to_legacy(out)
 
     out = out.copy()
-    if "score_v3_legacy" not in out.columns:
-        out["score_v3_legacy"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    from scoring_config import PRIMARY_LEGACY_SCORE_COL, V3_SCORE_COL
 
-    out[PRIMARY_SCORE_COL] = score_v4
-    # 与现网 scoring_v3.apply_score_v3_columns 一致：有分样本降序 rank 1..n
+    legacy = None
+    if V3_SCORE_COL in out.columns:
+        legacy = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
+    elif "score_v3_legacy" in out.columns:
+        legacy = pd.to_numeric(out["score_v3_legacy"], errors="coerce")
+    if legacy is not None:
+        out[PRIMARY_LEGACY_SCORE_COL] = legacy
+        out["score_v3_legacy"] = legacy
+
+    # v4 canonical: score_v4 already IS the PRIMARY column; do not overwrite it.
+    if PRIMARY_SCORE_COL != "score_v4":
+        out[PRIMARY_SCORE_COL] = score_v4
+    # 有分样本降序 rank 1..n
     ranked = score_v4.rank(method="first", ascending=False)
     out[PRIMARY_RANK_COL] = ranked
 
@@ -511,7 +549,8 @@ def promote_v4_to_primary(
     print(
         f"promote_v4_to_primary: CUTOVER ok — "
         f"coverage={coverage:.1%} valuation_ok=True | "
-        f"PRIMARY={PRIMARY_SCORE_COL} ← score_v4 | "
-        f"score_v3_legacy retained | score_pipeline_version=v4.0"
+        f"PRIMARY={PRIMARY_SCORE_COL} = score_v4 | "
+        f"score_v3/score_v3_legacy retained as v3.7 legacy | "
+        f"{PRIMARY_RANK_COL}=rank(score_v4) | score_pipeline_version=v4.0"
     )
     return out, True

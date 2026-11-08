@@ -20,7 +20,7 @@
 ----
 1. **只读生产**：本模块只**读** `output/signal_demo_all.csv`（由生产入口 `signal_demo.py` 生成）
    与 `data/pool_snapshots/POOLSNAP-*.parquet`，**绝不回写**。
-2. **不重实现打分**：绝不重写 / 简化 / 近似 `score_v3`。缺字段就报错退出，**不填 0、不伪造**。
+2. **不重实现打分**：绝不重写 / 简化 / 近似 `score_v4`。缺字段就报错退出，**不填 0、不伪造**。
 3. **不可变**：同日快照或 `.FAILED` 已存在 → 报错；禁止覆盖 / 补写 / 回填。
 4. **失败可见**：任何异常落 `RANKSNAP-YYYYMMDD.FAILED`（含真实错误类别/信息/时间/输入 hash），
    不泄露 token/secret。
@@ -76,13 +76,13 @@ SCORE_OUTPUT_PATH = "output/signal_demo_all.csv"
 PRODUCTION_ENTRY = "signal_demo.py"
 INPUT_DATA_PATH = "data/input_data_with_factors.csv"
 FACTOR_DATA_PATH = "data/all_a/panel_long.parquet"
-CODE_FILES = ("signal_demo.py", "scoring_v3.py", "scoring_config.py", "scoring_common.py")
+CODE_FILES = ("signal_demo.py", "scoring_v4.py", "scoring_v3.py", "scoring_config.py", "scoring_common.py")
 
 #: 快照契约列（顺序即落盘顺序）。
 SNAPSHOT_COLUMNS: tuple[str, ...] = (
     "as_of", "snapshot_id", "pool_snapshot_id", "pool_roster_hash", "pool_membership_confidence",
     "ts_code", "name", "rank", "score_primary", "score_primary_col",
-    "score_v3", "launch", "reversal", "volume_rhythm", "factor",
+    "score_v4", "score_v3", "launch", "reversal", "volume_rhythm", "factor",
     "inertia_penalty", "drawdown_penalty", "serenity_score", "crowding_score", "regime_label",
     "action", "action_reason_codes",
     "eligible_asof", "liquid_enough", "amount_20d_avg", "close",
@@ -95,7 +95,7 @@ SNAPSHOT_COLUMNS: tuple[str, ...] = (
 #: 必须非空（完整性校验）的列。
 NONNULL_COLUMNS: tuple[str, ...] = (
     "as_of", "snapshot_id", "pool_snapshot_id", "pool_roster_hash", "ts_code", "name",
-    "score_primary", "score_primary_col", "score_v3", "eligible_asof", "close",
+    "score_primary", "score_primary_col", "score_v4", "score_v3", "eligible_asof", "close",
     "input_data_hash", "factor_data_hash", "config_hash", "code_hash", "roster_hash",
     "saved_at", "rule_version", "evidence_status", "module_status", "action_status",
 )
@@ -103,7 +103,7 @@ NONNULL_COLUMNS: tuple[str, ...] = (
 #: 生产打分产物里必须存在的列（缺任一 → 失败，绝不伪造）。
 REQUIRED_SCORE_COLS: tuple[str, ...] = (
     "trade_date", "ts_code", "name", "close",
-    "score_v3", "score_v3_launch", "score_v3_reversal", "score_v3_rhythm",
+    "score_v4", "score_v3", "score_v3_launch", "score_v3_reversal", "score_v3_rhythm",
     "score_v2_factor", "score_eligible_new",
 )
 
@@ -125,7 +125,7 @@ class PoolRosterMismatch(RankingSnapshotError):
 
 
 class ScoreOutputUnavailable(RankingSnapshotError):
-    """生产打分产物缺失 / 陈旧 / 缺字段 —— 无真实全截面 score_v3。"""
+    """生产打分产物缺失 / 陈旧 / 缺字段 —— 无真实全截面 score_v4。"""
 
 
 class NotATradingDay(RankingSnapshotError):
@@ -260,15 +260,15 @@ def load_score_output(paths: RankPaths, *, score_path: Path | str | None = None)
     p = Path(score_path) if score_path is not None else (paths.root / SCORE_OUTPUT_PATH)
     if not p.exists():
         raise ScoreOutputUnavailable(
-            f"生产全截面打分产物缺失: {p} → 无真实 score_v3 可用。"
+            f"生产全截面打分产物缺失: {p} → 无真实 score_v4 可用。"
             f" 请先运行生产入口 `{PRODUCTION_ENTRY}`（本模块不重实现打分）。"
         )
     df = pd.read_csv(p)
     missing = [c for c in REQUIRED_SCORE_COLS if c not in df.columns]
     if missing:
         raise ScoreOutputUnavailable(
-            f"{p} 缺少必需列 {missing} → 无真实全截面 score_v3/组件。"
-            f" 缺失入口/组件: {', '.join(missing)}；不得重写、简化或近似 score_v3。"
+            f"{p} 缺少必需列 {missing} → 无真实全截面 score_v4/组件。"
+            f" 缺失入口/组件: {', '.join(missing)}；不得重写、简化或近似 score_v4。"
         )
     return df
 
@@ -346,13 +346,16 @@ def build_ranking_snapshot(
         raise PoolRosterMismatch(
             f"POOLSNAP 成员在打分产物中缺失 {len(missing_from_score)} 只: "
             f"{missing_from_score[:10]}{'...' if len(missing_from_score) > 10 else ''} → "
-            f"绝不生成部分 score_v3 快照。"
+            f"绝不生成部分 score_v4 快照。"
         )
 
     liq_i = liq.drop_duplicates("ts_code").set_index("ts_code")
     for c in pool_codes:
         srow = sc.loc[c]
-        prim = float(pd.to_numeric(pd.Series([srow.get("score_v3")]), errors="coerce").iloc[0])
+        from scoring_config import PRIMARY_SCORE_COL, V3_SCORE_COL
+
+        prim = float(pd.to_numeric(pd.Series([srow.get(PRIMARY_SCORE_COL)]), errors="coerce").iloc[0])
+        legacy = float(pd.to_numeric(pd.Series([srow.get(V3_SCORE_COL)]), errors="coerce").iloc[0])
         elig = bool(srow.get("score_eligible_new"))
         amt = (float(liq_i.at[c, "amount_20d_avg"])
                if c in liq_i.index and pd.notna(liq_i.at[c, "amount_20d_avg"]) else float("nan"))
@@ -367,7 +370,8 @@ def build_ranking_snapshot(
             "rank": None,                                # 稍后统一分配
             "score_primary": prim,
             "score_primary_col": primary_score_col(),
-            "score_v3": prim,
+            "score_v4": prim,
+            "score_v3": legacy,
             "launch": _num(srow.get("score_v3_launch")),
             "reversal": _num(srow.get("score_v3_reversal")),
             "volume_rhythm": _num(srow.get("score_v3_rhythm")),
@@ -414,7 +418,7 @@ def build_ranking_snapshot(
         ["rank", "ts_code"], na_position="last", kind="mergesort").reset_index(drop=True)
     df["eligible_asof"] = df["eligible_asof"].astype(bool)
     df["liquid_enough"] = df["liquid_enough"].astype(bool)
-    for col in ("score_primary", "score_v3", "launch", "reversal", "volume_rhythm", "factor",
+    for col in ("score_primary", "score_v4", "score_v3", "launch", "reversal", "volume_rhythm", "factor",
                 "amount_20d_avg", "close"):
         df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
     return df
@@ -550,15 +554,21 @@ def validate_snapshot_file(path: Path, *, pool_df: pd.DataFrame | None = None) -
     except Exception:
         want_col = None
     cols = set(df["score_primary_col"].astype(str).unique())
-    if want_col and cols != {want_col}:
+    legacy_schema = "score_v4" not in df.columns and cols == {"score_v3"}
+    if want_col and cols != {want_col} and not legacy_schema:
         issues.append(f"score_primary_col={sorted(cols)} 与生产 PRIMARY_SCORE_COL={want_col} 不一致")
-    if "score_primary" in df.columns and "score_v3" in df.columns:
+    if "score_primary" in df.columns and "score_v4" in df.columns:
+        bad = int((df["score_primary"] - df["score_v4"]).abs().gt(1e-12).sum())
+        if bad:
+            issues.append(f"score_primary 与 score_v4 不一致行数={bad}")
+    elif legacy_schema and "score_primary" in df.columns and "score_v3" in df.columns:
         bad = int((df["score_primary"] - df["score_v3"]).abs().gt(1e-12).sum())
         if bad:
-            issues.append(f"score_primary 与 score_v3 不一致行数={bad}")
+            issues.append(f"legacy score_primary 与 score_v3 不一致行数={bad}")
 
-    # 完整性
-    for col in NONNULL_COLUMNS:
+    # 完整性（历史 v3-primary 快照允许缺 score_v4）
+    nonnull_cols = [c for c in NONNULL_COLUMNS if not (legacy_schema and c == "score_v4")]
+    for col in nonnull_cols:
         if col not in df.columns:
             issues.append(f"缺完整性字段 {col}")
             continue

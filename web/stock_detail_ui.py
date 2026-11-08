@@ -19,9 +19,10 @@ INPUT_CSV = ROOT / "data" / "input_data.csv"
 
 METRIC_FIELDS = [
     ("close", "收盘"),
-    ("score_v3", "综合 v3"),
-    ("rank_today_v3", "池内排名"),
-    ("score_v3_base", "v3基底"),
+    ("score_v4", "综合 v4"),
+    ("rank_today_v4", "v4池内排名"),
+    ("score_v3", "v3.7 legacy"),
+    ("score_v3_base", "v3.7基底"),
     ("score_v2_factor", "因子分"),
     ("score_pullback_20", "回踩附加"),
     ("score_trend_60", "趋势60"),
@@ -33,10 +34,10 @@ METRIC_FIELDS = [
 from web.factor_effectiveness_ui import render_factor_effectiveness_analysis
 
 FACTOR_TABLE_COLS = [
-    ("score_v3", "综合 v3"),
+    ("score_v4", "综合 v4"),
     ("score_v2_factor", "因子分"),
     ("score_v2_core", "v2主得分"),
-    ("rank_today_v3", "排名"),
+    ("rank_today_v4", "v4排名"),
     ("score_eligible_new", "可评分"),
     ("factors_valid_count_new", "有效因子数"),
     ("score_pullback_20", "回踩附加"),
@@ -754,7 +755,7 @@ def render_us_peer_panel(ts_code: str) -> None:
 
     st.caption(
         f"{snap.get('top_us_name') or ''} · w/c={snap.get('top_weight')}/{snap.get('top_confidence')} · "
-        f"主题 {', '.join(snap.get('theme_ids') or []) or '—'} · audit-only 不改 score_v3"
+        f"主题 {', '.join(snap.get('theme_ids') or []) or '—'} · audit-only 不改主分 score_v4"
     )
 
     briefs = snap.get("comps_brief") or []
@@ -815,7 +816,7 @@ def render_stock_page(
     normalize_query,
     lookup_stock,
 ) -> None:
-    st.caption("左侧选股 · K 线 · 因子与解读（score_v3）")
+    st.caption("左侧选股 · K 线 · 因子与解读（score_v4）")
 
     watch = _watchlist_options(all_scores)
     watch_codes = [c for c, _ in watch]

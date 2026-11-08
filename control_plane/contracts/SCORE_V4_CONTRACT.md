@@ -1,10 +1,10 @@
 # Score v4.0 动态模型契约
 
-状态：生产切主已落地（2026-11-01 Owner）；PRIMARY 列名仍 `score_v3`，值来自过闸 `score_v4`  
+状态：生产切主已落地（2026-11-01 Owner）；2026-11-08 全部统一到 `score_v4`，PRIMARY 列名就是 `score_v4`  
 生产评分：`SCORE_PIPELINE_VERSION=v4.0`；外层四通道权重 `0.45 / 0.15 / 0.40 / 0` 均未改  
 模型文件：`scoring_v4.py`  
 当前权重：`output/v4_research/v4_active_weights.json`  
-回滚：`POLARIS_PRIMARY_V4=0` → PRIMARY 保持 v3.7 legacy fallback
+回滚：`POLARIS_PRIMARY_V4=0` → `score_v4` 写成 v3.7 legacy 值，`rank_today_v4` 同步重算
 
 ## 1. 这不是一个固定评分公式
 
@@ -132,7 +132,7 @@ TopN: 20
 ### 当前生产状态
 
 - **`PRODUCTION_PRIMARY`**：Owner 于 2026-11-01 授权切主，2026-11-02 日链实日验收通过。
-- `SCORE_PIPELINE_VERSION = "v4.0"`；`PRIMARY_SCORE_COL` 仍是 `score_v3`，但值来自过闸的 `score_v4`；旧值保留在 `score_v3_legacy`。
+- `SCORE_PIPELINE_VERSION = "v4.0"`；`PRIMARY_SCORE_COL = "score_v4"`；v3.7 旧值保留在 `score_v3` 并镜像到 `score_v3_legacy`。
 - v3.7 状态是 `LEGACY_FALLBACK`；只有 `POLARIS_PRIMARY_V4=0` 或日内闸门失败时才回退。
 - v3.8 是独立的 `PAPER_ONLY` 候选臂，不是 v4 的组成部分，也不覆盖主分。
 

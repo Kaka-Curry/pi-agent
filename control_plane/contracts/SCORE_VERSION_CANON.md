@@ -12,18 +12,19 @@
 
 | 版本 | 部署状态 | 代码/列 | 当前用途 | 验证状态 |
 |---|---|---|---|---|
-| **v4.0** | `PRODUCTION_PRIMARY` | `scoring_v4.py`；写入 `score_v3`（列名不变），原值保留在 `score_v3_legacy` | 当前生产主分 | `VALIDATION_WINDOW`：截至 2026-11-06 为 4/20 个 paper 推荐日 |
-| **v3.7** | `LEGACY_FALLBACK` | `scoring_v3.py` + live overlays；值在 `score_v3_legacy` | 仅在 `POLARIS_PRIMARY_V4=0` 或 v4 日内闸门失败时回退 | 已完成历史生产；当前只作对照 |
+| **v4.0** | `PRODUCTION_PRIMARY` | `scoring_v4.py`；写入 `score_v4`（PRIMARY），v3.7 保留在 `score_v3` / `score_v3_legacy` | 当前生产主分 | `VALIDATION_WINDOW`：截至 2026-11-06 为 4/20 个 paper 推荐日 |
+| **v3.7** | `LEGACY_FALLBACK` | `scoring_v3.py` + live overlays；值在 `score_v3`，并镜像到 `score_v3_legacy` | 仅在 `POLARIS_PRIMARY_V4=0` 或 v4 日内闸门失败时回退 | 已完成历史生产；当前只作对照 |
 | **v3.8** | `PAPER_ONLY` | `scoring_v38.py`；`score_v3_8_contrarian`；paper 臂 `experiment_v3_8_contrarian` | 组合型 paper 候选 | `PAPER_COLLECTING`：截至 2026-11-06 为 4 个推荐日、28 条 picks；未批准生产 |
 
 ## 固定命名
 
 - `SCORE_PIPELINE_VERSION = "v4.0"`：当前生产管线版本。
-- `PRIMARY_SCORE_COL = "score_v3"`：只是历史列名，不是版本号。
+- `PRIMARY_SCORE_COL = "score_v4"`：生产主分列。
 - `score_v4`：v4.0 模型原始分。
-- `score_v3`：生产主分列；v4 闸门通过时其值等于 `score_v4`。
-- `score_v3_legacy`：v3.7 legacy 分，用于回滚和对照。
-- `score_v3_8_contrarian`：v3.8 paper 候选分，永不覆盖 `score_v3`。
+- `score_v4`：生产主分列。
+- `score_v3`：v3.7 legacy 分；`score_v3_legacy` 是同值别名。
+- `score_v3_legacy`：v3.7 legacy 分的兼容别名（等于 `score_v3`）。
+- `score_v3_8_contrarian`：v3.8 paper 候选分，永不覆盖 `score_v4`。
 - `experiment_v4_dynamic`：v4.0 仍在运行的并行 paper 对照臂，不代表 v4 还是 paper-only。
 - `paper.days` = 推荐日；`paper.matured_3d_days` = 已成熟 3 日标签日。两者不得混写。
 
@@ -31,7 +32,7 @@
 
 - Owner 于 **2026-11-01** 授权 v4.0 切主；2026-11-02 日链实日验收通过。
 - 切主闸门：`score_v4` 覆盖率 ≥ 80%、估值可用、权重未过期。
-- 回滚：`POLARIS_PRIMARY_V4=0` → `score_v3` 保持 v3.7 legacy 值。
+- 回滚：`POLARIS_PRIMARY_V4=0` → `score_v4` 被写成 v3.7 legacy 值，`rank_today_v4` 同步重算。
 - v4.0 的生产状态不等于“验证完成”：`all_years_positive=false`，2024 在 20bp 后仍为负；必须继续累计 paper 窗口并监控回滚条件。
 
 ## 研究因子进入生产的唯一路径
@@ -69,12 +70,12 @@ python scripts/emit_score_v4_receipt.py --verify control_plane/runtime/score_ver
 回执记录：
 
 - `version / pipeline_version = v4.0`
-- `primary_score_col = score_v3`，`value_source = score_v4`，`legacy_score_col = score_v3_legacy`
+- `primary_score_col = score_v4`，`value_source = score_v4`，`legacy_score_col = score_v3`
 - `V3_W_* = 0.45 / 0.15 / 0.40 / 0`
 - `v4_active_weights.json` 的动态权重
 - `file_sha256`：评分运行文件逐文件哈希
 - `source.commit / source.state`：代码提交与工作区是否干净
-- `runtime_evidence`：`scores_all_*.csv` 的行数、版本、`score_v3 == score_v4`、legacy 差异
+- `runtime_evidence`：`scores_all_*.csv` 的行数、版本、`score_v4` 覆盖、legacy `score_v3` 与 v4 的差异
 
 状态语义：
 

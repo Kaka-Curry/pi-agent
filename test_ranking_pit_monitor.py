@@ -54,7 +54,8 @@ def _rank_df(d: str, codes=None, *, evidence="PIT_GENERATED", nonnull_serenity=F
         "pool_membership_confidence": "HISTORICAL_COMPLETE",
         "ts_code": codes, "name": codes,
         "rank": list(range(1, n + 1)),
-        "score_primary": scores, "score_primary_col": "score_v3", "score_v3": scores,
+        "score_primary": scores, "score_primary_col": "score_v4",
+        "score_v4": scores, "score_v3": scores * 0.8,
         "launch": scores * 0.9, "reversal": scores * 0.8, "volume_rhythm": scores * 0.7,
         "factor": scores * 0.6,
         "inertia_penalty": None, "drawdown_penalty": None,
@@ -316,7 +317,7 @@ def test_score_primary_vs_score_v3_mismatch_detected(fake: Path):
     d.to_parquet(p, index=False)
     rep = mon.collect(fake, D2)
     assert "SCORE_FIELD_MISSING" in _cats(rep)
-    assert rep["cross_section"]["score_primary_col"] == ["score_v3"]
+    assert rep["cross_section"]["score_primary_col"] == ["score_v4"]
 
 
 def test_score_field_missing_rate_reported(fake: Path):

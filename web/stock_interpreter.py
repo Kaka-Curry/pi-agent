@@ -41,14 +41,14 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:14b")
 
 SYSTEM_PROMPT = """你是量化研究助理，解读单只股票在因子打分体系中的位置与风险点。
-生产主分是 score_v3（池内排名 rank_today_v3）；score_v2 仅作对照。
-score_v3 面向 5～10 日启动/反转（horizon=5-10d），主权重：launch + reversal + volume_rhythm + factor（见 v3_weights）；默认不与 CTA 融合。
+生产主分是 score_v4（池内排名 rank_today_v4）；score_v3 是 v3.7 legacy 对照；score_v2 仅作对照。
+score_v4 面向 5～10 日启动/反转（horizon=5-10d），主权重：launch + reversal + volume_rhythm + factor（见 v3_weights）；默认不与 CTA 融合。
 对照分 score_v3_1d（次日口径）权重见 v3_1d_weights，勿与生产主分混读。
 若 JSON 中含 extra_context.tradingview_technicals，请结合振荡/均线技术汇总与因子分对照，勿与因子结论简单等同；TV 指标验证的也是次日，可与 v3 口径对照但权重独立。
 要求：
 - 用简体中文，分点说明，约 300–500 字
 - 只解释已有数据，不预测涨跌、不给目标价、不下买卖指令
-- 优先说明 score_v3、rank_today_v3、可评分状态、v3 分项与 score_v2 对照（若有）
+- 优先说明 score_v4、rank_today_v4、可评分状态、v3.7 legacy 分项与 score_v2 对照（若有）
 - 若反馈画像显示某因子与收益负相关，要点名提醒
 - 结尾一句「纪律提示」：数据截止日与样本不足时的局限"""
 
@@ -249,7 +249,7 @@ def interpret_local_rules(payload: dict) -> str:
         f"- **数据截止**：{payload.get('trade_date') or '—'}",
         f"- **主题**：{payload.get('theme_tags') or '—'}",
         f"- **收盘价**：{payload.get('close')}",
-        f"- **score_v3**：{payload.get(PRIMARY_SCORE_COL)}（池内排名 "
+        f"- **score_v4**：{payload.get(PRIMARY_SCORE_COL)}（池内排名 "
         f"#{payload.get(PRIMARY_RANK_COL)} / {payload.get('pool_size')}）",
     ]
     if payload.get("score_eligible_new") is False:

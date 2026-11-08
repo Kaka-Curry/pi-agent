@@ -126,9 +126,9 @@ def test_quadrant_a_and_c_reachable_on_primary_scale():
     assert assign_quadrant(0.40, 30.0) == "G_other"
 
 
-def test_primary_trend_score_prefers_v3_and_keeps_zero():
-    assert primary_trend_score({PRIMARY_SCORE_COL: 0.0, "score_v2": 0.9}) == (0.0, "score_v3")
-    assert primary_trend_score({PRIMARY_SCORE_COL: 0.62, "score_v2": 0.10}) == (0.62, "score_v3")
+def test_primary_trend_score_prefers_v4_and_keeps_zero():
+    assert primary_trend_score({PRIMARY_SCORE_COL: 0.0, "score_v2": 0.9}) == (0.0, "score_v4")
+    assert primary_trend_score({PRIMARY_SCORE_COL: 0.62, "score_v2": 0.10}) == (0.62, "score_v4")
     assert primary_trend_score({PRIMARY_SCORE_COL: None, "score_v2": 0.62}) == (0.62, "score_v2")
     assert primary_trend_score({"score_v2": 0.62}) == (0.62, "score_v2")
     assert primary_trend_score({}) == (None, DEFAULT_TREND_SCALE)

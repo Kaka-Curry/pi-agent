@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from scripts import emit_score_v4_receipt as receipt_mod
 
 
 CLEAN_SOURCE = {
-    "branch": "main",
+    "branch": "codex/score-v4-canonicalization",
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "commit_available": True,
     "state": "CLEAN",
@@ -19,7 +20,7 @@ CLEAN_SOURCE = {
 }
 
 DIRTY_SOURCE = {
-    "branch": "main",
+    "branch": "codex/score-v4-canonicalization",
     "commit": "0123456789abcdef0123456789abcdef01234567",
     "commit_available": True,
     "state": "WORKTREE_UNCOMMITTED",
@@ -28,21 +29,43 @@ DIRTY_SOURCE = {
 
 
 @pytest.fixture()
-def clean_receipt(monkeypatch):
+def v4_scores(tmp_path: Path) -> Path:
+    path = tmp_path / "scores_all_20261106.csv"
+    pd.DataFrame(
+        {
+            "trade_date": ["2026-11-06", "2026-11-06"],
+            "ts_code": ["000001.SZ", "000002.SZ"],
+            "score_v4": [0.80, 0.20],
+            "rank_today_v4": [1, 2],
+            "score_v3": [0.30, 0.70],
+            "score_v3_legacy": [0.30, 0.70],
+            "score_pipeline_version": ["v4.0", "v4.0"],
+        }
+    ).to_csv(path, index=False)
+    return path
+
+
+@pytest.fixture()
+def clean_receipt(v4_scores: Path, monkeypatch):
     monkeypatch.setattr(receipt_mod, "git_source_state", lambda: dict(CLEAN_SOURCE))
-    return receipt_mod.build_receipt()
+    return receipt_mod.build_receipt(v4_scores)
 
 
 def test_receipt_records_v4_identity(clean_receipt):
     assert clean_receipt["contract"] == receipt_mod.CONTRACT
     assert clean_receipt["version"] == "v4.0"
-    assert clean_receipt["primary_score_col"] == "score_v3"
+    assert clean_receipt["primary_score_col"] == "score_v4"
     assert clean_receipt["value_source"] == "score_v4"
+    assert clean_receipt["legacy_score_col"] == "score_v3"
     assert clean_receipt["outer_weights"] == receipt_mod.OUTER_WEIGHTS
     assert clean_receipt["status"] == "VERIFIED"
     assert clean_receipt["sync_status"] == "SYNCED"
-    assert clean_receipt["runtime_evidence"]["all_pipeline_v4"] is True
-    assert clean_receipt["runtime_evidence"]["score_v3_equals_score_v4"] == clean_receipt["runtime_evidence"]["rows"]
+    evidence = clean_receipt["runtime_evidence"]
+    assert evidence["all_pipeline_v4"] is True
+    assert evidence["score_v4_nonnull"] == evidence["rows"]
+    assert evidence["score_v3_differs_from_v4"] == evidence["rows"]
+    assert evidence["score_v3_legacy_equals_score_v3"] == evidence["rows"]
+    assert evidence["rank_today_v4_matches_score_v4"] == evidence["rows"]
 
 
 def test_receipt_roundtrip_verifies(clean_receipt, tmp_path: Path):
@@ -62,9 +85,9 @@ def test_tampered_receipt_is_rejected(clean_receipt, tmp_path: Path):
     assert any("receipt_id" in error or "version" in error for error in result["errors"])
 
 
-def test_dirty_tree_receipt_is_not_synced(monkeypatch):
+def test_dirty_tree_receipt_is_not_synced(v4_scores: Path, monkeypatch):
     monkeypatch.setattr(receipt_mod, "git_source_state", lambda: dict(DIRTY_SOURCE))
-    receipt = receipt_mod.build_receipt()
+    receipt = receipt_mod.build_receipt(v4_scores)
     assert receipt["status"] == "VERIFIED"
     assert receipt["sync_status"] == "WORKTREE_UNCOMMITTED"
     assert receipt["source"]["state"] == "WORKTREE_UNCOMMITTED"

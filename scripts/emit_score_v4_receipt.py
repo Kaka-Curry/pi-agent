@@ -44,6 +44,11 @@ RUNTIME_FILES = (
     "scoring_v3.py",
     "scoring_common.py",
     "scoring_v38.py",
+    "v3_stage.py",
+    "v3_lead_overlay.py",
+    "rebound_priority_boost.py",
+    "live_primary_picks.py",
+    "ranking_snapshot.py",
     "signal_demo.py",
     "output/v4_research/v4_active_weights.json",
 )
@@ -123,7 +128,7 @@ def collect_runtime_evidence(scores_path: Path) -> dict:
     both = v3.notna() & v4.notna()
     trade_dates = sorted(df["trade_date"].astype(str).unique().tolist()) if "trade_date" in df.columns else []
 
-    return {
+    evidence = {
         "scores_path": str(scores_path.relative_to(ROOT)) if scores_path.is_relative_to(ROOT) else str(scores_path),
         "score_snapshot_sha256": sha256_file(scores_path),
         "rows": int(len(df)),
@@ -131,9 +136,15 @@ def collect_runtime_evidence(scores_path: Path) -> dict:
         "pipeline_versions": {str(k): int(v) for k, v in versions.items()},
         "all_pipeline_v4": bool(len(versions) == 1 and str(next(iter(versions))) == "v4.0"),
         "score_v4_nonnull": int(v4.notna().sum()),
-        "score_v3_equals_score_v4": int((both & (v3 - v4).abs().le(1e-12)).sum()),
-        "score_v3_legacy_differs": int((v3.notna() & legacy.notna() & (v3 - legacy).abs().gt(1e-12)).sum()),
+        "score_v3_differs_from_v4": int((both & (v3 - v4).abs().gt(1e-12)).sum()),
+        "score_v3_legacy_equals_score_v3": int((v3.notna() & legacy.notna() & (v3 - legacy).abs().le(1e-12)).sum()),
     }
+    if "rank_today_v4" in df.columns:
+        rank = pd.to_numeric(df["rank_today_v4"], errors="coerce")
+        expected = v4.rank(method="first", ascending=False)
+        evidence["rank_today_v4_present"] = int(rank.notna().sum())
+        evidence["rank_today_v4_matches_score_v4"] = int((rank - expected).abs().le(1e-12).sum())
+    return evidence
 
 
 def _weights_payload() -> dict:
@@ -168,8 +179,8 @@ def _checks(config: dict, weights: dict, evidence: dict, source: dict) -> list[d
             "detail": config["SCORE_PIPELINE_VERSION"],
         },
         {
-            "name": "primary_column_is_score_v3",
-            "ok": config["PRIMARY_SCORE_COL"] == "score_v3",
+            "name": "primary_column_is_score_v4",
+            "ok": config["PRIMARY_SCORE_COL"] == "score_v4",
             "detail": config["PRIMARY_SCORE_COL"],
         },
         {
@@ -198,14 +209,19 @@ def _checks(config: dict, weights: dict, evidence: dict, source: dict) -> list[d
             "detail": f"{evidence['score_v4_nonnull']}/{rows}",
         },
         {
-            "name": "snapshot_primary_equals_v4",
-            "ok": evidence["score_v3_equals_score_v4"] == rows,
-            "detail": f"{evidence['score_v3_equals_score_v4']}/{rows}",
+            "name": "snapshot_primary_is_score_v4",
+            "ok": evidence["score_v4_nonnull"] == rows,
+            "detail": f"{evidence['score_v4_nonnull']}/{rows}",
         },
         {
             "name": "snapshot_legacy_is_distinct",
-            "ok": evidence["score_v3_legacy_differs"] == rows,
-            "detail": f"{evidence['score_v3_legacy_differs']}/{rows}",
+            "ok": evidence["score_v3_differs_from_v4"] == rows,
+            "detail": f"{evidence['score_v3_differs_from_v4']}/{rows}",
+        },
+        {
+            "name": "snapshot_legacy_alias_matches",
+            "ok": evidence["score_v3_legacy_equals_score_v3"] == rows,
+            "detail": f"{evidence['score_v3_legacy_equals_score_v3']}/{rows}",
         },
     ]
     return checks
@@ -277,7 +293,8 @@ def build_receipt(scores_path: Path | None = None) -> dict:
         "valid_until": weights["valid_until"],
         "primary_score_col": config_view["PRIMARY_SCORE_COL"],
         "value_source": "score_v4",
-        "legacy_score_col": "score_v3_legacy",
+        "legacy_score_col": "score_v3",
+        "legacy_alias_col": "score_v3_legacy",
         "v38_column": "score_v3_8_contrarian",
         "v38_status": "PAPER_ONLY",
         "outer_weights": identity_payload["outer_weights"],
@@ -291,7 +308,7 @@ def build_receipt(scores_path: Path | None = None) -> dict:
         "runtime_evidence": evidence,
         "rollback": {
             "env": weights["rollback_env"] or "POLARIS_PRIMARY_V4=0",
-            "behavior": "PRIMARY score_v3 keeps the v3.7 legacy value",
+            "behavior": "PRIMARY score_v4 is reverted to the v3.7 legacy value; score_v3 keeps the same legacy value",
         },
         "checks": checks,
         "status": "VERIFIED" if all_ok else "DEGRADED",
@@ -326,8 +343,8 @@ def verify_receipt(path: Path, *, root: Path = ROOT, check_files: bool = True) -
         errors.append("receipt_id does not match payload")
     if receipt.get("version") != "v4.0":
         errors.append(f"version is {receipt.get('version')!r}, expected 'v4.0'")
-    if receipt.get("primary_score_col") != "score_v3":
-        errors.append("primary_score_col is not score_v3")
+    if receipt.get("primary_score_col") != "score_v4":
+        errors.append("primary_score_col is not score_v4")
     if receipt.get("value_source") != "score_v4":
         errors.append("value_source is not score_v4")
     if (receipt.get("outer_weights") or {}) != OUTER_WEIGHTS:

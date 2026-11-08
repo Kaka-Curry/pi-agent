@@ -49,7 +49,10 @@ def _b_open_count(block: dict[str, Any]) -> int:
 
 
 def is_quality_hard(row: dict[str, Any]) -> bool:
-    """第三门且（eligible 或 score_v3≥0.40）才算很好浪前。升势放量直接否。"""
+    """第三门且（eligible 或主分≥0.40）才算很好浪前。升势放量直接否。
+
+    主分优先 score_v4；缺列时回退 v3.7 legacy score_v3。
+    """
     if str(row.get("kind") or "") == "accel":
         return False
     hard = bool(row.get("hard")) or str(row.get("kind") or "") == "hard"
@@ -58,6 +61,8 @@ def is_quality_hard(row: dict[str, Any]) -> bool:
     if bool(row.get("eligible") or row.get("score_eligible_rank")):
         return True
     raw = row.get("score")
+    if raw is None:
+        raw = row.get("score_v4")
     if raw is None:
         raw = row.get("score_v3")
     try:
@@ -88,7 +93,12 @@ def collect_hard_now_opens(
                 rec = dict(row)
                 rec["book"] = book
                 rec["now_role"] = now_role
-                if code in scores and rec.get("score") is None and rec.get("score_v3") is None:
+                if (
+                    code in scores
+                    and rec.get("score") is None
+                    and rec.get("score_v4") is None
+                    and rec.get("score_v3") is None
+                ):
                     rec["score"] = scores[code]
                 if code in eligible:
                     rec["eligible"] = True

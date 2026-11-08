@@ -44,7 +44,9 @@ THR_DRIFT_WARN_TREND = 0.05
 THR_DRIFT_WARN_FUND = 10.0
 
 # --- 趋势强度阈值：**回退常量**（2026-09-15 09:20 起不再是生产主口径）---
-# 沿革：原 0.70 / 0.50 是 score_v2 早期分布的经验线；主分换 score_v3 后几乎打不到
+# 沿革：原 0.70 / 0.50 是 score_v2 早期分布的经验线；主分换 score_v4 后沿用它作回退线，
+# 生产口径仍是池内 p80/p40 现算；v4 专用阈值需另行标定。
+# 原 score_v3 历史：
 #   （193 只池里 high_trend 只剩 2 只、A/C 象限结构性为空）—— 刻度没跟着主分换。
 # 09-15 06:53 按主分**长样本**分位重标为 0.48 / 0.37
 #   （v3_component_analysis + signal_demo_all，合并 n=15,361 → p80=0.475 / p40=0.370）。
@@ -54,6 +56,7 @@ THR_DRIFT_WARN_FUND = 10.0
 #   本常量降级为**池样本不足时的回退**（`source="constant_fallback"`）。
 TREND_THRESHOLDS: dict[str, tuple[float, float]] = {
     PRIMARY_SCORE_COL: (0.48, 0.37),
+    "score_v3": (0.48, 0.37),
     "score_v2": (0.58, 0.41),
 }
 DEFAULT_TREND_SCALE = PRIMARY_SCORE_COL
@@ -431,7 +434,7 @@ def primary_trend_score(row) -> tuple[float | None, str]:
 
 
 def _trend_score_series(sig: pd.DataFrame) -> tuple[pd.Series, str]:
-    """趋势轴：优先主分 score_v3，整列缺失时回退 score_v2；返回 (分数列, 口径名)。"""
+    """趋势轴：优先主分 score_v4，整列缺失时回退 score_v2；返回 (分数列, 口径名)。"""
     if PRIMARY_SCORE_COL in sig.columns:
         v3 = pd.to_numeric(sig[PRIMARY_SCORE_COL], errors="coerce")
         if not v3.isna().all():

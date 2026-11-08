@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Scoring columns: v3 main pipeline, v2 legacy compare, v1 frozen baseline.
+Scoring columns: v4 main pipeline, v3 legacy compare, v2 legacy compare, v1 frozen baseline.
 
-- Main pipeline uses PRIMARY_* (= score_v3 / rank_today_v3).
+- Main pipeline uses PRIMARY_* (= score_v4 / rank_today_v4).
+- V3_* is the v3.7 legacy score/rank, retained for comparison and rollback.
 - LEGACY_V2_* for score_v2 对照与 compare_backtest_v2_v3.py。
 - LEGACY_* for archive/v1 and compare_backtest_v1_v2.py.
 """
@@ -11,9 +12,11 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-PRIMARY_SCORE_COL = "score_v3"
-PRIMARY_RANK_COL = "rank_today_v3"
+PRIMARY_SCORE_COL = "score_v4"
+PRIMARY_RANK_COL = "rank_today_v4"
 PRIMARY_ELIGIBLE_COL = "score_eligible_new"
+PRIMARY_LEGACY_SCORE_COL = "score_v3"
+PRIMARY_LEGACY_RANK_COL = "rank_today_v3"
 
 LEGACY_V2_SCORE_COL = "score_v2"
 LEGACY_V2_RANK_COL = "rank_today_v2"
@@ -22,10 +25,10 @@ LEGACY_SCORE_COL = "score_trend_vol_risk"
 LEGACY_RANK_COL = "rank_today"
 LEGACY_ELIGIBLE_COL = "score_eligible"
 
-# ----- v3 主分（PRIMARY_* 即 v3；V3_* 为同义别名，供历史脚本引用）-----
+# ----- v3.7 legacy 分（保留对照/回滚；不再占用 PRIMARY_*）-----
 
-V3_SCORE_COL = PRIMARY_SCORE_COL
-V3_RANK_COL = PRIMARY_RANK_COL
+V3_SCORE_COL = PRIMARY_LEGACY_SCORE_COL
+V3_RANK_COL = PRIMARY_LEGACY_RANK_COL
 V3_ELIGIBLE_COL = PRIMARY_ELIGIBLE_COL
 
 # v3 主目标：T 日收盘排序 → paper 标签仍 1d/5d/10d（非纯次日）
@@ -160,15 +163,16 @@ V3_W_VOL_RATIO = V3_1D_W_VOL_RATIO
 # 考核窗发出前 5 差于第 6–10，整榜跑不赢 195 只等权。
 # PRIMARY 列名仍为 score_v3；最终 live 分同时写入 score_v3_1。
 # 2026-11-01 Owner 书面「直接升级v4」：SCORE_PIPELINE_VERSION→v4.0。
-#   列名生态不变 PRIMARY_SCORE_COL 仍为 score_v3；日内由 signal_demo
-#   promote_v4_to_primary 在闸门通过后用 score_v4 覆盖 score_v3。
-#   回滚：环境变量 POLARIS_PRIMARY_V4=0（或闸门失败）→ PRIMARY 保持 v3.7 legacy fallback。
+# 2026-11-08 Owner 决定「全部统一到 score v4」：
+#   PRIMARY_SCORE_COL = score_v4；PRIMARY_RANK_COL = rank_today_v4。
+#   v3 管线继续产出 score_v3 / rank_today_v3，仅作 v3.7 legacy 对照。
+#   回滚：POLARIS_PRIMARY_V4=0（或 v4 闸门失败）→ 主分列回退为 v3.7 legacy 值。
 #   设计：control_plane/receipts/CTRL-SCORE-V4-CUTOVER-DESIGN-20261101.md
 SCORE_PIPELINE_VERSION = "v4.0"
 V3_EXECUTION_CONTRACT = "friday_close_to_monday_1430"
 V3_MONDAY_PLAN = "output/monday_e_plan.json"
 V3_OVERLAY_MUTATES_SCORE = False
-V3_1_LIVE_OVERLAYS_ENABLED = True  # False 时 PRIMARY 停在数学分（仅调试）
+V3_1_LIVE_OVERLAYS_ENABLED = True  # False 时 v3 legacy 停在数学分（仅调试）
 V3_SECTOR_MOMENTUM_LIVE_ENABLED = True
 V3_SECTOR_MOMENTUM_COL = "sector_ret_20d"
 V3_SECTOR_MOMENTUM_W = 0.05

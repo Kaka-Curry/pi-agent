@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""周一 EXECUTION_E 执行源（不写回 score_v3）。
+"""周一 EXECUTION_E 执行源（不写回主分 score_v4）。
 
 把「生产发出 / 复盘 C 表 / 逐票诊断」收成一份计划：
   output/monday_e_plan.json  — r7 / 现场脚本 / 复盘 C 表共用
@@ -18,6 +18,7 @@ from execution_abc import abc_is_live, contract_payload
 from monday_b_fill import apply_chase_veto, fill_b_opens
 from candidate_score_table import _f, _pct, merge_scoreboard_cols, setup_flag
 from phase_label import lens_signal_date, phase_zh
+from scoring_config import PRIMARY_SCORE_COL, V3_SCORE_COL
 
 ROOT = Path(__file__).resolve().parent
 TOP10_PATH = ROOT / "output" / "signal_demo_top10.csv"
@@ -193,6 +194,7 @@ def classify_do_not_open(
     sell_codes: set[str] | None = None,
     names: dict[str, str] | None = None,
     prev_codes: set[str] | None = None,
+    chase_codes: set[str] | None = None,
 ) -> dict[str, dict]:
     """给每条禁开打 scope tag。返回 {code: {"scopes": [...], "reasons": [...], "source": ...}}。"""
     import re
@@ -200,6 +202,7 @@ def classify_do_not_open(
     names = names if names is not None else _code_names()
     sell_codes = sell_codes or set()
     prev_codes = prev_codes or set()
+    chase_codes = chase_codes or set()
 
     # note 片段整体交给简称匹配（不预先按标点切，避免切碎名称）
     never: dict[str, str] = {}
@@ -232,6 +235,9 @@ def classify_do_not_open(
         if c in prev_codes:
             scopes.append("carried_over")
             reasons.append("上一版 overrides 也有它 ⇒ 跨周期残留，需人工确认是否仍有效")
+        if c in chase_codes:
+            scopes.append("chase_veto")
+            reasons.append("v3_lead_chase 命中 ⇒ 当前信号日追涨禁开（非人工永久禁令）")
         if not scopes:
             scopes.append("unclassified")
             reasons.append("无任何可追溯依据（note 未提、非同期卖出、非账户规则、非上一版残留）")
@@ -307,8 +313,8 @@ def load_setup_flags(
             continue
         kind = "hard" if hard else ("lead" if lead else "prewave")
         score = None
-        if "score_v3" in d.columns and pd.notna(r.get("score_v3")):
-            score = float(r["score_v3"])
+        if PRIMARY_SCORE_COL in d.columns and pd.notna(r.get(PRIMARY_SCORE_COL)):
+            score = float(r[PRIMARY_SCORE_COL])
         cands.append({
             "ts_code": str(r["ts_code"]),
             "name": str(r.get("name") or ""),
@@ -347,7 +353,8 @@ def build_plan(
             emit_rows.append({
                 "ts_code": str(r["ts_code"]),
                 "name": str(r.get("name") or ""),
-                "score_v3": float(r["score_v3"]) if "score_v3" in merged_emit.columns and pd.notna(r.get("score_v3")) else None,
+                "score_v4": float(r[PRIMARY_SCORE_COL]) if PRIMARY_SCORE_COL in merged_emit.columns and pd.notna(r.get(PRIMARY_SCORE_COL)) else None,
+                "score_v3": float(r[V3_SCORE_COL]) if V3_SCORE_COL in merged_emit.columns and pd.notna(r.get(V3_SCORE_COL)) else None,
                 "close": float(r["close"]) if "close" in merged_emit.columns and pd.notna(r.get("close")) else None,
                 "ret_1d": float(r["ret_1d"]) if "ret_1d" in merged_emit.columns and pd.notna(r.get("ret_1d")) else None,
                 "ml_rank": float(r["ml_rank"]) if "ml_rank" in merged_emit.columns and pd.notna(r.get("ml_rank")) else None,
@@ -433,6 +440,7 @@ def build_plan(
         note=str(ov.get("note") or ""),
         sell_codes=_sell,
         prev_codes=_prev_overrides_codes(asof_s),
+        chase_codes={str(c) for c in (plan.get("chase_veto") or [])},
     )
     _detail = apply_manual_scopes(_detail)
     plan["do_not_open_detail"] = _detail
@@ -490,7 +498,7 @@ def render_markdown(plan: dict[str, Any]) -> str:
     emit = plan.get("production_emit") or []
     opens = plan.get("planned_new_opens") or []
     lines = [
-        "## 周一 E 执行源（不写回 score_v3）",
+        "## 周一 E 执行源（不写回主分 score_v4）",
         "",
         f"> 信号日 **{plan.get('asof')}** · 执行 **{plan.get('exec_date') or plan.get('exec_when') or '—'}** · "
         f"窗 {plan.get('window')} · 生产发出 {len(emit)} 只 · 计划新开 {', '.join(opens) or '无'}",
@@ -520,7 +528,7 @@ def render_markdown(plan: dict[str, Any]) -> str:
     lines += [
         "### 生产发出（候选，不是整榜买单）",
         "",
-        "| # | 代码 | 名称 | 阶段 | 收 | 1d | 旗 | v3 | ml | final |",
+        "| # | 代码 | 名称 | 阶段 | 收 | 1d | 旗 | v4 | ml | final |",
         "|--:|------|------|------|---:|---:|----|---:|---:|------:|",
     ]
     for i, r in enumerate(emit, 1):
@@ -531,7 +539,7 @@ def render_markdown(plan: dict[str, Any]) -> str:
         lines.append(
             f"| {i} | {code} | {r.get('name')} | {phase_zh(code)} | {_f(r.get('close'), 2)} | "
             f"{_pct(r.get('ret_1d'))} | {flag_s} | "
-            f"{_f(r.get('score_v3'))} | {_f(r.get('ml_rank'))} | {_f(r.get('final_score'))} |"
+            f"{_f(r.get('score_v4'))} | {_f(r.get('ml_rank'))} | {_f(r.get('final_score'))} |"
         )
     _overlap = plan.get("production_emit_in_do_not_open") or []
     if _overlap:

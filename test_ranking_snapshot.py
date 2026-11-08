@@ -64,7 +64,9 @@ def fake_root(tmp_path: Path) -> Path:
         "ts_code": CODES,
         "name": CODES,
         "close": np.linspace(10, 100, n),
-        "score_v3": np.linspace(0.9, 0.1, n),
+        "score_v4": np.linspace(0.9, 0.1, n),
+        "score_v3": np.linspace(0.1, 0.9, n),
+        "score_v3_legacy": np.linspace(0.1, 0.9, n),
         "score_v3_launch": np.linspace(0.8, 0.2, n),
         "score_v3_reversal": np.linspace(0.7, 0.3, n),
         "score_v3_rhythm": np.linspace(0.6, 0.4, n),
@@ -80,7 +82,7 @@ def fake_root(tmp_path: Path) -> Path:
     pd.DataFrame(rows).to_parquet(r / "data" / "all_a" / "panel_long.parquet", index=False)
 
     # 代码 / 输入占位（供 hash 计算）
-    for f in ("signal_demo.py", "scoring_v3.py", "scoring_config.py", "scoring_common.py"):
+    for f in ("signal_demo.py", "scoring_v4.py", "scoring_v3.py", "scoring_config.py", "scoring_common.py"):
         (r / f).write_text("# stub\n", encoding="utf-8")
     (r / "data" / "input_data_with_factors.csv").write_text("trade_date,ts_code\n", encoding="utf-8")
     return r
@@ -122,14 +124,115 @@ def test_source_warning_covers_both_files_explicitly():
 
 
 def test_score_history_originals_unchanged():
+    """按 **每个件的真实形态** 各自断言其非平凡不变量（2026-10-06 D2-②）。
+
+    说明：`data/rec_backfill_topN.csv` 曾被声明为 `mode="strict"`（整文件字节级不可变），
+    实测语义却是**滚动 500 日窗口**（每次重跑全量重建、丢弃最旧交易日）——判据与文件性质冲突，
+    必然长期假红灯。此处的修正**不是**放宽判据，而是**换成对得上的、且更难的判据**：
+    strict 件保 3 条字节级硬断言；append_only 件验单调性 + 表头 + 前缀字节；
+    rolling_window 件验 表头 / 窗口天数 / 共享交易日逐行一致 / 丢弃序。断言只增不减。
+    """
     fps = bw.score_history_fingerprints(ROOT)
     assert len(fps) == 2
     for f in fps:
         assert f["present"] is True
         assert f["unchanged"] is True, f"{f['path']} 已被改动！"
-        assert f["md5"] == f["frozen_md5"]
-        assert f["size"] == f["frozen_size"]
-        assert f["mtime_ns"] == f["frozen_mtime_ns"]
+        assert f["verification_scope"], f"{f['path']} 必须声明核验范围"
+        if f["mode"] == "strict":
+            # 一次性回填件：整文件字节级不可变
+            assert f["md5"] == f["frozen_md5"]
+            assert f["size"] == f["frozen_size"]
+            assert f["mtime_ns"] == f["frozen_mtime_ns"]
+        elif f["mode"] == "append_only":
+            # 逐日 append 件：单调性 + 表头逐字不变 + 前缀字节未被改写
+            # （整文件 md5/size/mtime 只代表冻结时刻，对 append 件不是判据）
+            assert f["size_not_shrunk"] is True
+            assert f["mtime_not_earlier"] is True
+            assert f["header_unchanged"] is True
+            assert f["prefix_unchanged"] is True
+        elif f["mode"] == "rolling_window":
+            # 滚动窗口件：判据四项，缺一不可
+            assert f["header_unchanged"] is True, "表头被改写"
+            assert f["window_length_ok"] is True, "窗口天数与声明不符"
+            assert f["n_distinct_days"] == f["declared_window_length"]
+            assert f["shared_days_unchanged"] is not False, "共享交易日被就地改写"
+            assert f["drop_is_prefix"] is not False, "丢弃不在最旧端（疑似中间插入/删段）"
+            # 声明更正必须留档，且「窗口外已销毁」必须被明文登记
+            assert f["declared_mode_original"] == "strict"
+            assert f["anchor_present"] is True, "滚动窗口判据必须有锚点，否则退化成自证"
+            assert "窗口外交易日已销毁" in f["residual_gap"]
+        else:
+            pytest.fail(f"未知 mode: {f['mode']!r} —— 新形态必须显式定义判据，不得默认放行")
+
+
+def test_rolling_window_criterion_is_non_trivial(tmp_path: Path):
+    """滚动窗口判据必须**非平凡**：合法滚动放行，就地改写/表头变/窗口缩/中间丢日 一律拦下。
+
+    这是 2026-10-06 D2-② 的核心验收 —— 新判据不得退化成「无条件通过」。
+    """
+    entry = dict(bw.FROZEN_SCORE_HISTORY[0])
+    entry["window_length"] = 3
+    entry["expected_header"] = "trade_date,raw_rank,ts_code,score_v3"
+    p = tmp_path / "rolling.csv"
+
+    def _write(days: list[str], tweak: tuple[str, int] | None = None) -> None:
+        rows = ["trade_date,raw_rank,ts_code,score_v3"]
+        for d in days:
+            for i in (1, 2):
+                v = "0.9" if i == 1 else "0.1"
+                if tweak == (d, i):
+                    v = "0.5"
+                rows.append(f"{d},{i},00000{i}.SZ,{v}")
+        p.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    _write(["20240101", "20240102", "20240103"])
+    anchor = {
+        "schema": bw.ROLLING_WINDOW_ANCHOR_SCHEMA,
+        "path": entry["path"],
+        "anchor_at": "2026-10-06",
+        "date_max": "20240103",
+        "day_digests": bw.rolling_window_scan(p)["day_digests"],
+    }
+    assert bw.rolling_window_verdict(p, entry, anchor)["unchanged"] is True
+
+    # 合法滚动：丢最旧 1 日、末尾加 1 日 ⇒ 放行，且共享交易日仍逐行一致
+    _write(["20240102", "20240103", "20240104"])
+    v = bw.rolling_window_verdict(p, entry, anchor)
+    assert v["unchanged"] is True
+    assert v["drop_is_prefix"] is True
+    assert v["anchor_shared_days"] == 2
+    assert v["anchor_dropped_days"] == 1
+    assert v["destroyed_days_range"] == ["20240101", "20240101"]
+
+    # ① 就地改写「存续交易日」的一行 ⇒ 必须检出
+    _write(["20240102", "20240103", "20240104"], tweak=("20240102", 1))
+    v = bw.rolling_window_verdict(p, entry, anchor)
+    assert v["shared_days_unchanged"] is False
+    assert v["unchanged"] is False
+
+    # ② 表头被改写 ⇒ 必须检出
+    _write(["20240102", "20240103", "20240104"])
+    p.write_text(p.read_text(encoding="utf-8").replace("trade_date,raw_rank", "trade_date,rank", 1),
+                 encoding="utf-8")
+    assert bw.rolling_window_verdict(p, entry, anchor)["header_unchanged"] is False
+
+    # ③ 窗口天数不符 ⇒ 必须检出
+    _write(["20240103", "20240104"])
+    v = bw.rolling_window_verdict(p, entry, anchor)
+    assert v["window_length_ok"] is False
+    assert v["unchanged"] is False
+
+    # ④ 从「中间」丢日（非前缀，等价于向中间插入历史日）⇒ 必须检出
+    _write(["20240101", "20240103", "20240104"])
+    v = bw.rolling_window_verdict(p, entry, anchor)
+    assert v["drop_is_prefix"] is False
+    assert v["unchanged"] is False
+
+    # ⑤ 锚点缺失 ⇒ 判据降级并**如实声明**，不得假装核验过
+    v = bw.rolling_window_verdict(p, entry, None)
+    assert v["anchor_present"] is False
+    assert v["shared_days_unchanged"] is None and v["drop_is_prefix"] is None
+    assert "未核验" in v["verification_scope"]
 
 
 def test_score_history_warning_generation_is_idempotent_and_readonly():
@@ -343,7 +446,7 @@ def test_snapshot_contract_columns_present(paths: rs.RankPaths):
     d = pd.read_parquet(paths.snapshot_file(DATE))
     for c in rs.SNAPSHOT_COLUMNS:
         assert c in d.columns, f"缺契约列 {c}"
-    assert set(d["score_primary_col"].unique()) == {"score_v3"}
+    assert set(d["score_primary_col"].unique()) == {"score_v4"}
     assert set(d["evidence_status"].unique()) == {rs.EVIDENCE_STATUS_PIT}
 
 
@@ -582,8 +685,15 @@ def test_real_repo_production_files_untouched():
     assert rs.file_md5(ROOT / "universe.py") == ug.MANAGED_POOL_HASH
     assert (ROOT / "data" / "rec_backfill_topN.csv").exists()
     assert (ROOT / "output" / "paper_ab_picks.csv").exists()
-    for f in bw.score_history_fingerprints(ROOT):
+    fps = bw.score_history_fingerprints(ROOT)
+    assert len(fps) == 2
+    for f in fps:
         assert f["unchanged"] is True
+        # 每个形态都要有**可复现**的判据，且不得退化为「无条件通过」
+        assert f["verification_scope"], f"{f['path']} 必须声明核验范围"
+        assert f["mode"] in ("strict", "append_only", "rolling_window"), f"未定义的形态: {f['mode']!r}"
+        # ⚠️ 三个原文件（universe.py + 上表两个 CSV）的 mtime 只由本测试读取，不被改写
+        assert f["mtime_ns"] > 0
 
 
 def test_existing_research_dirs_untouched():

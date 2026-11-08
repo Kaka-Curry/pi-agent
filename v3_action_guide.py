@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""score_v3 → 中短期持股动作/仓位指引（核心池 vs 交易池）。"""
+"""score_v4 主分 → 中短期持股动作/仓位指引（核心池 vs 交易池）。"""
 
 from __future__ import annotations
 
@@ -19,12 +19,14 @@ try:
         FACTOR_SLOW_MIN as _CFG_FACTOR_SLOW_MIN,
         LOW_POSITION_THRESHOLD as _CFG_LOW_POSITION_THRESHOLD,
         TREND_WEAK_ACTION_THRESHOLD as _CFG_TREND_WEAK_THRESHOLD,
+        PRIMARY_SCORE_COL as _CFG_PRIMARY_SCORE_COL,
     )
 except ImportError:
     _CFG_LOW_POSITION_THRESHOLD = 0.30
     _CFG_FACTOR_SLOW_MIN = 0.40
     _CFG_DEFENSIVE_MAX_REDUCTION_RATIO = 0.30
     _CFG_TREND_WEAK_THRESHOLD = 0.45
+    _CFG_PRIMARY_SCORE_COL = "score_v4"
 
 # 用户长期核心 + 典型底仓（与 storage_watchlist 对齐，可扩展）
 EXTRA_CORE_CODES = {
@@ -37,14 +39,14 @@ EXTRA_CORE_CODES = {
 }
 CORE_POOL_CODES = set(LONG_HOLD_CORE10_CODES) | EXTRA_CORE_CODES
 
-# 单票阈值（risk_adjusted score_v3，0~1）
+# 单票阈值（risk_adjusted score_v4，0~1）
 SCORE_WEAK = 0.20
 SCORE_STRONG = 0.50
 # 组合加权阈值
 PORT_WEAK = 0.20
 PORT_NEUTRAL = 0.40
 
-# 低位安全标的 / 趋势极弱动作分支（action_guide 层，不改 score_v3）
+# 低位安全标的 / 趋势极弱动作分支（action_guide 层，不改主分 score_v4）
 LOW_POSITION_THRESHOLD = _CFG_LOW_POSITION_THRESHOLD
 FACTOR_SLOW_MIN = _CFG_FACTOR_SLOW_MIN
 DEFENSIVE_MAX_REDUCTION_RATIO = _CFG_DEFENSIVE_MAX_REDUCTION_RATIO
@@ -379,7 +381,7 @@ def guide_to_position_advice(
     crowding_flag: bool = False,
 ) -> tuple[str, str, str, list[str], bool]:
     notes: list[str] = [
-        f"V3 {ACTION_LABEL_CN.get(guide.action, guide.action.value)}（score_v3={guide.score:.3f}）",
+        f"V4 {ACTION_LABEL_CN.get(guide.action, guide.action.value)}（score_v4={guide.score:.3f}）",
         guide.note,
     ]
     if delta and delta not in ("维持", "数据不足", "无分"):
@@ -523,7 +525,7 @@ def score_delta_guide(
     return "维持"
 
 
-# paper 反复误选/持仓负贡献标的（action plan 观察/降级，不改 score_v3）
+# paper 反复误选/持仓负贡献标的（action plan 观察/降级，不改主分 score_v4）
 PAPER_NEGATIVE_WATCH_CODES: frozenset[str] = frozenset({"603629.SH"})  # 利通电子：paper 负贡献反复出现
 
 HIGH_RET_60_INERTIA_MIN = 0.45
@@ -686,7 +688,7 @@ def macro_context_from_panel_row(row: dict | None) -> dict:
 def summarize_portfolio(
     rows: list[dict],
     *,
-    score_key: str = "score_v3",
+    score_key: str = _CFG_PRIMARY_SCORE_COL,
     weight_key: str = "position_pct",
     macro_context: dict | None = None,
 ) -> PortfolioGuide | None:
@@ -729,13 +731,13 @@ def format_action_log_markdown(
     rows: list[dict],
     *,
     trade_date: str,
-    score_col_label: str = "score_v3",
+    score_col_label: str = _CFG_PRIMARY_SCORE_COL,
     portfolio: PortfolioGuide | None = None,
 ) -> str:
     lines = [
         f"## V3 持股指引 · {trade_date}",
         "",
-        f"- 评分列：`{score_col_label}`（生产入口 = risk_adjusted score_v3）",
+        f"- 评分列：`{score_col_label}`（生产入口 = risk_adjusted score_v4）",
     ]
     if portfolio is not None:
         lines.extend(
@@ -768,7 +770,7 @@ def format_action_log_markdown(
         ]
     )
     for r in rows:
-        sc = r.get("score_v3")
+        sc = r.get(score_col_label)
         sc_s = f"{float(sc):.3f}" if sc is not None and not (isinstance(sc, float) and np.isnan(sc)) else "—"
         act = r.get("action_label") or r.get("action") or "—"
         tgt = r.get("target_position_pct")

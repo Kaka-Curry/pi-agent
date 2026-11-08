@@ -8,7 +8,7 @@ ML 每日跑分模块：在 signal_demo 运行后自动附着 ML 预测分和融
   3. 加载训练好的 LightGBM 模型
   4. 对当日截面做截面分位标准化 + 交互特征
   5. 生成 ml_pred（ML 预测排名）
-  6. 计算 final_score = α × score_v3_rank + γ × ml_pred_rank
+  6. 计算 final_score = α × primary_rank(score_v4) + γ × ml_pred_rank
   7. 附着到 signal_demo_all.csv / signal_demo_top10.csv
 
 可通过 scoring_config.py 的 ML_MODEL_FUSION_ENABLED 开关控制。
@@ -266,7 +266,7 @@ def run_ml_daily_score(l1_snapshot=None, l2_snapshot=None) -> bool:
     print(f"\n[ML] Latest signal date: {latest_date.date()}, {len(signal_latest)} stocks")
 
     # 删除可能残留的旧 ML 列（避免合并冲突）
-    ml_attach_cols = ["ml_pred", "ml_rank", "final_score", "final_rank", "v3_rank",
+    ml_attach_cols = ["ml_pred", "ml_rank", "final_score", "final_rank", "primary_rank", "v3_rank",
                       "overlay_conf", "h60_rank", "h60_pred"]
     for col in ml_attach_cols:
         if col in signal_latest.columns:
@@ -310,14 +310,15 @@ def run_ml_daily_score(l1_snapshot=None, l2_snapshot=None) -> bool:
     ml_cols = latest_features[ml_cols].copy()
     merged = signal_latest.merge(ml_cols, on="ts_code", how="left")
 
-    # 6. 计算 final_score = α × score_v3_rank + γ × ml_rank
+    # 6. 计算 final_score = α × primary_rank(score_v4) + γ × ml_rank
     if PRIMARY_SCORE_COL in merged.columns:
-        merged["v3_rank"] = pd.to_numeric(merged[PRIMARY_SCORE_COL], errors="coerce").rank(method="average", pct=True)
+        merged["primary_rank"] = pd.to_numeric(merged[PRIMARY_SCORE_COL], errors="coerce").rank(method="average", pct=True)
     else:
-        merged["v3_rank"] = 0.5
+        merged["primary_rank"] = 0.5
+    merged["v3_rank"] = merged["primary_rank"]  # deprecated alias
 
     merged["final_score"] = (
-        ML_MODEL_ALPHA * merged["v3_rank"]
+        ML_MODEL_ALPHA * merged["primary_rank"]
         + ML_MODEL_GAMMA * merged["ml_rank"]
     )
     merged["final_rank"] = merged["final_score"].rank(method="average", pct=True)
@@ -481,17 +482,17 @@ def _fmt_candidate_line(i: int, r: pd.Series, *, kind: str) -> str:
 
 
 def _print_ml_comparison(df: pd.DataFrame, latest_date) -> None:
-    """打印 ML vs score_v3 Top10 对比。"""
+    """打印 ML vs score_v4 主分 Top10 对比。"""
     print(f"\n{'='*70}")
     print(f"ML Daily Score Report — {latest_date.date()}")
     print(f"{'='*70}")
 
-    # score_v3 Top10
+    # score_v4 Top10
     v3_top = df.nlargest(10, PRIMARY_SCORE_COL) if PRIMARY_SCORE_COL in df.columns else pd.DataFrame()
     ml_top = df.nlargest(10, "ml_rank")
     final_top = df.nlargest(10, "final_rank")
 
-    print(f"\n  score_v3 Top10:")
+    print(f"\n  score_v4 Top10:")
     if not v3_top.empty:
         for i, (_, r) in enumerate(v3_top.iterrows(), 1):
             print(_fmt_candidate_line(i, r, kind="v3"))
@@ -500,7 +501,7 @@ def _print_ml_comparison(df: pd.DataFrame, latest_date) -> None:
     for i, (_, r) in enumerate(ml_top.iterrows(), 1):
         print(_fmt_candidate_line(i, r, kind="ml"))
 
-    print(f"\n  Final Score (α={ML_MODEL_ALPHA}×v3_rank + γ={ML_MODEL_GAMMA}×ml_rank) Top10:")
+    print(f"\n  Final Score (α={ML_MODEL_ALPHA}×primary_rank + γ={ML_MODEL_GAMMA}×ml_rank) Top10:")
     for i, (_, r) in enumerate(final_top.iterrows(), 1):
         print(_fmt_candidate_line(i, r, kind="final"))
 
@@ -509,10 +510,10 @@ def _print_ml_comparison(df: pd.DataFrame, latest_date) -> None:
         overlap = len(set(v3_top["ts_code"]) & set(ml_top["ts_code"]))
         overlap_final_v3 = len(set(final_top["ts_code"]) & set(v3_top["ts_code"]))
         overlap_final_ml = len(set(final_top["ts_code"]) & set(ml_top["ts_code"]))
-        print(f"\n  Overlap: v3∩ml={overlap}/10  final∩v3={overlap_final_v3}/10  final∩ml={overlap_final_ml}/10")
+        print(f"\n  Overlap: primary∩ml={overlap}/10  final∩primary={overlap_final_v3}/10  final∩ml={overlap_final_ml}/10")
         new_picks = set(ml_top["ts_code"]) - set(v3_top["ts_code"])
         if new_picks:
-            print(f"  ML-only picks (not in v3 Top10): {', '.join(sorted(new_picks))}")
+            print(f"  ML-only picks (not in primary Top10): {', '.join(sorted(new_picks))}")
 
 
 def _get_overbought_tag(ret_5d: float, ret_10d: float = 0) -> str:
@@ -773,7 +774,7 @@ tr:hover {{ background:#fff5f5; }}
 {l1_banner}
 {l2_banner}
 {l1_alert}
-<div class="formula">final_score = {ML_MODEL_ALPHA} × score_v3_rank + {ML_MODEL_GAMMA} × ml_rank</div>
+<div class="formula">final_score = {ML_MODEL_ALPHA} × primary_rank(score_v4) + {ML_MODEL_GAMMA} × ml_rank</div>
 <div class="formula">模型训练截至: {train_end} · 特征数: {len(train_features)}</div>
 <div class="summary">
 <div class="card"><div class="value">{len(df)}</div><div class="label">当日股票数</div></div>
@@ -786,9 +787,9 @@ tr:hover {{ background:#fff5f5; }}
 建议调仓频率：一周最多{REBALANCE_FREQ_MAX_WEEKLY}次。每日跑分是监控信号，不是操作指令。<br>
 Final Top10 超涨统计 — <span class="tag tag-danger">严重超涨 {danger_count}只</span> <span class="tag tag-warning">警戒 {warning_count}只</span> <span class="tag tag-safe">安全 {safe_count}只</span>
 </div>
-{_table_html(v3_top, "score_v3 Top10", PRIMARY_SCORE_COL)}
+{_table_html(v3_top, "score_v4 Top10", PRIMARY_SCORE_COL)}
 {_table_html(ml_top, "ML Model Top10", "ml_rank")}
-{_table_html(final_top, "Final Score Top10 (α×v3_rank + γ×ml_rank)", "final_rank")}
+{_table_html(final_top, "Final Score Top10 (α×primary_rank + γ×ml_rank)", "final_rank")}
 {_adjusted_table_html(adjusted_top)}
 {_overlay_html_block(df, latest_date)}
 <p class="note">生成: {pd.Timestamp.now().strftime('%Y-%m-%d %H:%M')} · 涨红跌绿 · α={ML_MODEL_ALPHA} γ={ML_MODEL_GAMMA} · 超涨过滤: {'ON' if OVERBOUGHT_FILTER_ENABLED else 'OFF'} · L1: {_l1_info}</p>

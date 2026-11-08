@@ -16,6 +16,8 @@ from scoring_config import (
     V3_W_LAUNCH,
     V3_W_REVERSAL,
     V3_W_VOLUME_RHYTHM,
+    V3_RANK_COL,
+    V3_SCORE_COL,
 )
 
 
@@ -33,7 +35,9 @@ def _snap(score: float = 0.50) -> pd.DataFrame:
         [
             {
                 "ts_code": "000001.SZ",
-                PRIMARY_SCORE_COL: score,
+                V3_SCORE_COL: score,
+                V3_RANK_COL: 1,
+                PRIMARY_SCORE_COL: 0.99,
                 PRIMARY_RANK_COL: 1,
                 PRIMARY_ELIGIBLE_COL: True,
             }
@@ -54,7 +58,7 @@ def test_overlay_order_macd_then_rebound():
     def fake_rebound(df, boosts=None, panel=None, asof=None, apply_to_primary=True, **kw):
         order.append(f"rebound:{apply_to_primary}")
         out = df.copy()
-        out[PRIMARY_SCORE_COL] = 0.61
+        out[V3_SCORE_COL] = 0.61
         return out
 
     prices = pd.DataFrame({"ts_code": ["000001.SZ"], "trade_date": [pd.Timestamp("2026-09-09")], "close": [10.0]})
@@ -67,6 +71,8 @@ def test_overlay_order_macd_then_rebound():
     assert order == ["macd:score_v3_math", "rebound:True"], order
     assert float(out["score_v3_math"].iloc[0]) == 0.50
     assert float(out["score_v3_1"].iloc[0]) == 0.61
+    assert float(out["score_v3"].iloc[0]) == 0.61
+    assert float(out["score_v4"].iloc[0]) == 0.99  # v4 primary untouched by v3 overlays
     assert out["score_pipeline_version"].iloc[0] == "v4.0"
 
 
@@ -76,6 +82,7 @@ def test_overlays_disabled_keep_math():
         out = apply_live_primary_overlays(_snap(0.42), prices, "2026-09-09")
     assert float(out["score_v3_1"].iloc[0]) == 0.42
     assert float(out["score_v3_math"].iloc[0]) == 0.42
+    assert float(out["score_v4"].iloc[0]) == 0.99
 
 
 if __name__ == "__main__":

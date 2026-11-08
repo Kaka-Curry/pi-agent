@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-明日持仓操作建议（旁路层）：读取脚本内持仓 + score_v3 / v3_action_guide，生成 Markdown。
+明日持仓操作建议（旁路层）：读取脚本内持仓 + score_v4 / v3_action_guide，生成 Markdown。
 不改评分逻辑，不接交易 API。
 减仓/止损仅由可量化技术信号触发，不因数据缺失或仓位占比触发。
 
@@ -627,7 +627,7 @@ def assign_pos_stage(h: dict) -> str:
 
 
 def build_score_group_map(all_df: pd.DataFrame | None) -> dict[str, str]:
-    """按 score_v3 绝对阈值映射为 legacy high/mid/low。"""
+    """按主分 score_v4 绝对阈值映射为 legacy high/mid/low。"""
     if all_df is None or all_df.empty or PRIMARY_SCORE_COL not in all_df.columns:
         return {}
     out: dict[str, str] = {}
@@ -662,7 +662,7 @@ def format_score_pos_line(h: dict) -> str:
     pool = classify_pool(h["ts_code"])
     guide = score_to_guide(sv3, pool=pool, ts_code=h["ts_code"]) if sv3 is not None else None
     act = ACTION_LABEL_CN.get(guide.action, "—") if guide else "—"
-    return f"- V3：**{act}**（{band_cn}）× **{ps_cn}**（score_v3={sv3_s}）"
+    return f"- V3：**{act}**（{band_cn}）× **{ps_cn}**（score_v4={sv3_s}）"
 
 
 
@@ -902,10 +902,10 @@ def score_quality(h: dict) -> tuple[int, list[str]]:
 
     if sv3 is not None and sv3 > 0.50:
         pts += 2
-        notes.append("score_v3 强区")
+        notes.append("score_v4 强区")
     elif sv3 is not None and sv3 > 0.20:
         pts += 1
-        notes.append("score_v3 中强区")
+        notes.append("score_v4 中强区")
     if bias is not None and PULLBACK_COMFORT_LO <= bias <= PULLBACK_COMFORT_HI:
         pts += 1
         notes.append("贴近 MA20 舒适区")
@@ -950,10 +950,10 @@ def advise_one(
             "held_action": "不动",
             "allow_add": "否",
             "reasons": [
-                "数据缺失或无 score_v3，无法给出 V3 操作建议。",
+                "数据缺失或无 score_v4，无法给出 V4 操作建议。",
                 f"仓位占比约 {pos:.1f}%（仅供参考）。",
             ],
-            "risks": ["待补齐 score_v3 后再评估。"],
+            "risks": ["待补齐 score_v4 后再评估。"],
             "watch_points": ["盘中以关键均线与量能为准。"],
             "tech_signals": [],
             "v3_action": "",
@@ -987,7 +987,7 @@ def advise_one(
     role = _infer_role(h, qual_n)
 
     reasons = list(v3_notes)
-    reasons.append(f"score_v3={sv3:.3f}；{ACTION_LABEL_CN.get(guide.action, '')}")
+    reasons.append(f"score_v4={sv3:.3f}；{ACTION_LABEL_CN.get(guide.action, '')}")
     if bias is not None:
         reasons.append(f"bias_ma20={bias:.3f}")
     if vf is not None:
@@ -1126,7 +1126,7 @@ def build_candidates(
         bias = _f(h.get("bias_ma20"))
         trend = _f(h.get("score_trend_60"))
         pb = pullback_reference(_f(h.get("last_price") or _f(row.get("close"))), bias)
-        reason = f"高优先关注；score_v3={_f(h.get(PRIMARY_SCORE_COL)):.3f}，bias_ma20={_f(bias):.3f}"
+        reason = f"高优先关注；score_v4={_f(h.get(PRIMARY_SCORE_COL)):.3f}，bias_ma20={_f(bias):.3f}"
         out.append(
             {
                 "ts_code": code,
@@ -1167,7 +1167,7 @@ def build_candidates(
                     "name": h.get("name", ""),
                     "level": "次优先",
                     "suggest": "等待回踩",
-                    "reason": f"score_v3={_f(row.get(PRIMARY_SCORE_COL)):.3f} 较高但未持仓，宜等回踩确认",
+                    "reason": f"score_v4={_f(row.get(PRIMARY_SCORE_COL)):.3f} 较高但未持仓，宜等回踩确认",
                     "pullback": pb2["hint"],
                     "quadrant": h.get("quadrant", "—"),
                     "quadrant_label": h.get("quadrant_label", "—"),
@@ -1198,7 +1198,22 @@ def portfolio_overview(
             tone, stance = "偏进攻", "偏进攻观察"
         else:
             tone, stance = "攻守均衡", "继续持有为主"
-        v3_line = f"V3 组合加权 score_v3={pg.weighted_score:.3f}；{pg.regime}；目标总仓约 {pg.target_exposure:.0%}。"
+        try:
+            from execution_prefs import full_position_preference
+
+            full_pref = full_position_preference()
+        except Exception:
+            full_pref = False
+        execution_note = (
+            f"执行偏好=满仓（{pg.target_exposure:.0%} 仅为研究侧风险建议，不自动降仓）"
+            if full_pref
+            else f"目标总仓约 {pg.target_exposure:.0%}"
+        )
+        regime_label = str(pg.regime).replace("目标总仓", "研究侧风险建议")
+        v3_line = (
+            f"V3 组合加权 score_v4={pg.weighted_score:.3f}；{regime_label}；"
+            f"{execution_note}。"
+        )
     else:
         tone, stance = "攻守均衡", "继续持有为主"
         v3_line = "V3 组合评分数据不足，以单票 V3 指引为准。"
@@ -1214,12 +1229,27 @@ def portfolio_overview(
         lines.append(weak.get("hint", "近周 paper 5日偏弱，宜控仓"))
     crisis = get_defcon(as_of=signal_date or None)
     if crisis.active:
-        tone, stance = "危机防守", f"降仓至≤{crisis.exposure_cap:.0%} · 只减不加"
-        lines.insert(
-            0,
-            f"**{crisis.level} 广度危机**：{crisis.ops_stance}；"
-            f"目标总仓 **≤{crisis.exposure_cap:.0%}**（覆盖年线满仓与 V3 进攻）。",
-        )
+        try:
+            from execution_prefs import full_position_preference
+
+            full_pref = full_position_preference()
+        except Exception:
+            full_pref = False
+        if full_pref:
+            tone, stance = "危机防守", "风险提示 · 满仓偏好（不强制降仓）"
+            lines.insert(
+                0,
+                f"**{crisis.level} 广度危机**：{crisis.ops_stance}；"
+                f"风险参考上限 **≤{crisis.exposure_cap:.0%}**，仅约束新增仓；"
+                "满仓是既定偏好，不自动判违规、不自动卖出。",
+            )
+        else:
+            tone, stance = "危机防守", f"降仓至≤{crisis.exposure_cap:.0%} · 只减不加"
+            lines.insert(
+                0,
+                f"**{crisis.level} 广度危机**：{crisis.ops_stance}；"
+                f"目标总仓 **≤{crisis.exposure_cap:.0%}**（覆盖年线满仓与 V3 进攻）。",
+            )
         lines.append(crisis.position_advice)
         lines.append("心态：先活下来，不预测底、不摊平、不盘中情绪加仓。")
     if summary:
@@ -1259,7 +1289,7 @@ def format_us_peer_lines(h: dict) -> list[str]:
             f"- 相对强弱 RS5/RS20：{pct(h.get('us_rs_5d'))} / {pct(h.get('us_rs_20d'))}",
             f"- 走势相关 corr20/corr60：{corr(h.get('us_corr_20d'))} / {corr(h.get('us_corr_60d'))}（β={corr(h.get('us_beta'))}）",
             f"- 主题：{themes}",
-            "- 口径：audit-only，不改 score_v3",
+            "- 口径：audit-only，不改主分 score_v4",
         ]
     if h.get("us_peer_error"):
         return [f"- 美股映射：读取失败（{h.get('us_peer_error')}）"]
@@ -1332,7 +1362,7 @@ def render_holding_section(h: dict, advice: dict) -> str:
 
 def build_discipline(holdings: list[dict], advices: list[dict], ollama: dict) -> list[str]:
     tips = [
-        "持仓操作建议以 score_v3 + v3_action_guide 为准；score_v2 因子链不再驱动减仓。",
+        "持仓操作建议以 score_v4 + v3_action_guide 为准；score_v2 因子链不再驱动减仓。",
         "核心池弱区（score_v3≤0.20）仅轻微可减，不轻易清零。",
         "交易池禁止区（score_v3≤0.20）按风控逐步退出，禁止新开。",
         "强区（score_v3>0.50）核心池可加满；交易池仍受单票仓位与持有期约束。",
@@ -1521,7 +1551,7 @@ def main() -> None:
         action = suggest_holding_crisis_action(
             pct_1d=pct,
             pnl_pct=pnl_for_suggest,
-            score_v3=score,
+            score_v4=score,
             name=str(h.get("name") or ""),
         )
         holdings_rows.append(
@@ -1545,10 +1575,19 @@ def main() -> None:
         from defense_hard_gates import evaluate_hard_gates
 
         hard = evaluate_hard_gates(signal_date)
+        risk_cap = getattr(hard, "risk_reference_cap", None)
+        if getattr(hard, "full_position_preference", False):
+            cap_text = (
+                f"风险参考≤{risk_cap:.0%} · 强制权益顶=无（满仓偏好）"
+                if isinstance(risk_cap, (int, float))
+                else "强制权益顶=无（满仓偏好）"
+            )
+        else:
+            cap_text = f"权益顶≤{hard.equity_cap:.0%}"
         hard_note = (
             f"硬闸门已接入：Guardian={hard.guardian_traffic} · 择时={hard.timing_verdict} · "
             f"禁新建={hard.block_new_buys} · 禁摊平={hard.block_add_elastic} · "
-            f"权益顶≤{hard.equity_cap:.0%}"
+            f"{cap_text}"
         )
         if hard.block_add_elastic:
             for adv in advices:
@@ -1616,7 +1655,8 @@ def main() -> None:
     if hard_note:
         print(f"SYSTEM: {hard_note}")
     if crisis.active:
-        print(f"危机级别: {crisis.level} | 仓位上限 ≤{crisis.exposure_cap:.0%}")
+        cap_label = "风险参考" if getattr(crisis, "full_position_preference", False) else "仓位上限"
+        print(f"危机级别: {crisis.level} | {cap_label} ≤{crisis.exposure_cap:.0%}")
 
     print("\n--- 持仓建议摘要 ---")
     for h, adv in zip(holdings, advices):

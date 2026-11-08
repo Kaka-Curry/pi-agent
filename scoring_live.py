@@ -11,8 +11,8 @@ import pandas as pd
 
 from scoring_config import (
     PRIMARY_ELIGIBLE_COL,
-    PRIMARY_RANK_COL,
-    PRIMARY_SCORE_COL,
+    V3_RANK_COL,
+    V3_SCORE_COL,
 )
 
 # ════════════════════════════════════════════════════════════
@@ -101,7 +101,7 @@ def attach_macd_trend_blend(
     elif "score_v3_math" in out.columns:
         base_col = "score_v3_math"
     else:
-        base_col = PRIMARY_SCORE_COL
+        base_col = V3_SCORE_COL
 
     out["score_macd_trend"] = out["ts_code"].astype(str).map(macd_scores)
     elig = out[PRIMARY_ELIGIBLE_COL].astype(bool) & out["score_macd_trend"].notna()
@@ -149,10 +149,10 @@ def apply_live_primary_overlays(
     out = df.copy()
     asof_ts = pd.Timestamp(as_of)
     out["score_pipeline_version"] = SCORE_PIPELINE_VERSION
-    out["score_v3_math"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    out["score_v3_math"] = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
 
     if not V3_1_LIVE_OVERLAYS_ENABLED:
-        out["score_v3_1"] = out[PRIMARY_SCORE_COL]
+        out["score_v3_1"] = out[V3_SCORE_COL]
         return out
 
     do_macd = V3_MACD_TREND_PRODUCTION_ENABLED if apply_macd is None else apply_macd
@@ -165,8 +165,8 @@ def apply_live_primary_overlays(
         out = attach_macd_trend_blend(out, scores, base_score_col="score_v3_math")
         if "score_v3_macd" in out.columns and out["score_v3_macd"].notna().any():
             out["score_v3_raw_no_macd"] = out["score_v3_math"]
-            out[PRIMARY_SCORE_COL] = out["score_v3_macd"].fillna(out["score_v3_math"])
-            out[PRIMARY_RANK_COL] = out[PRIMARY_SCORE_COL].rank(
+            out[V3_SCORE_COL] = out["score_v3_macd"].fillna(out["score_v3_math"])
+            out[V3_RANK_COL] = out[V3_SCORE_COL].rank(
                 ascending=False, method="average"
             )
 
@@ -175,5 +175,5 @@ def apply_live_primary_overlays(
             out, panel=prices, asof=asof_ts, apply_to_primary=True
         )
 
-    out["score_v3_1"] = pd.to_numeric(out[PRIMARY_SCORE_COL], errors="coerce")
+    out["score_v3_1"] = pd.to_numeric(out[V3_SCORE_COL], errors="coerce")
     return out

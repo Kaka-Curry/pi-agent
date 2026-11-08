@@ -45,7 +45,7 @@ def test_accel_buy_action_board_rules():
 
 
 def test_pipeline_is_v36():
-    assert SCORE_PIPELINE_VERSION == "v3.7"
+    assert SCORE_PIPELINE_VERSION == "v4.0"
     assert V3_W_FACTOR == 0.00
     assert V3_W_LAUNCH == 0.45
     assert V3_W_REVERSAL == 0.15
