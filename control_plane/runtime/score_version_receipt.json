@@ -1,7 +1,7 @@
 {
   "contract": "SCORE_VERSION_RECEIPT_V1",
-  "receipt_id": "4d0c3a3a731ddbc787c95b035a90b0c001d98de1040429121451299d642ed706",
-  "emitted_at": "2026-11-08T06:51:48+00:00",
+  "receipt_id": "360309b87f59e96976cd0d4fb00b24b5b784e3e2936ec1f6c056912a937dac37",
+  "emitted_at": "2026-11-08T06:54:11+00:00",
   "emitted_on": "2026-11-08",
   "version": "v4.0",
   "pipeline_version": "v4.0",
@@ -29,7 +29,7 @@
   },
   "source": {
     "branch": "codex/score-v4-canonicalization",
-    "commit": "e112f7ede6bcc30be9c93d05b159ce0c0998b38d",
+    "commit": "e1b28f4c42e511daaa22ed441cc129b2f96852f4",
     "commit_available": true,
     "state": "CLEAN",
     "dirty_runtime_files": []
@@ -47,9 +47,9 @@
     "v3_stage.py": "cfff86a509a7ff1dd9cb07360d12969fc757524271560e56d885fbb9e2ba55e9",
     "v3_lead_overlay.py": "a200c1e56ef8cc9ddd26d4ee50ebeb439308a8349cfd8861d01e4c7bb6c29843",
     "rebound_priority_boost.py": "5d52b804f2bf0db3c0cbdbdf495e0ecf3d470a0efe44dcf9ccc6fbb800520004",
-    "live_primary_picks.py": "8108ff2ba77ecc39e850752037998386704b557099087c6387ecf3aca95a1244",
+    "live_primary_picks.py": "4a6b9dd6f32f22aabac6925807c6e591d38ebe59e62ce795ec74a2d60a8f4155",
     "ranking_snapshot.py": "3c4b45d2588237943dd50ce70720784da26a6e13d5686b88f796a0c161a037ac",
-    "signal_demo.py": "ba25e9cbed403ce3d66ae7b22036698d3b4e1035f11d2fc7ea237331f46a24ee",
+    "signal_demo.py": "efa8b4dc171d9f961650c3a1829ddcf7d83974124315b88e8aab449e0cbdd52e",
     "output/v4_research/v4_active_weights.json": "14804ff2210894353436d5eb5521eb63eeceb9bb239801b7c87e1d49fa08cb88"
   },
   "runtime_evidence": {
