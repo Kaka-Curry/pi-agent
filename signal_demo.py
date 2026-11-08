@@ -304,7 +304,7 @@ def main():
     # `rank_pool_v4`（及兼容别名 `rank_pool_v3`）紧跟在主排名列后面
     if "rank_pool_v4" in df_top_n.columns or "rank_pool_v4" in df_top_baseline.columns:
         _i = output_cols_top.index(PRIMARY_RANK_COL) + 1
-        output_cols_top = [*output_cols_top[:_i], "rank_pool_v4", "rank_pool_v3", *output_cols_top[_i:]]
+        output_cols_top = [*output_cols_top[:_i], "rank_pool_v4", "rank_pool_primary", "rank_pool_v3", *output_cols_top[_i:]]
     # 滞回加成留痕列：仅在启用时存在，用于追溯「这只票是靠加分进榜的」
     if "carry_bonus" in df_scored.columns:
         output_cols_top = [*output_cols_top, "carry_bonus"]

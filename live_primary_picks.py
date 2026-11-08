@@ -24,6 +24,7 @@ from scoring_config import (
     FUND_V3_SHORT_TOP_N,
     PRIMARY_RANK_COL,
     PRIMARY_SCORE_COL,
+    V3_RANK_COL,
 )
 from soft_risk_off import (
     SoftRiskOffDecision,
@@ -193,8 +194,10 @@ def select_live_execution_topn(
 
     elig_col = resolve_rank_eligible_col(pool)
     ranked = apply_short_trade_pool(pool, elig_col)
-    ranked = apply_cont_quota_ranks(ranked)
-    rank_col = "rank_today_v3"
+    ranked = apply_cont_quota_ranks(
+        ranked, score_col=PRIMARY_SCORE_COL, rank_col=PRIMARY_RANK_COL
+    )
+    rank_col = PRIMARY_RANK_COL
     if rank_col in ranked.columns and ranked[rank_col].notna().any():
         tech = ranked.sort_values(rank_col, ascending=True).head(n).copy()
     else:
@@ -243,7 +246,7 @@ def select_live_execution_topn(
 
 
 def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFrame:
-    """给发出榜补一列 `rank_pool_v4` = **全池**的 `rank_today_v4`（不覆盖发出序）。
+    """给发出榜补 `rank_pool_v4` / `rank_pool_primary` / legacy `rank_pool_v3`。
 
     背景（2026-09-15 实测）：**同一个列名 `rank_today_v3` 在两个产物里语义不同** ——
       · `signal_demo_all.csv` → **全池 1..N**（193 只里的名次）
@@ -254,7 +257,8 @@ def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFr
     ⇒ 任何跨这两张表的 join / 比对都会**静默出错**（不报错、数值看着也合理）。
 
     修法：主排名列已统一为 `rank_today_v4`；发出榜保留重排后的发出序，
-    并额外给出 `rank_pool_v4`（全池名次）。`rank_pool_v3` 保留为兼容别名。
+    并额外给出 `rank_pool_v4`（v4 全池名次）、`rank_pool_primary`（同 v4）和
+    `rank_pool_v3`（v3.7 legacy 全池名次）。
     """
     if df_top is None or len(df_top) == 0 or "ts_code" not in getattr(df_top, "columns", []):
         return df_top
@@ -262,10 +266,14 @@ def attach_pool_rank(df_top: pd.DataFrame, df_scored: pd.DataFrame) -> pd.DataFr
         return df_top
     if PRIMARY_RANK_COL not in df_scored.columns:
         return df_top
-    m = df_scored.drop_duplicates("ts_code").set_index("ts_code")[PRIMARY_RANK_COL]
+    dedup = df_scored.drop_duplicates("ts_code").set_index("ts_code")
     out = df_top.copy()
-    out["rank_pool_v4"] = out["ts_code"].map(m)
-    out["rank_pool_v3"] = out["rank_pool_v4"]  # deprecated alias
+    out["rank_pool_v4"] = out["ts_code"].map(dedup[PRIMARY_RANK_COL])
+    out["rank_pool_primary"] = out["rank_pool_v4"]
+    if V3_RANK_COL in dedup.columns:
+        out["rank_pool_v3"] = out["ts_code"].map(dedup[V3_RANK_COL])
+    else:
+        out["rank_pool_v3"] = out["rank_pool_v4"]  # legacy fallback only
     return out
 
 
