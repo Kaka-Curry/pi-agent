@@ -1,0 +1,62 @@
+{
+  "status": "PAPER_CANDIDATE",
+  "best_candidate": "v5_regime_70",
+  "all_folds_positive": true,
+  "features": [
+    "ma20_slope_5",
+    "ma60_slope_20",
+    "ao_5_34",
+    "bias_ma60",
+    "rev_60d",
+    "bp",
+    "ep",
+    "grossprofit_margin_delta",
+    "roe",
+    "log_amount_20d",
+    "vol_20d",
+    "skew_60d",
+    "sector_rel_ret_20d",
+    "disp_pct",
+    "breadth_pct",
+    "mkt_trend_pct",
+    "mkt_vol_pct",
+    "ma20_slope_5_x_disp_pct",
+    "ao_5_34_x_disp_pct",
+    "bp_x_breadth_pct",
+    "rev_60d_x_mkt_trend_pct"
+  ],
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "horizon": 10,
+  "top_n": 10,
+  "rebalance": 10,
+  "cost_bps": 20.0,
+  "metrics": {
+    "folds": 3.0,
+    "ic_mean": 0.000157261220630866,
+    "ic_min": -0.01988047782925658,
+    "net_excess_mean": 0.433004721117307,
+    "net_excess_min": 0.07457406167987068,
+    "net_sharpe_mean": 2.7570282340039545,
+    "net_sharpe_min": 0.3741311515150102,
+    "turnover_mean": 0.7194074074074074,
+    "mdd_max": 0.3786262915008094,
+    "all_folds_positive": 1.0
+  },
+  "baseline_v4_fixed": {
+    "ic_mean": 0.003970673871117624,
+    "net_excess_mean": 0.374616432276998,
+    "net_excess_min": 0.014606865876949815,
+    "net_sharpe_mean": 2.038805534795215,
+    "turnover_mean": 0.63,
+    "all_folds_positive": true
+  },
+  "notes": [
+    "research only; no production score changed",
+    "GNN is not included because incremental audit is insufficient_sample",
+    "the regime threshold grid was explored after the first pass; require a fresh paper window before production"
+  ]
+}
