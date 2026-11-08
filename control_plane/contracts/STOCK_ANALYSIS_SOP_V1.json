@@ -1,0 +1,187 @@
+{
+  "contract": "STOCK_ANALYSIS_SOP_V1",
+  "version": "1.1",
+  "status": "ACTIVE",
+  "owner": "Kaka",
+  "canonical_doc": "docs/STOCK_ANALYSIS_SOP.md",
+  "template": "templates/stock_analysis_template.md",
+  "purpose": "统一单股研究与 TickFlow 个股分析口径；不产生自动下单或自动改仓。",
+  "analysis_periods": [
+    "intraday",
+    "rebound_1_10d",
+    "swing_10_40d",
+    "long_core"
+  ],
+  "required_order": [
+    "question_and_loss_budget",
+    "data_quality",
+    "market_and_portfolio_gate",
+    "score_and_cross_section",
+    "technical_stage",
+    "chip_and_flow",
+    "financial_quality_and_forensic",
+    "valuation_and_scenarios",
+    "event_industry_thesis",
+    "execution_constraints",
+    "decision_tier",
+    "data_gaps_and_next_check"
+  ],
+  "decision_tiers": {
+    "D0": "BLOCKED",
+    "D1": "REJECT",
+    "D2": "WATCH",
+    "D3": "PRE_CONFIRM",
+    "D4": "CONFIRMED",
+    "D5": "CORE"
+  },
+  "hard_caps": [
+    {
+      "when": "defcon3_or_l1_crash_or_guardian_no_add",
+      "max_tier": "D2",
+      "reason": "市场闸门阻断新开；研究结论不能写成正式新开"
+    },
+    {
+      "when": "forensic_red_or_hard_flag",
+      "max_tier": "D1",
+      "reason": "财务/治理硬红旗，先核公告、审计报告、问询函和流水"
+    },
+    {
+      "when": "financial_coverage_incomplete",
+      "max_tier": "D2",
+      "reason": "覆盖不足只能 UNRATED + DATA_GAP，不能当财务通过"
+    },
+    {
+      "when": "valuation_significantly_high_without_earnings_or_order_proof",
+      "max_tier": "D2",
+      "reason": "估值隐含预期过高，缺少盈利/订单验证"
+    },
+    {
+      "when": "no_invalidation_condition",
+      "max_tier": "D2",
+      "reason": "无失效条件的 thesis 不可执行"
+    },
+    {
+      "when": "stale_market_financial_or_holding_data",
+      "max_tier": "D2",
+      "reason": "关键数据陈旧，结论必须降级并标 stale"
+    }
+  ],
+  "evidence_levels": {
+    "E0": "传闻/截图/无来源转述，只能记录",
+    "E1": "单一来源原始数据或公告，可描述事实",
+    "E2": "多源交叉验证且口径一致，可支撑 D2/D3",
+    "E3": "样本外回测 + 前瞻 paper + 成本后为正，才可讨论 D4/D5 或生产规则"
+  },
+  "research_dimensions": [
+    "market_regime",
+    "cross_section_rank",
+    "factor_exposure_and_residual",
+    "technical_stage",
+    "chip_structure",
+    "money_flow_and_leverage",
+    "financial_quality",
+    "forensic_risk",
+    "valuation_and_scenarios",
+    "event_and_expectation_gap",
+    "industry_and_order",
+    "historical_analog",
+    "portfolio_constraints",
+    "falsifiability"
+  ],
+  "chip_fields": [
+    "low_to_close",
+    "low_to_high",
+    "close_location",
+    "amount_5_20",
+    "amount_20_60",
+    "down_up_amount_20",
+    "turnover_20",
+    "turnover_60",
+    "vwap20_dev",
+    "vwap60_dev",
+    "vwap120_dev",
+    "overhead60",
+    "overhead120",
+    "overhead250",
+    "net_flow_5",
+    "net_flow_20",
+    "margin_ratio",
+    "lhb_block"
+  ],
+  "financial_fields": [
+    "period",
+    "revenue_yoy",
+    "np_yoy",
+    "dedt_over_np",
+    "ocf_over_np",
+    "cash_to_rev",
+    "inventory_over_equity",
+    "ar_over_rev",
+    "debt_over_equity",
+    "goodwill_over_equity",
+    "rd_cap_ratio",
+    "rd_cap_over_np",
+    "forensic_gate",
+    "forensic_severity",
+    "forensic_flags",
+    "fin_score",
+    "fin_coverage",
+    "fin_state"
+  ],
+  "valuation_fields": [
+    "pe_ttm",
+    "pb",
+    "ps_ttm",
+    "pe_pct_1y",
+    "pb_pct_3y",
+    "fair_value",
+    "upside",
+    "range_low",
+    "range_high",
+    "scenario_bear",
+    "scenario_base",
+    "scenario_bull",
+    "wacc",
+    "terminal_value_share"
+  ],
+  "execution": {
+    "auto_order": false,
+    "auto_position_change": false,
+    "full_position_rule": "满仓时新增买入必须先卖出；换仓不得写成加仓",
+    "sell_lot_guard": "lot_guard.py",
+    "pre_confirm_sizing": "计划仓位的 20%-30%",
+    "confirmed_sizing": "计划仓位的 50%-70%"
+  },
+  "tickflow": {
+    "entries": {
+      "stock": "POST /api/stock-analysis/analyze -> backend/app/services/stock_analyzer.py",
+      "financial": "POST /api/financials/analyze -> backend/app/services/financial_analyzer.py"
+    },
+    "context_provider": "backend/app/services/polaris_context.py",
+    "shared_standards_module": "backend/app/services/analysis_standards.py",
+    "applies_to": [
+      "stock_analyzer",
+      "financial_analyzer"
+    ],
+    "must_show": [
+      "decision_tier_ceiling",
+      "market_gate",
+      "production_score_and_rank",
+      "chip_structure",
+      "financial_quality_and_forensic_score",
+      "valuation_scenarios",
+      "data_gaps"
+    ],
+    "forbidden_outputs": [
+      "star_rating",
+      "investment_advice",
+      "target_price",
+      "stop_price"
+    ]
+  },
+  "financial_period_keys": [
+    "health_period",
+    "forensic_period",
+    "quarter_period"
+  ]
+}
