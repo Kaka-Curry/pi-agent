@@ -15,6 +15,68 @@ from scoring_common import (  # noqa: F401
     resolve_rank_eligible_col
 )
 from scoring_v2weights import *  # noqa: F401,F403
+from v3_risk_controls import attach_risk_flags
+from scoring_v38 import build_contrarian_score
+
+
+_V3_WEIGHTS_OVERRIDE: dict[str, float] | None = None
+_V3_WEIGHT_KEYS = ('launch', 'reversal', 'rhythm', 'factor')
+
+
+def set_v3_weights_override(weights: dict[str, float] | None) -> None:
+    """Set an explicit outer-weight override; ``None``/empty restores defaults."""
+    global _V3_WEIGHTS_OVERRIDE
+    if not weights:
+        _V3_WEIGHTS_OVERRIDE = None
+        return
+    if not isinstance(weights, dict):
+        raise TypeError('weights override must be a mapping or None')
+    unknown = set(weights) - set(_V3_WEIGHT_KEYS)
+    if unknown:
+        raise ValueError(f'unknown v3 weight keys: {sorted(unknown)}')
+    values: dict[str, float] = {}
+    for key in _V3_WEIGHT_KEYS:
+        if key not in weights:
+            raise ValueError(f'missing v3 weight key: {key}')
+        value = weights[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f'v3 weight {key} must be numeric')
+        value = float(value)
+        if not np.isfinite(value) or value < 0:
+            raise ValueError(f'v3 weight {key} must be finite and non-negative')
+        values[key] = value
+    if sum(values.values()) <= 0:
+        raise ValueError('v3 weight override must have a positive sum')
+    _V3_WEIGHTS_OVERRIDE = values
+
+
+def get_v3_weights_override() -> dict[str, float] | None:
+    return dict(_V3_WEIGHTS_OVERRIDE) if _V3_WEIGHTS_OVERRIDE is not None else None
+
+
+def _risk_flag_series(panel: pd.DataFrame, sub: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Map risk flags onto ``sub`` exactly as the production risk pipeline does."""
+    flags = attach_risk_flags(panel)
+    flag_idx = flags.drop_duplicates(['ts_code', 'trade_date'], keep='last').set_index(
+        ['ts_code', 'trade_date']
+    )
+    sub_idx = sub.drop_duplicates(['ts_code', 'trade_date'], keep='last').set_index(
+        ['ts_code', 'trade_date']
+    )
+    flag_sub = flag_idx.reindex(sub_idx.index)
+    mapped: dict[str, list] = {}
+    for col in ('inertia_overheat', 'crash_cooldown'):
+        if col in flag_sub.columns:
+            flag_map = flag_sub[col].to_dict()
+            mapped[col] = [
+                flag_map.get((tc, td))
+                for tc, td in zip(sub['ts_code'], sub['trade_date'])
+            ]
+        else:
+            mapped[col] = [False] * len(sub)
+    inertia = pd.Series(mapped['inertia_overheat'], index=sub.index).fillna(False).astype(bool)
+    crash = pd.Series(mapped['crash_cooldown'], index=sub.index).fillna(False).astype(bool)
+    return inertia, crash
 def _v3_ret5_rank(sub: pd.DataFrame) -> pd.Series:
     """5 日动量分位（次日口径下的短动量）。"""
     if "ret_5d" in sub.columns:
@@ -197,6 +259,13 @@ def blend_score_v3_components(
     apply_linear_penalties: bool | None = None,
 ) -> pd.Series:
     """按给定权重合成 v3（供调参脚本复用）。"""
+    if _V3_WEIGHTS_OVERRIDE is not None and all(
+        value is None for value in (wl, wr, wv, wf)
+    ):
+        wl = _V3_WEIGHTS_OVERRIDE['launch']
+        wr = _V3_WEIGHTS_OVERRIDE['reversal']
+        wv = _V3_WEIGHTS_OVERRIDE['rhythm']
+        wf = _V3_WEIGHTS_OVERRIDE['factor']
     wl = float(V3_W_LAUNCH if wl is None else wl)
     wr = float(V3_W_REVERSAL if wr is None else wr)
     wv = float(V3_W_VOLUME_RHYTHM if wv is None else wv)
@@ -300,8 +369,17 @@ def build_score_v3(sub: pd.DataFrame) -> pd.Series:
 def apply_score_v3_columns(out: pd.DataFrame, eligible: pd.Series) -> pd.DataFrame:
     """在 v2+CTA 完成后追加 score_v3 / rank_today_v3（不改动 score_v2）。"""
     out = out.copy()
+    attr_bool_cols = {
+        'score_v3_attr_filter_hit',
+        'score_v3_attr_inertia_hit',
+        'score_v3_attr_crash_hit',
+        'score_v3_attr_crowding_hit',
+    }
     for col in V3_SCORE_COLS:
-        out[col] = np.nan
+        out[col] = (
+            pd.Series(pd.NA, index=out.index, dtype='boolean')
+            if col in attr_bool_cols else np.nan
+        )
 
     if not eligible.any():
         return out
@@ -319,6 +397,9 @@ def apply_score_v3_columns(out: pd.DataFrame, eligible: pd.Series) -> pd.DataFra
     out.loc[sub_idx, "score_v3_rhythm"] = rhythm
     out.loc[sub_idx, "score_v3_regime_rev"] = regime
     out.loc[sub_idx, "score_v3_1d"] = build_score_v3_1d(sub)
+    out.loc[sub_idx, "score_v3_8_contrarian"] = build_contrarian_score(
+        launch, reversal, rhythm
+    )
 
     base = blend_score_v3_components(
         sub,
@@ -352,19 +433,36 @@ def apply_score_v3_columns(out: pd.DataFrame, eligible: pd.Series) -> pd.DataFra
     out.loc[sub_idx, V3_PA_SCORE_COL] = pa
 
     cfg = get_cta_blend_config()
-    score = raw.copy()
+    score_pre_risk = raw.copy()
     if V3_CTA_BLEND_ENABLED and cfg["enabled"] and "score_cta_norm" in sub.columns:
         w = float(cfg["blend_weight"])
         cta = pd.to_numeric(sub["score_cta_norm"], errors="coerce").astype(float)
-        has = score.notna() & cta.notna()
+        has = score_pre_risk.notna() & cta.notna()
         if has.any():
-            score.loc[has] = (
-                (1.0 - w) * score.loc[has] + w * cta.loc[has]
+            score_pre_risk.loc[has] = (
+                (1.0 - w) * score_pre_risk.loc[has] + w * cta.loc[has]
             ).clip(0.0, 1.0)
 
     panel_cols = [c for c in ("ts_code", "trade_date", "close", "ret_1d") if c in out.columns]
     panel = out[panel_cols].copy() if panel_cols else sub
-    score = apply_v3_risk_pipeline(panel, sub, score)
+    score = apply_v3_risk_pipeline(panel, sub, score_pre_risk)
+
+    filter_delta = raw - base
+    cta_delta = score_pre_risk - raw
+    risk_delta = score - score_pre_risk
+    residual = score - (base + filter_delta + cta_delta + risk_delta)
+    inertia_hit, crash_hit = _risk_flag_series(panel, sub)
+    filter_hit = filter_delta < -1e-12
+    crowding_hit = pd.Series(False, index=sub.index, dtype=bool)
+
+    out.loc[sub_idx, "score_v3_attr_filter_delta"] = filter_delta
+    out.loc[sub_idx, "score_v3_attr_filter_hit"] = filter_hit
+    out.loc[sub_idx, "score_v3_attr_cta_delta"] = cta_delta
+    out.loc[sub_idx, "score_v3_attr_risk_delta"] = risk_delta
+    out.loc[sub_idx, "score_v3_attr_inertia_hit"] = inertia_hit
+    out.loc[sub_idx, "score_v3_attr_crash_hit"] = crash_hit
+    out.loc[sub_idx, "score_v3_attr_crowding_hit"] = crowding_hit
+    out.loc[sub_idx, "score_v3_attr_residual"] = residual
 
     out.loc[sub_idx, V3_SCORE_COL] = score
     out.loc[sub_idx, V3_RANK_COL] = score.rank(method="first", ascending=False)

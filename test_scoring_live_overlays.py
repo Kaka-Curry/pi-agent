@@ -20,7 +20,7 @@ from scoring_config import (
 
 
 def test_v37_four_channel_weights():
-    assert SCORE_PIPELINE_VERSION == "v3.7"
+    assert SCORE_PIPELINE_VERSION == "v4.0"
     assert V3_W_LAUNCH == 0.45
     assert V3_W_REVERSAL == 0.15
     assert V3_W_VOLUME_RHYTHM == 0.40
@@ -67,7 +67,7 @@ def test_overlay_order_macd_then_rebound():
     assert order == ["macd:score_v3_math", "rebound:True"], order
     assert float(out["score_v3_math"].iloc[0]) == 0.50
     assert float(out["score_v3_1"].iloc[0]) == 0.61
-    assert out["score_pipeline_version"].iloc[0] == "v3.7"
+    assert out["score_pipeline_version"].iloc[0] == "v4.0"
 
 
 def test_overlays_disabled_keep_math():

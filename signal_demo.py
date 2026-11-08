@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-v3.7 主链路信号：数学 score_v3（0.45/0.15/0.40/0）+ MACD/阶段/反弹/板块5%/上涨前·洗盘/配额 → live PRIMARY；
+主链路信号（SCORE_PIPELINE_VERSION=v4.0，2026-11-01 Owner 切主）：
+v3.7 数学/overlays 保留为 legacy fallback；再附着 score_v4，默认
+promote_v4_to_primary 用 score_v4 覆盖 PRIMARY 列 score_v3（列名生态不变），
+旧值保留在 score_v3_legacy。POLARIS_PRIMARY_V4=0 强制回退 v3.7 legacy。
+v3.8 仅 paper，不覆盖 PRIMARY。
 选股经 live_primary_picks（tech Top + soft risk-off；fund_v3 仅审计附着）。
 v2 列仍保留供对照；v1 归档见 archive/v1/signal_v1_baseline.py。
 """
@@ -83,7 +87,7 @@ def calc_elastic_score(df: pd.DataFrame) -> pd.Series:
 
 
 def main():
-    print("signal_demo.py (v3.7 main pipeline) ...")
+    print("signal_demo.py (v4.0 production pipeline; v3.7 legacy fallback) ...")
 
     if not os.path.exists(INPUT_PATH):
         print(f"错误：输入文件 {INPUT_PATH} 不存在。")
@@ -121,7 +125,7 @@ def main():
     except Exception as exc:
         print(f"warning: fund_v3 附着失败，短线将回退纯技术 Top{TOP_N}: {exc}")
 
-    # ── score_v3.7 live：MACD + 阶段 + 反弹 + 板块5% + 上涨前/洗盘 + 配额 ──
+    # ── v3.7 legacy math/overlays：MACD + 阶段 + 反弹 + 板块5% + 上涨前/洗盘 + 配额 ──
     try:
         from v3_stage import apply_v32_live_overlays
 
@@ -148,7 +152,7 @@ def main():
         n_cont = int(df_scored["v3_stage_cont"].sum()) if "v3_stage_cont" in df_scored.columns else 0
         n_skip = bool(df_scored["v3_rebound_skipped"].iloc[0]) if "v3_rebound_skipped" in df_scored.columns and len(df_scored) else False
         print(
-            f"score_v3.7 overlays ({SCORE_PIPELINE_VERSION}): "
+            f"v3.7 legacy overlays ({SCORE_PIPELINE_VERSION}): "
             f"MACD n={n_macd} | rebound n={n_rb} | CONT n={n_cont} | "
             f"rebound_skipped={n_skip} | PRIMARY={PRIMARY_SCORE_COL}"
         )
@@ -217,6 +221,32 @@ def main():
         print(f"\n短线不可交易（已排除 Top 池）: {len(blocked)} 只")
         print(show.head(15).to_string(index=False))
 
+    # paper 旁路 + v4 切主：v3.8 仍仅 PAPER_ONLY；v4 附着后默认 promote 覆盖 PRIMARY
+    # （列名仍 score_v3）。POLARIS_PRIMARY_V4=0 强制回退 v3.7 legacy。
+    try:
+        from scoring_v38 import attach_contrarian_score
+
+        if "score_v3_8_contrarian" not in df_scored.columns:
+            df_scored = attach_contrarian_score(df_scored)
+        n_v38 = int(df_scored["score_v3_8_contrarian"].notna().sum())
+        print(f"paper score_v3_8_contrarian: {n_v38} / {len(df_scored)}")
+    except Exception as exc:
+        print(f"warning: paper v3.8 contrarian 附着失败（不影响主分）: {exc}")
+        if "score_v3_8_contrarian" not in df_scored.columns:
+            df_scored["score_v3_8_contrarian"] = float("nan")
+    try:
+        from scoring_v4 import attach_live_v4_score, promote_v4_to_primary
+
+        df_scored = attach_live_v4_score(df_scored, base_df, latest_trade_date)
+        n_v4 = int(df_scored["score_v4"].notna().sum()) if "score_v4" in df_scored.columns else 0
+        print(f"live score_v4 attached: {n_v4} / {len(df_scored)}")
+        # 默认切主；闸门失败或 POLARIS_PRIMARY_V4=0 → PRIMARY 保持 v3.7 legacy
+        df_scored, _promoted_v4 = promote_v4_to_primary(df_scored)
+    except Exception as exc:
+        print(f"warning: v4 attach/promote 失败（PRIMARY 保持现网）: {exc}")
+        if "score_v4" not in df_scored.columns:
+            df_scored["score_v4"] = float("nan")
+
     output_cols_all = [
         "trade_date", "ts_code", "name", "close", "ret_1d", "ret_5d", "ret_10d", "short_trade_eligible", "trade_block_reason",
         *CORE_FACTORS,
@@ -224,6 +254,9 @@ def main():
         "score_trend_vol_risk", "rank_today", "bias_ma20",
  "factors_valid_count_new", "score_eligible_new", "score_pullback_20", "score_pullback_bonus",
  "score_v2_core", "score_trend_60", "vol_factor", "score_ram_60", "score_v2_factor", "cta_sharpe", "cta_best_strategy", "score_cta_norm", "score_v2", "rank_today_v2", "score_v3_launch", "score_v3_reversal", "score_v3_rhythm", "vol_day_ratio", "volume_rhythm_score", "score_v3_1d", "score_v3", "rank_today_v3", "score_eligible_rank",
+        "score_v3_8_contrarian", "score_v4",
+        "score_v4_valuation_ok", "score_v4_valuation_reason",
+        "score_v3_legacy",
         "score_pipeline_version", "score_v3_math", "score_v3_1",
         "score_macd_trend", "score_v3_macd", "score_v3_raw_no_macd",
         "score_v3_pre_rebound", "rebound_priority_boost", "rebound_priority_tier",

@@ -15,7 +15,7 @@ from scoring_config import (
 
 
 def test_pipeline_version_is_v34():
-    assert SCORE_PIPELINE_VERSION == "v3.7"
+    assert SCORE_PIPELINE_VERSION == "v4.0"
 
 
 def test_math_weights_unchanged_from_v33():

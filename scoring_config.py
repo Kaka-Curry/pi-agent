@@ -159,7 +159,12 @@ V3_W_VOL_RATIO = V3_1D_W_VOL_RATIO
 # 2026-10-04：叠层只打标，不再改 PRIMARY、不再改发出序。
 # 考核窗发出前 5 差于第 6–10，整榜跑不赢 195 只等权。
 # PRIMARY 列名仍为 score_v3；最终 live 分同时写入 score_v3_1。
-SCORE_PIPELINE_VERSION = "v3.7"
+# 2026-11-01 Owner 书面「直接升级v4」：SCORE_PIPELINE_VERSION→v4.0。
+#   列名生态不变 PRIMARY_SCORE_COL 仍为 score_v3；日内由 signal_demo
+#   promote_v4_to_primary 在闸门通过后用 score_v4 覆盖 score_v3。
+#   回滚：环境变量 POLARIS_PRIMARY_V4=0（或闸门失败）→ PRIMARY 保持 v3.7 legacy fallback。
+#   设计：control_plane/receipts/CTRL-SCORE-V4-CUTOVER-DESIGN-20261101.md
+SCORE_PIPELINE_VERSION = "v4.0"
 V3_EXECUTION_CONTRACT = "friday_close_to_monday_1430"
 V3_MONDAY_PLAN = "output/monday_e_plan.json"
 V3_OVERLAY_MUTATES_SCORE = False

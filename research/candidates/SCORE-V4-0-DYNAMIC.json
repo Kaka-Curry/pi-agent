@@ -1,0 +1,120 @@
+{
+  "candidate_type": "composite",
+  "factor_id": "SCORE-V4-0-DYNAMIC",
+  "model_id": "SCORE-V4-0-DYNAMIC",
+  "name": "v4.0 季度动态横截面配置",
+  "formula": "quarterly_rank_ic_softmax(score_v2, score_v3_math, score_slow_ma20, score_slow_ao)",
+  "components": [
+    "score_v2",
+    "score_v3_math",
+    "score_slow_ma20",
+    "score_slow_ao"
+  ],
+  "weighting": "quarterly_rank_ic_softmax",
+  "weight_prior": 0.25,
+  "temperature": 0.01,
+  "data_sources": [
+    "scoring_v4.py",
+    "output/cache/v4_pool_panel (PMT)",
+    "control_plane/receipts/SCORE-V4-0-DYNAMIC-PAPER-20261031.md"
+  ],
+  "sample": {
+    "start": "2023-01-01",
+    "end": "2026-10-30",
+    "frozen_at": "2026-10-31T14:43:00+08:00"
+  },
+  "lookahead": {
+    "pit": true,
+    "uses_future_data": false,
+    "attestation": "PIT财务；训练标签与测试期至少30自然日purge；估值未来日期拒绝"
+  },
+  "portfolio": {
+    "top_n": 20,
+    "rebalance_days": 10,
+    "cost_one_way_bps": 20
+  },
+  "purge": {
+    "calendar_days": 30
+  },
+  "metrics": {
+    "rank_ic_5d": null,
+    "composite_ic_mean": null,
+    "net_annual_excess_20bp": 0.1113,
+    "net_sharpe_20bp": 1.23,
+    "max_drawdown_20bp": 0.4172,
+    "avg_turnover": 0.3978,
+    "net_annual_excess_30bp": 0.0831,
+    "note": "报告组合净超额；非单因子 rank_ic 晋级口径"
+  },
+  "walk_forward": [
+    {
+      "fold": "2023",
+      "rank_ic": null,
+      "net_excess_return": 0.226
+    },
+    {
+      "fold": "2024",
+      "rank_ic": null,
+      "net_excess_return": -0.0131
+    },
+    {
+      "fold": "2025",
+      "rank_ic": null,
+      "net_excess_return": 0.3132
+    },
+    {
+      "fold": "2026",
+      "rank_ic": null,
+      "net_excess_return": 0.0734
+    }
+  ],
+  "neighbourhood": {
+    "configs": 81,
+    "all_years_positive": 19,
+    "median_net_excess": 0.0995,
+    "note": "邻域非高稳健性证明，只是非单点断崖证据"
+  },
+  "cost_stress": {
+    "bps_20": {
+      "net_excess": 0.1113,
+      "year_2024": -0.0131
+    },
+    "bps_30": {
+      "net_excess": 0.0831,
+      "year_2024": -0.0361
+    }
+  },
+  "paper": {
+    "days": 4,
+    "baseline": "v3.7",
+    "arm": "experiment_v4_dynamic",
+    "excess_return_5d": null,
+    "note": "由 paper_ab_daily 回填：推荐日=4，已成熟3d日=1 · refreshed_at=2026-11-07T20:23:48+08:00",
+    "refreshed_at": "2026-11-07T20:23:48+08:00",
+    "pick_avg_3d": 0.0619941115332003,
+    "reco_days": 4,
+    "matured_3d_days": 1,
+    "days_semantics": "recommendation_days"
+  },
+  "owner_approval": {
+    "approved": true,
+    "approved_by": "owner",
+    "approved_at": "2026-11-01",
+    "version_target": "v4.0",
+    "authorization_receipt": "control_plane/receipts/POLARIS-SCORE-V4-OWNER-AUTHORIZATION-20261101.md",
+    "design_receipt": "control_plane/receipts/CTRL-SCORE-V4-CUTOVER-DESIGN-20261101.md",
+    "rollback_condition": "连续10个paper日跑输v3.7；paper最大回撤超过15%；权重缺失/过期或前视；覆盖率<80%；Owner撤回"
+  },
+  "source_receipt": "control_plane/receipts/SCORE-V4-0-DYNAMIC-PAPER-20261031.md",
+  "status": "PRODUCTION_ACTIVE",
+  "deployment_status": "PRODUCTION_PRIMARY",
+  "deployment_since": "2026-11-01",
+  "primary_column": "score_v3",
+  "value_source": "score_v4",
+  "validation_status": "production_cutover_rollback_monitoring",
+  "paper_window": {
+    "required_days": 20,
+    "status": "ACCUMULATING",
+    "note": "生产已切主；paper 窗口继续用于回滚监测"
+  }
+}
