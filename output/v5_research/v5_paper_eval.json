@@ -1,0 +1,13 @@
+{
+  "status": "COLLECTING",
+  "required_matured_dates": 20,
+  "n_paper_dates": 0,
+  "n_matured_dates": 0,
+  "mean_excess_v5_minus_v4": null,
+  "t_stat": null,
+  "win_rate": null,
+  "mean_ic_v5": null,
+  "mean_ic_v4": null,
+  "rule": "v5 passes only if >=20 matured dates, mean excess > 0 and one-sided t >= 1.96",
+  "detail": []
+}

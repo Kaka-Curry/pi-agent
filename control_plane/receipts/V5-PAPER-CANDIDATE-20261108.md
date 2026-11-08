@@ -6,6 +6,9 @@
 - 报告：`output/v5_research/v5_report.md`
 - 模型：`output/v5_research/v5_gbm_models.joblib`
 - 每日 paper：`scripts/run_v5_paper_daily.sh YYYY-MM-DD`
+- 每日评估：`scripts/run_v5_paper_eval.sh`
+- launchd：`com.kaka.polaris.v5-paper`（21:40）、`com.kaka.polaris.v5-paper-eval`（22:10）
+- 干净 paper 窗口：**2026-11-09 起**；2026-11-06 仅 `DRY_RUN`
 
 ## 候选
 

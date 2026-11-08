@@ -1,0 +1,340 @@
+{
+  "schema": "INCREMENTAL_AUDIT/v1",
+  "generated_at": "2026-11-08T15:24:34+08:00",
+  "status": "insufficient_sample",
+  "min_dates_required": 20,
+  "min_names_required": 30,
+  "coverage": {
+    "gnn_gat": {
+      "days": 9,
+      "first": "2026-01-30",
+      "last": "2026-11-02"
+    },
+    "gnn_rt": {
+      "days": 3,
+      "first": "2026-11-04",
+      "last": "2026-11-06"
+    },
+    "polaris_score_v3": {
+      "days": 22,
+      "first": "2026-09-30",
+      "last": "2026-11-06"
+    },
+    "polaris_ml_pred": {
+      "days": 21,
+      "first": "2026-09-30",
+      "last": "2026-11-06"
+    },
+    "polaris_final_score": {
+      "days": 21,
+      "first": "2026-09-30",
+      "last": "2026-11-06"
+    }
+  },
+  "common_dates": {
+    "gnn_gat|gnn_rt": 0,
+    "gnn_gat|polaris_score_v3": 0,
+    "gnn_gat|polaris_ml_pred": 0,
+    "gnn_gat|polaris_final_score": 0,
+    "gnn_rt|polaris_score_v3": 3,
+    "gnn_rt|polaris_ml_pred": 3,
+    "gnn_rt|polaris_final_score": 3,
+    "polaris_score_v3|polaris_ml_pred": 21,
+    "polaris_score_v3|polaris_final_score": 21,
+    "polaris_ml_pred|polaris_final_score": 21
+  },
+  "ic": {
+    "gnn_gat": {
+      "1": {
+        "days": 9,
+        "mean": 0.1535,
+        "std": 0.298,
+        "t": 1.54,
+        "positive_ratio": 0.778
+      },
+      "5": {
+        "days": 8,
+        "mean": 0.1002,
+        "std": 0.2198,
+        "t": 1.29,
+        "positive_ratio": 0.625
+      },
+      "20": {
+        "days": 8,
+        "mean": 0.1297,
+        "std": 0.2559,
+        "t": 1.43,
+        "positive_ratio": 0.625
+      }
+    },
+    "gnn_rt": {
+      "1": {
+        "days": 2,
+        "mean": 0.0165,
+        "std": 0.1073,
+        "t": 0.22,
+        "positive_ratio": 0.5
+      },
+      "5": {
+        "days": 0
+      },
+      "20": {
+        "days": 0
+      }
+    },
+    "polaris_score_v3": {
+      "1": {
+        "days": 21,
+        "mean": 0.0578,
+        "std": 0.2064,
+        "t": 1.28,
+        "positive_ratio": 0.619
+      },
+      "5": {
+        "days": 18,
+        "mean": 0.1725,
+        "std": 0.1261,
+        "t": 5.8,
+        "positive_ratio": 0.833
+      },
+      "20": {
+        "days": 3,
+        "mean": 0.1753,
+        "std": 0.1659,
+        "t": 1.83,
+        "positive_ratio": 0.667
+      }
+    },
+    "polaris_ml_pred": {
+      "1": {
+        "days": 20,
+        "mean": -0.0765,
+        "std": 0.1836,
+        "t": -1.86,
+        "positive_ratio": 0.4
+      },
+      "5": {
+        "days": 17,
+        "mean": -0.1534,
+        "std": 0.1195,
+        "t": -5.29,
+        "positive_ratio": 0.059
+      },
+      "20": {
+        "days": 3,
+        "mean": -0.1587,
+        "std": 0.0767,
+        "t": -3.59,
+        "positive_ratio": 0.0
+      }
+    },
+    "polaris_final_score": {
+      "1": {
+        "days": 20,
+        "mean": 0.0221,
+        "std": 0.1894,
+        "t": 0.52,
+        "positive_ratio": 0.65
+      },
+      "5": {
+        "days": 17,
+        "mean": 0.1079,
+        "std": 0.1441,
+        "t": 3.09,
+        "positive_ratio": 0.765
+      },
+      "20": {
+        "days": 3,
+        "mean": 0.1122,
+        "std": 0.1518,
+        "t": 1.28,
+        "positive_ratio": 0.667
+      }
+    }
+  },
+  "pairwise_rank_corr": [
+    {
+      "pair": [
+        "gnn_gat",
+        "gnn_rt"
+      ],
+      "days": 0,
+      "mean_rank_corr": null
+    },
+    {
+      "pair": [
+        "gnn_gat",
+        "polaris_score_v3"
+      ],
+      "days": 0,
+      "mean_rank_corr": null
+    },
+    {
+      "pair": [
+        "gnn_gat",
+        "polaris_ml_pred"
+      ],
+      "days": 0,
+      "mean_rank_corr": null
+    },
+    {
+      "pair": [
+        "gnn_gat",
+        "polaris_final_score"
+      ],
+      "days": 0,
+      "mean_rank_corr": null
+    },
+    {
+      "pair": [
+        "gnn_rt",
+        "polaris_score_v3"
+      ],
+      "days": 3,
+      "mean_rank_corr": 0.235
+    },
+    {
+      "pair": [
+        "gnn_rt",
+        "polaris_ml_pred"
+      ],
+      "days": 3,
+      "mean_rank_corr": 0.345
+    },
+    {
+      "pair": [
+        "gnn_rt",
+        "polaris_final_score"
+      ],
+      "days": 3,
+      "mean_rank_corr": 0.313
+    },
+    {
+      "pair": [
+        "polaris_score_v3",
+        "polaris_ml_pred"
+      ],
+      "days": 21,
+      "mean_rank_corr": -0.278
+    },
+    {
+      "pair": [
+        "polaris_score_v3",
+        "polaris_final_score"
+      ],
+      "days": 21,
+      "mean_rank_corr": 0.873
+    },
+    {
+      "pair": [
+        "polaris_ml_pred",
+        "polaris_final_score"
+      ],
+      "days": 21,
+      "mean_rank_corr": 0.178
+    }
+  ],
+  "residual_ic": {
+    "gnn_gat": {
+      "1": {
+        "days": 0
+      },
+      "5": {
+        "days": 0
+      },
+      "20": {
+        "days": 0
+      }
+    },
+    "gnn_rt": {
+      "1": {
+        "days": 2,
+        "mean": -0.0056,
+        "std": 0.0531,
+        "t": -0.15,
+        "positive_ratio": 0.5
+      },
+      "5": {
+        "days": 0
+      },
+      "20": {
+        "days": 0
+      }
+    },
+    "polaris_score_v3": {
+      "1": {
+        "days": 20,
+        "mean": 0.041,
+        "std": 0.1111,
+        "t": 1.65,
+        "positive_ratio": 0.6
+      },
+      "5": {
+        "days": 17,
+        "mean": 0.08,
+        "std": 0.0512,
+        "t": 6.44,
+        "positive_ratio": 0.941
+      },
+      "20": {
+        "days": 3,
+        "mean": 0.0276,
+        "std": 0.0313,
+        "t": 1.53,
+        "positive_ratio": 1.0
+      }
+    },
+    "polaris_ml_pred": {
+      "1": {
+        "days": 20,
+        "mean": 0.024,
+        "std": 0.1014,
+        "t": 1.06,
+        "positive_ratio": 0.55
+      },
+      "5": {
+        "days": 17,
+        "mean": 0.0372,
+        "std": 0.0622,
+        "t": 2.46,
+        "positive_ratio": 0.588
+      },
+      "20": {
+        "days": 3,
+        "mean": -0.0139,
+        "std": 0.0097,
+        "t": -2.48,
+        "positive_ratio": 0.0
+      }
+    },
+    "polaris_final_score": {
+      "1": {
+        "days": 20,
+        "mean": -0.038,
+        "std": 0.1051,
+        "t": -1.61,
+        "positive_ratio": 0.4
+      },
+      "5": {
+        "days": 17,
+        "mean": -0.0638,
+        "std": 0.0577,
+        "t": -4.57,
+        "positive_ratio": 0.118
+      },
+      "20": {
+        "days": 3,
+        "mean": -0.0102,
+        "std": 0.019,
+        "t": -0.93,
+        "positive_ratio": 0.333
+      }
+    }
+  },
+  "notes": [
+    "IC is cross-sectional Spearman vs forward excess return; no cost, no portfolio construction.",
+    "Residual IC ranks the target on same-date peer signals, then correlates the residual with forward returns.",
+    "insufficient_sample means do not fuse yet; keep collecting daily snapshots.",
+    "GAT is monthly (20d); RT/Polaris are daily. Only same-date rows enter each metric."
+  ]
+}

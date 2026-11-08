@@ -136,3 +136,13 @@ GNN 现状：
 2. `v5_daily_paper.py` 每日跑一次，写 `v5_paper_ledger.csv`；20 日后做配对检验。
 3. 同时记录 GNN-GRAPH / GNN-RT 的共同交易日；满 20 日再测残差 IC。
 4. 若 v5 paper 通过，再做 v5.0 切主与回执；否则保留 v4。
+
+## Paper window（2026-11-08 更新）
+
+- 训练标签截止：**2026-10-23**
+- 干净 paper 窗口起点：**2026-11-09**（周一）
+- 2026-11-06 仅作 `DRY_RUN`，不计入 20 日
+- 每个交易日 21:40：`scripts/run_v5_paper_daily.sh`
+- 每个交易日 22:10：`scripts/run_v5_paper_eval.sh`
+- 当前评估：`output/v5_research/v5_paper_eval.json` → `COLLECTING 0/20`
+- GNN 审计：`research/realtime_nn/experiments/incremental_audit_20261108.json` → `insufficient_sample`
