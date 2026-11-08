@@ -40,7 +40,8 @@ def main() -> int:
 
     day = panel[panel["trade_date"].eq(asof)].copy()
     if day.empty:
-        raise SystemExit(f"no panel rows for {asof.date()}")
+        print(f"no panel rows for {asof.date()} (non-trading day?) — skip")
+        return 0
     x = day[[f"f_{c}" for c in features]].to_numpy(dtype=float)
     day["score_v5_gbm"] = np.mean([m.predict(x) for m in models], axis=0)
     day["rank_v5_gbm"] = day["score_v5_gbm"].rank(pct=True)
@@ -51,11 +52,13 @@ def main() -> int:
         day["regime_gate"], day["rank_v5_gbm"], day["rank_v4_fixed"]
     )
     day["model_version"] = meta["model_version"]
+    paper_start = pd.Timestamp(meta.get("paper_window_start", "2026-11-09"))
+    day["paper_window"] = "PAPER" if asof >= paper_start else "DRY_RUN"
 
     cols = [
         "trade_date", "ts_code", "name", "close", "score_v5", "score_v5_gbm",
         "score_v4_fixed", "rank_v5_gbm", "rank_v4_fixed", "regime_gate",
-        "disp_pct", "model_version",
+        "disp_pct", "model_version", "paper_window",
     ]
     out = day[[c for c in cols if c in day.columns]].sort_values("score_v5", ascending=False)
     path = OUTDIR / f"v5_paper_{asof.strftime('%Y%m%d')}.csv"
