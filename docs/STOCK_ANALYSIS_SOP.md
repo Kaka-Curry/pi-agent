@@ -311,3 +311,27 @@ TickFlow 只消费“每日候选、评分/排名、风险提示、人工交易�
 5. 不输出 1-5 星评级、投资建议、目标价、止损价、止盈价。
 
 财报深挖不再是独立的 CFA/CPA 九维模板；它是个股 SOP 的财务子模块，结论上限同样受 `tier_ceiling` 约束.
+
+## 公司七档画像（S/A/B/C/D/E/X）
+
+来源：`output/company_diligence_latest.json`（`polaris-company-diligence` skill）。
+
+| 档 | 含义 | 对 D 层级的影响 |
+|---|---|---|
+| S | 核心运营 | 不额外压级 |
+| A | 成长风口 | 不额外压级 |
+| B | 周期弹性 | 不额外压级 |
+| C | 稳健观察 | 不额外压级 |
+| D | 财务疑点/待证 | 最高 **D2** |
+| E | 套现/治理风险 | 最高 **D1** |
+| X | 硬剔除 | 最高 **D1** |
+
+必须区分两件事：
+
+- **公司七档**回答“公司质量/是否值得留在池里”；
+- **D0–D5**回答“当前研究/执行状态”。
+
+两者不是同一个维度。TickFlow 的个股深挖和财报深挖都必须同时显示：
+`公司 tier + total_score` 和 `D 层级上限 + 原因`。
+
+映射实现：`tsp-probe/backend/app/services/polaris_context.py::_tier_ceiling`。

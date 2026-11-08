@@ -183,5 +183,25 @@
     "health_period",
     "forensic_period",
     "quarter_period"
-  ]
+  ],
+  "company_tiers": {
+    "S": "核心运营",
+    "A": "成长风口",
+    "B": "周期弹性",
+    "C": "稳健观察",
+    "D": "财务疑点/待证",
+    "E": "套现/治理风险",
+    "X": "硬剔除"
+  },
+  "company_tier_caps": {
+    "X": "D1",
+    "E": "D1",
+    "D": "D2",
+    "S": null,
+    "A": null,
+    "B": null,
+    "C": null
+  },
+  "company_diligence_source": "output/company_diligence_latest.json",
+  "company_diligence_skill": "polaris-company-diligence"
 }
