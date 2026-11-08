@@ -49,3 +49,44 @@ v3.8 和 v4.0 都走这条路径，但当前结果不同：
 - 任何显示“当前生产”的页面必须显示 v4.0；任何显示 v3.7 的地方必须标 `LEGACY_FALLBACK`；任何显示 v3.8 的地方必须标 `PAPER_ONLY`。
 - 历史回执保留当时状态，不追改成现行口径；以本文件和新回执作为现状态来源。
 
+
+## 机器回执（跨仓唯一桥）
+
+`score_v4.0` 的跨仓同步不再靠“扫一行版本字符串”，而是靠：
+
+```text
+control_plane/runtime/score_version_receipt.json
+contract = SCORE_VERSION_RECEIPT_V1
+```
+
+生成与校验：
+
+```bash
+python scripts/emit_score_v4_receipt.py
+python scripts/emit_score_v4_receipt.py --verify control_plane/runtime/score_version_receipt.json
+```
+
+回执记录：
+
+- `version / pipeline_version = v4.0`
+- `primary_score_col = score_v3`，`value_source = score_v4`，`legacy_score_col = score_v3_legacy`
+- `V3_W_* = 0.45 / 0.15 / 0.40 / 0`
+- `v4_active_weights.json` 的动态权重
+- `file_sha256`：评分运行文件逐文件哈希
+- `source.commit / source.state`：代码提交与工作区是否干净
+- `runtime_evidence`：`scores_all_*.csv` 的行数、版本、`score_v3 == score_v4`、legacy 差异
+
+状态语义：
+
+| 状态 | 含义 | 下游行为 |
+|---|---|---|
+| `SYNCED` | 现场回执有效，runtime 文件哈希一致，工作区干净 | 生产自检绿灯 |
+| `WORKTREE_UNCOMMITTED` | 内容校验通过，但回执从脏工作区生成 | 不得当作已同步 |
+| `RECEIPT_PINNED` | 下游没有 PMT 现场，只校验仓内 pinned 回执的内部完整性 | 显示固定口径，不冒充 live |
+| `UNVERIFIED` | 回执缺失、哈希不符、版本/权重/证据不一致 | 自检告警，不得绿灯 |
+
+`stock-selector` 侧：
+
+- 现场 Mac：读 PMT 实时回执并校验 `file_sha256` → `SYNCED`
+- Cursor VM：读 `config/score_version_receipt_v4.json` pinned 快照 → `RECEIPT_PINNED`
+- 两边都不再回到“未同步”这种无法区分“没回执”和“回执冲突”的状态
