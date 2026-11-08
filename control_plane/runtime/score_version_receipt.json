@@ -1,7 +1,7 @@
 {
   "contract": "SCORE_VERSION_RECEIPT_V1",
-  "receipt_id": "61cf532c4201ed66888afd5dce5d906ee5e171bebd2b32d7282e8a0fb65ea962",
-  "emitted_at": "2026-11-08T05:29:42+00:00",
+  "receipt_id": "83dd85e38d9abb8ee22e9f6708b6afa336ea40020c62e18992ce89629784fe2e",
+  "emitted_at": "2026-11-08T05:43:03+00:00",
   "emitted_on": "2026-11-08",
   "version": "v4.0",
   "pipeline_version": "v4.0",
@@ -28,7 +28,7 @@
   },
   "source": {
     "branch": "codex/score-v4-canonicalization",
-    "commit": "5d1163654cea5859b28e2777223924b486ae8b5c",
+    "commit": "86726b65e1aadc6e8194766cd88975847da0fb79",
     "commit_available": true,
     "state": "CLEAN",
     "dirty_runtime_files": []
