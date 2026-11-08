@@ -62,8 +62,16 @@ def main() -> int:
     out.to_csv(path, index=False, encoding="utf-8-sig")
 
     ledger = OUTDIR / "v5_paper_ledger.csv"
-    header = not ledger.exists()
-    out.to_csv(ledger, mode="a", header=header, index=False, encoding="utf-8-sig")
+    out["trade_date"] = pd.to_datetime(out["trade_date"], format="mixed").dt.strftime("%Y-%m-%d")
+    if ledger.exists():
+        existing = pd.read_csv(ledger, encoding="utf-8-sig")
+        existing["trade_date"] = pd.to_datetime(existing["trade_date"], format="mixed").dt.strftime("%Y-%m-%d")
+        combined = pd.concat([existing, out], ignore_index=True).drop_duplicates(
+            ["trade_date", "ts_code"], keep="last"
+        )
+    else:
+        combined = out
+    combined.to_csv(ledger, index=False, encoding="utf-8-sig")
 
     print(f"wrote {path} rows={len(out)}")
     print(out.head(12).to_string(index=False))
