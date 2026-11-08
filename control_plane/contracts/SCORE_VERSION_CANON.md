@@ -91,3 +91,37 @@ python scripts/emit_score_v4_receipt.py --verify control_plane/runtime/score_ver
 - 现场 Mac：读 PMT 实时回执并校验 `file_sha256` → `SYNCED`
 - Cursor VM：读 `config/score_version_receipt_v4.json` pinned 快照 → `RECEIPT_PINNED`
 - 两边都不再回到“未同步”这种无法区分“没回执”和“回执冲突”的状态
+
+## 0.45 / 0.15 / 0.40 / 0 到底是什么
+
+这组数字**不是 v4 的外层权重**，不要再这样称呼。
+
+它们是 `score_v3` 组件内部的四通道权重：
+
+```text
+score_v3 = 0.45 * launch + 0.15 * reversal + 0.40 * rhythm + 0.00 * factor
+```
+
+`score_v3` 仍是 `score_v4` 的四个组件之一。当前 `v4_active_weights.json`：
+
+| 组件 | v4 权重 |
+|---|---:|
+| `score_v2` | 6.48% |
+| `score_v3` | 6.78% |
+| `score_slow_ma20` | 43.23% |
+| `score_slow_ao` | 43.51% |
+
+所以 0.45/0.15/0.40/0 仍通过 `score_v3` 影响 v4，但影响量约 6.78%；同时它们是
+`POLARIS_PRIMARY_V4=0` 或闸门失败时的 100% 回滚值。
+
+真正决定 v4 的是 `output/v4_research/v4_active_weights.json` 的四组件权重，
+不是这四个 v3 组件内部权重。
+
+若要彻底删除这四个权重，必须同时完成：
+
+1. 从 `V4_COMPONENTS` 移除 `score_v3`；
+2. 重估剩余组件的 v4 权重并重新归一化；
+3. 重新做 purge/walk-forward/成本/逐年验证；
+4. 升版本（v4.1）并重发回执。
+
+只删常量而不做 1–4，会静默改变 v4 模型，属于不可接受的“看起来瘦身、实际改模型”。

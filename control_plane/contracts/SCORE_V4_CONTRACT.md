@@ -187,3 +187,15 @@ v4 不得套用单因子闸门。组合候选必须另行满足：
 - 卖出建议必须先过 `lot_guard.py`。
 - TickFlow / PMT / dual 持仓必须保持一致；`data/dual_account_holdings.json` 是权威账本。
 - 满仓是 Owner 的主动偏好，不作为系统故障或强制减仓依据。
+
+## 附：`V3_W_* = 0.45 / 0.15 / 0.40 / 0` 的真实作用
+
+它们不是 v4 外层权重，而是 `score_v3` 组件内部权重。`score_v3` 仍是 v4 的四个
+组件之一，当前 v4 权重约 **6.78%**；回滚时它又是 100% 的 v3.7 legacy 值。
+
+真正的 v4 权重是 `output/v4_research/v4_active_weights.json` 里的
+`score_v2 / score_v3 / score_slow_ma20 / score_slow_ao` 四组件权重
+（当前约 6.48% / 6.78% / 43.23% / 43.51%）。
+
+要删除这四个 v3 权重，必须先决定是否把 `score_v3` 从 v4 组件中移除，并重估、重验、
+升版到 v4.1；不能只删常量。

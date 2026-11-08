@@ -184,7 +184,7 @@ def _checks(config: dict, weights: dict, evidence: dict, source: dict) -> list[d
             "detail": config["PRIMARY_SCORE_COL"],
         },
         {
-            "name": "outer_weights_unchanged",
+            "name": "v3_component_weights_unchanged",
             "ok": outer == OUTER_WEIGHTS,
             "detail": outer,
         },
@@ -298,7 +298,9 @@ def build_receipt(scores_path: Path | None = None) -> dict:
         "v38_column": "score_v3_8_contrarian",
         "v38_status": "PAPER_ONLY",
         "outer_weights": identity_payload["outer_weights"],
+        "v3_component_weights": identity_payload["outer_weights"],
         "v4_component_weights": weights["weights"],
+        "v4_component_weight_score_v3": weights["weights"].get("score_v3"),
         "source": source,
         "generator": {
             "path": str(Path(__file__).resolve().relative_to(ROOT)),

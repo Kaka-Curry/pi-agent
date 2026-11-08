@@ -38,6 +38,11 @@ V3_HOLD_HORIZON = "T+4"
 
 # 生产 v3.7：再抬 launch/reversal（涨停前 + 洗盘）；factor 仍 0。
 # v3.6 为 0.40/0.10/0.50/0。v3.2–v3.5 曾用 0.35/0/0.45/0.20。
+#
+# ⚠️ 这组不是 v4 外层权重。它们是 v3.7 组件内部权重：
+#   - score_v3 仍以约 6.78% 进入 score_v4（见 v4_active_weights.json）；
+#   - 回滚/闸门失败时，score_v4 会写成这组权重产出的 v3.7 legacy 值。
+#   要删除这组权重，必须先决定是否移除 v4 的 score_v3 组件并重估 v4 权重。
 V3_W_LAUNCH = 0.45
 V3_W_REVERSAL = 0.15
 V3_W_VOLUME_RHYTHM = 0.40

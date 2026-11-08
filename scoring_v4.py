@@ -11,13 +11,16 @@ re-estimated quarterly from trailing rank ICs with a softmax transform and a
 ``output/v4_research/v4_active_weights.json``.
 
 The static helpers below remain for research/ablation.
-``attach_live_v4_score`` attaches the v4 raw column; after Owner
-authorization (2026-11-01), ``promote_v4_to_primary`` overwrites the
-PRIMARY column ``score_v3`` when intra-day gates pass (env
-``POLARIS_PRIMARY_V4``, default on). Set ``POLARIS_PRIMARY_V4=0`` to force
-the v3.7 legacy fallback. Column-name ecology stays
-``PRIMARY_SCORE_COL=score_v3``; the old value is retained in
-``score_v3_legacy``.
+``attach_live_v4_score`` attaches the v4 raw column. Since 2026-11-08 the
+canonical PRIMARY columns are ``score_v4`` / ``rank_today_v4``.
+``promote_v4_to_primary`` finalizes the v4 primary when intra-day gates pass
+(env ``POLARIS_PRIMARY_V4``, default on); ``POLARIS_PRIMARY_V4=0`` or a gate
+failure writes the v3.7 legacy value into ``score_v4``. The v3.7 score stays
+in ``score_v3`` and is mirrored to ``score_v3_legacy``.
+
+Note: the ``V3_W_*`` weights are not v4 outer weights. They build the
+``score_v3`` component, which still enters v4 with roughly 6.8% weight and is
+the 100% rollback value.
 """
 
 from __future__ import annotations
@@ -430,7 +433,7 @@ def promote_v4_to_primary(
     min_coverage: float = 0.80,
     env_var: str = "POLARIS_PRIMARY_V4",
 ) -> tuple[pd.DataFrame, bool]:
-    """Gate-and-promote score_v4 onto PRIMARY (score_v3), keeping column names.
+    """Finalize score_v4 as PRIMARY (score_v4), keeping v3.7 in score_v3.
 
     Cutover (all required):
       - ``POLARIS_PRIMARY_V4`` not in {0,false,no} (default "1" = promote)
@@ -447,7 +450,8 @@ def promote_v4_to_primary(
     configuration, the function falls back to copying ``score_v4`` onto that
     slot so historical callers keep working.
 
-    On skip/fail: PRIMARY unchanged; no exception (fail-open for the day chain).
+    On skip/fail: score_v4 is reverted to the v3.7 legacy value; no exception
+    (fail-closed for the score, fail-open for the day chain).
     Returns ``(df, promoted)``.
     """
     from scoring_config import PRIMARY_RANK_COL, PRIMARY_SCORE_COL
