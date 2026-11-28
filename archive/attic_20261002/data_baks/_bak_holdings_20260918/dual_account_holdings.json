@@ -1,0 +1,216 @@
+{
+  "asof": "20260918",
+  "updated": "20260918",
+  "note": "2026-09-18 由 stock-selector 网页交易录入回写：进取 11 只 + 稳健 2 只（原文件已备份至 _bak_holdings_20260918/）",
+  "aggressive": {
+    "capital": 387512.76,
+    "holdings": [
+      {
+        "ts_code": "002008.SZ",
+        "name": "大族激光",
+        "shares": 400.0,
+        "role": "unknown",
+        "cost_price": 98.436,
+        "last_price": 99.6,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 19920.0,
+        "shares_estimated": false,
+        "weight_pct": 5.73,
+        "pnl_pct": 0.86
+      },
+      {
+        "ts_code": "600330.SH",
+        "name": "天通股份",
+        "shares": 900.0,
+        "role": "unknown",
+        "cost_price": 29.4744,
+        "last_price": 29.37,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 44055.0,
+        "shares_estimated": false,
+        "weight_pct": 12.67,
+        "pnl_pct": -0.62
+      },
+      {
+        "ts_code": "688001.SH",
+        "name": "华兴源创",
+        "shares": 200.0,
+        "role": "unknown",
+        "cost_price": 72.0,
+        "last_price": 75.37,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 46578.66,
+        "shares_estimated": false,
+        "weight_pct": 13.4,
+        "pnl_pct": 15.58
+      },
+      {
+        "ts_code": "002916.SZ",
+        "name": "深南电路",
+        "shares": 100.0,
+        "cost_price": 382.69,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "603156.SH",
+        "name": "养元饮品",
+        "shares": 600.0,
+        "cost_price": 44.689,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "301308.SZ",
+        "name": "江波龙",
+        "shares": 200.0,
+        "cost_price": 342.0,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "301666.SZ",
+        "name": "大普微",
+        "shares": 100.0,
+        "cost_price": 398.23,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688205.SH",
+        "name": "德科立",
+        "shares": 200.0,
+        "cost_price": 220.76,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      },
+      {
+        "ts_code": "688700.SH",
+        "name": "东威科技",
+        "shares": 200.0,
+        "role": "unknown",
+        "cost_price": 65.59,
+        "last_price": 65.18,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 41910.74,
+        "shares_estimated": false,
+        "weight_pct": 12.06,
+        "pnl_pct": -0.32
+      },
+      {
+        "ts_code": "601869.SH",
+        "name": "长飞光纤",
+        "shares": 100.0,
+        "role": "unknown",
+        "cost_price": 463.08,
+        "last_price": 454.99,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 45499.0,
+        "shares_estimated": false,
+        "weight_pct": 13.09,
+        "pnl_pct": 23.24
+      },
+      {
+        "ts_code": "300620.SZ",
+        "name": "光库科技",
+        "shares": 100.0,
+        "role": "unknown",
+        "cost_price": 303.28,
+        "last_price": 297.41,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 29741.0,
+        "shares_estimated": false,
+        "weight_pct": 8.55,
+        "pnl_pct": 0.98
+      }
+    ],
+    "invested": 357913.34,
+    "invested_pct": 102.95,
+    "cash": -10261.73,
+    "cash_pct": -2.95,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "stable": {
+    "capital": 71914.0,
+    "holdings": [
+      {
+        "ts_code": "301312.SZ",
+        "name": "智立方",
+        "shares": 300,
+        "role": "unknown",
+        "cost_price": 78.0,
+        "last_price": 87.37,
+        "note": "2026-09-16 Kaka 回写，成本以 Kaka 为准。",
+        "filled_at": "2026-09-18",
+        "price_source": "user_cost_20260916;close_20260916(tencent qt.gtimg.cn)",
+        "market_value": 26211.0,
+        "shares_estimated": false,
+        "weight_pct": 39.59,
+        "pnl_pct": 12.01
+      },
+      {
+        "ts_code": "300548.SZ",
+        "name": "长芯博创",
+        "shares": 200.0,
+        "cost_price": 242.57,
+        "price_source": "stock-selector_trade_entry",
+        "filled_at": "2026-09-18",
+        "role": "unknown",
+        "shares_estimated": false
+      }
+    ],
+    "invested": 71103.0,
+    "invested_pct": 107.38,
+    "cash": -4889.0,
+    "cash_pct": -7.38,
+    "note_cash": "现金 = 资本 − 9/16 收盘市值。资本按持仓成本合计重算，故现金为负时即表示持仓市值超过成本（浮盈）。"
+  },
+  "confirmed_at": "2026-09-18 20:01:02",
+  "confirmed_by": "stock-selector（网页交易录入）",
+  "price_asof": "20260918",
+  "price_note": "20260918 由 refresh_prices 刷新 last_price/市值；asof 仍是成交回写日，不是行情日。",
+  "capital_note": "进取 347,209.26 + 稳健 66,214.00 = 413,423.26；Kaka 2026-09-16 选择「按新持仓成本重算」，未增资。",
+  "changes_vs_20260915": {
+    "added_aggressive": [
+      "300456.SZ 赛微电子",
+      "600330.SH 天通股份",
+      "603688.SH 石英股份"
+    ],
+    "removed_aggressive": [
+      "603259.SH 药明康德（200 股 @开盘 156.13）",
+      "600176.SH 中国巨石（300 股 @开盘 47.09）"
+    ],
+    "removed_reason": "Kaka 2026-09-16 指示「其他清仓股按开盘价卖出」。",
+    "intraday_roundtrip": "688001.SH 华兴源创：卖 920 股@62.944 → 买回 200 股@65.21 （⚠️ Kaka 首版写 922 股 > 账本 920 股，当场确认为 920）",
+    "reduced": [
+      "688700.SH 东威科技: 843 股 @65.503 → 643 股 @65.391（−200 股 @开盘 66.10）",
+      "688807.SH 优迅股份: 231 股 @327.356 → 200 股 @327.356（−31 股 @开盘 322.07）"
+    ],
+    "increased": [
+      "688362.SH 甬矽电子: 200 股 @57.805 → 205 股 @57.780（+5 股 @56.78）"
+    ],
+    "stable_change": "无操作（云南锗业 / 智立方 / 三环集团 均不变）"
+  }
+}

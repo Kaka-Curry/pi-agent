@@ -1,0 +1,156 @@
+[
+ {
+  "ts_code": "688362.SH",
+  "name": "甬矽电子",
+  "cost_price": 57.8,
+  "shares": 200,
+  "position_pct": 2.69,
+  "last_price": 58.9,
+  "pnl_pct": 1.9,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "301486.SZ",
+  "name": "致尚科技",
+  "cost_price": 177.2,
+  "shares": 100,
+  "position_pct": 4.21,
+  "last_price": 178.62,
+  "pnl_pct": 0.8,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "600176.SH",
+  "name": "中国巨石",
+  "cost_price": 44.1,
+  "shares": 300,
+  "position_pct": 3.17,
+  "last_price": 47.09,
+  "pnl_pct": 6.78,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "688820.SH",
+  "name": "盛合晶微",
+  "cost_price": 127.5,
+  "shares": 200,
+  "position_pct": 5.92,
+  "last_price": 127.83,
+  "pnl_pct": 0.26,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "300408.SZ",
+  "name": "三环集团",
+  "cost_price": 116.05,
+  "shares": 100,
+  "position_pct": 2.94,
+  "last_price": 126.21,
+  "pnl_pct": 8.75,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "688807.SH",
+  "name": "优迅股份",
+  "cost_price": 327.32,
+  "shares": 200,
+  "position_pct": 15.59,
+  "last_price": 325.89,
+  "pnl_pct": -0.44,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "688167.SH",
+  "name": "炬光科技",
+  "cost_price": 311.3,
+  "shares": 265,
+  "position_pct": 17.74,
+  "last_price": 276.0,
+  "pnl_pct": -11.34,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "002008.SZ",
+  "name": "大族激光",
+  "cost_price": 98.76,
+  "shares": 200,
+  "position_pct": 4.31,
+  "last_price": 93.6,
+  "pnl_pct": -5.22,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "688700.SH",
+  "name": "东威科技",
+  "cost_price": 64.64,
+  "shares": 236,
+  "position_pct": 3.49,
+  "last_price": 65.71,
+  "pnl_pct": 1.66,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "601869.SH",
+  "name": "长飞光纤",
+  "cost_price": 456.0,
+  "shares": 100,
+  "position_pct": 10.73,
+  "last_price": 462.0,
+  "pnl_pct": 1.32,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "300620.SZ",
+  "name": "光库科技",
+  "cost_price": 290.5,
+  "shares": 200,
+  "position_pct": 13.46,
+  "last_price": 282.7,
+  "pnl_pct": -2.69,
+  "role": "unknown",
+  "account": "aggressive"
+ },
+ {
+  "ts_code": "002428.SZ",
+  "name": "云南锗业",
+  "cost_price": 87.68,
+  "shares": 200,
+  "position_pct": 4.21,
+  "last_price": 90.27,
+  "pnl_pct": 2.95,
+  "role": "unknown",
+  "account": "stable"
+ },
+ {
+  "ts_code": "301312.SZ",
+  "name": "智立方",
+  "cost_price": 78.0,
+  "shares": 300,
+  "position_pct": 5.63,
+  "last_price": 79.29,
+  "pnl_pct": 1.65,
+  "role": "unknown",
+  "account": "stable"
+ },
+ {
+  "ts_code": "301095.SZ",
+  "name": "广立微",
+  "cost_price": 70.534,
+  "shares": 300,
+  "position_pct": 5.02,
+  "last_price": 72.53,
+  "pnl_pct": 2.83,
+  "role": "unknown",
+  "account": "stable"
+ }
+]

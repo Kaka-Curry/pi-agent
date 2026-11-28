@@ -1,0 +1,135 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260923_control_plane_state_machine_implementation",
+  "requested_by": "Kaka",
+  "orchestrator": "Hermes",
+  "execution_agent": "Hermes",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "status": "completed",
+  "created_at": "2026-09-23T10:46:51+08:00",
+  "expires_at": "2026-09-24T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "在严格文件白名单内修复 control_plane 任务状态机一致性：以 agent receipt 明示状态驱动归档；同步 task JSON status；使 README 与实现一致；加入离线单元测试。禁止迁移或改写任何历史任务、回执或业务系统。",
+  "objective_frozen_statement": "仅修复 control_plane 的未来任务状态迁移与可观测性，不改变 Hermes/Claude Code 等角色职责，不改变业务执行、生产调度、评分、持仓、交易、发布策略或既有历史归档。",
+  "inputs": [
+    {
+      "path": "SYSTEM_ROLE_CONTRACT.md",
+      "role": "角色、授权和 awaiting_approval 契约"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "项目生产约束"
+    },
+    {
+      "path": "control_plane/task_dispatcher.py",
+      "role": "唯一允许修改的 dispatcher 实现"
+    },
+    {
+      "path": "control_plane/README.md",
+      "role": "唯一允许修改的控制面文档"
+    },
+    {
+      "path": "control_plane/receipts/20260923_control_plane_consistency_gate_review_agent_receipt.md",
+      "role": "11项状态冲突、3项授权冲突与门槛建议"
+    },
+    {
+      "path": "control_plane/receipts/20260923_fix_c13_b_acceptance_review_agent_receipt.md",
+      "role": "前序验收阻断项"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/task_dispatcher.py",
+    "control_plane/README.md",
+    "tests/test_control_plane_state_machine.py",
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read",
+    "analyze",
+    "edit_allowed_files",
+    "create_test_file",
+    "run_offline_unit_tests",
+    "write_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy"
+  ],
+  "prohibited_actions": [
+    "修改 control_plane/tasks/ 下任何既有或历史任务卡",
+    "移动、重命名、删除或回填任何历史任务卡或回执",
+    "修改 scripts/hermes/、LaunchAgent、cron、launchd、定时器、写入窗口或刷新频率",
+    "修改任何业务生产代码、脚本、配置、数据、审计结果、持仓、交易、评分或发布策略",
+    "调用日链、刷新器、发布器、Hermes优化器或任何会写业务文件的命令",
+    "联网、读取或输出密钥、token、凭证",
+    "git 写操作（commit、push、reset、checkout、rebase等）",
+    "修改 execution_agent 的路由机制或允许 EXECUTION_AUTHORIZED 业务卡自动执行"
+  ],
+  "required_deliverables": [
+    {
+      "id": "IMP-1",
+      "name": "状态权威实现",
+      "acceptance": "实现并文档化：agent receipt 明示 status 为一等输入；仅 completed 可归档 completed；awaiting_approval 归档 awaiting_approval；failed 归档 failed；未知/缺失/矛盾状态不得归档 completed，须进入 awaiting_approval 或 failed 并记录理由"
+    },
+    {
+      "id": "IMP-2",
+      "name": "任务状态同步",
+      "acceptance": "在未来任务归档时将 task JSON 的 status 原子地更新为与目标目录相同终态；不得对已有历史任务执行迁移或回填"
+    },
+    {
+      "id": "IMP-3",
+      "name": "文档一致性",
+      "acceptance": "README 记录五种状态、权威优先级、状态转换、receipt 状态语义与未知状态处置；不得承诺未实现的行为"
+    },
+    {
+      "id": "IMP-4",
+      "name": "离线测试",
+      "acceptance": "新增 tests/test_control_plane_state_machine.py，覆盖 completed、awaiting_approval、failed、未知/缺失 status、JSON status 同步和“历史文件不被扫描/迁移”断言；测试只使用临时目录与伪 agent 命令"
+    },
+    {
+      "id": "IMP-5",
+      "name": "验证与回滚",
+      "acceptance": "只运行新增离线测试及必要静态检查；回执列出精确命令、结果、改动文件、未触及历史文件和回滚命令"
+    }
+  ],
+  "acceptance": [
+    "变更文件只能是 control_plane/task_dispatcher.py、control_plane/README.md、tests/test_control_plane_state_machine.py、control_plane/receipts/20260923_control_plane_state_machine_implementation_agent_receipt.md",
+    "所有测试通过；若任一失败、范围扩张、需要调度改动或需迁移历史数据，停止并转 awaiting_approval",
+    "不得通过放宽校验或默认 completed 掩盖状态冲突",
+    "不得创建或派发任何业务实施卡"
+  ],
+  "rollback": "仅在 Kaka 后续明确批准时：恢复 control_plane/task_dispatcher.py 和 control_plane/README.md 的本卡前备份版本，并删除 tests/test_control_plane_state_machine.py；本卡不得自行执行回滚。",
+  "supersedes": "20260923_control_plane_consistency_gate_review",
+  "revision_note": "Kaka explicit approval: dispatcher, README, and tests only; no historical-task migration; no business-system or scheduling changes.",
+  "status_authority": "agent_receipt.status",
+  "status_reason": "One-time legacy-card closeout explicitly approved by Kaka on 2026-09-25; agent receipt declares completed and required offline state-machine tests passed with exit code 0. This administrative closeout does not change future dispatcher validation rules.",
+  "status_updated_at": "2026-09-25T06:59:00+08:00",
+  "status_history": [
+    {
+      "status": "completed",
+      "previous_status": "pending",
+      "authority": "agent_receipt.status",
+      "at": "2026-09-25T06:59:00+08:00",
+      "reason": "One-time legacy-card closeout explicitly approved by Kaka on 2026-09-25; agent receipt declares completed and required offline state-machine tests passed with exit code 0. This administrative closeout does not change future dispatcher validation rules."
+    }
+  ],
+  "id": "20260923_control_plane_state_machine_implementation",
+  "bucket": "completed",
+  "completed_at": "2026-09-23T10:46:51+08:00",
+  "closeout_receipt": "control_plane/receipts/20260923_control_plane_state_machine_implementation__HISTORICAL_METADATA_CLOSEOUT.md",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Backfill completed-task audit fields without altering historical execution facts."
+  }
+}

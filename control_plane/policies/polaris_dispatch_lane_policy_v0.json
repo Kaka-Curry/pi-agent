@@ -1,0 +1,47 @@
+{
+  "policy_id": "polaris.dispatch_lane.v0",
+  "version": 1,
+  "description": "Authority for the legacy control-plane dispatch lanes. The live dispatcher path expresses work in 'executing' (control_plane/runtime/polaris_queue_runner.py); 'running' is a legacy expression whose only writer is the claim in control_plane/task_dispatcher.py :: dispatch_card() step (3). This file is the single authority for that lane: task_dispatcher reads it and is fail-closed, so a missing, unreadable, unparsable or non-permitting entry keeps the lane shut.",
+  "decision_values": [
+    "permitted",
+    "blocked"
+  ],
+  "consumer": "control_plane/task_dispatcher.py :: decide_running_lane()",
+  "lanes": {
+    "running": {
+      "decision": "blocked",
+      "canonical_lane": "executing",
+      "canonical_writer": "control_plane/runtime/polaris_queue_runner.py",
+      "legacy_writer": "control_plane/task_dispatcher.py :: dispatch_card() step (3) (shutil.move into tasks/running/ + sync_card_status(running))",
+      "legacy_readers": [
+        "control_plane/hermes_dispatcher_bridge.py (:156 queue lanes, :590/:1094 read tasks/running)",
+        "control_plane/runtime/queue_lifecycle_inventory.py",
+        "control_plane/runtime/queue_lifecycle_metadata_correction.py"
+      ],
+      "blocked_at": "2026-09-27T20:31:25+08:00",
+      "blocked_by": "owner:kaka",
+      "authorization_ref": "control_plane/registry/POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1_DRAFT.json",
+      "authorization_verbatim": "授权 A-1c 施工，按你卡内 authorization_required 范围，交 Hermes 代执行（至 10/2）",
+      "executed_by": "Hermes (delegated by owner for Cursor until 2026-10-02)",
+      "reason": "A-1c legacy-path isolation: two mutually exclusive writers (task_dispatcher writes 'running' and moves the card into tasks/running/; polaris_queue_runner writes 'executing') and two mutually exclusive normalization targets ('IN_PROGRESS' -> 'running' vs -> 'executing') exist at the same time. Until the owner converts the legacy writer into an explicitly controlled compatibility adapter, the lane stays blocked so that no reachable path can produce tasks/running/*.json or status=running.",
+      "reopen_requires": [
+        "an explicit owner decision naming this lane as the controlled compatibility adapter",
+        "this file's lanes.running.decision set to 'permitted'",
+        "lanes.running.authorized_by and lanes.running.authorized_at filled in (a permission with no author is refused by the gate)",
+        "the corresponding task card / contract change signed by the owner; this policy file alone is not a task authorization"
+      ],
+      "note": "Setting this entry to 'permitted' re-opens a legacy writer; it does not make that writer canonical. The target canonical path remains 'executing' via polaris_queue_runner."
+    }
+  },
+  "stop_conditions": [
+    "a second lane entry is added without an owner decision",
+    "the consumer (task_dispatcher) stops treating a missing or unparsable policy as blocked",
+    "the lane is opened while tasks/running/ and tasks/executing/ are both written by reachable paths"
+  ],
+  "evidence": {
+    "stage": "A-1c",
+    "gate_location": "control_plane/task_dispatcher.py :: dispatch_card() step (3a)",
+    "proves_absence_of_writes": "tests/test_control_plane_legacy_running_lane_isolation.py",
+    "bridge_route_proof": "tests/test_hermes_dispatcher_bridge.py :: test_bridge_route_cannot_write_the_legacy_running_lane"
+  }
+}

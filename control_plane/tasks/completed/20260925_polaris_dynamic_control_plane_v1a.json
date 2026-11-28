@@ -1,0 +1,195 @@
+{
+  "schema_version": "control_plane.task_card/1.0",
+  "task_id": "20260925_polaris_dynamic_control_plane_v1a",
+  "requested_by": "Kaka",
+  "orchestrator": "Perplexity",
+  "execution_agent": "Perplexity",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "status": "COMPLETED",
+  "created_at": "2026-09-25T07:30:00+08:00",
+  "expires_at": "2026-10-02T23:59:59+08:00",
+  "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+  "contract_ref": "SYSTEM_ROLE_CONTRACT.md",
+  "authority_order": [
+    "SYSTEM_ROLE_CONTRACT.md",
+    "this_task_card (explicit authorization fields)",
+    "AGENTS.md / DATA_CONVENTIONS.md / production gates"
+  ],
+  "objective": "按 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md 实现 v1-A Dynamic Read Model：将 Polaris 从 HTTP-first 健康检查面板升级为 local-static-first 的动态只读控制面，聚合 control_plane 任务、receipt、runtime 状态，并通过现有 polaris_desktop.py 展示。",
+  "objective_frozen_statement": "仅实现 Polaris Dynamic Control Plane v1-A 的只读动态聚合与本地桌面呈现；不得实现统一对话发送、真实 agent 会话桥接、业务执行路由、RAG、网络服务、交易/持仓/评分/调度/发布变更。",
+  "inputs": [
+    {
+      "path": "control_plane/runtime/POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md",
+      "sha256": "94a38f9c67a12b10c5df74b7c4b772ddbd084de3397607678622c95e0c12f4fb",
+      "bytes": 14998,
+      "role": "v1 架构、边界、核心屏幕与验收标准"
+    },
+    {
+      "path": "control_plane/CONTROL_PLANE_CHARTER.md",
+      "role": "多 agent 权责、文件权威与任务生命周期契约"
+    },
+    {
+      "path": "control_plane/runtime/polaris_desktop.py",
+      "role": "现有本地桌面入口"
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.py",
+      "role": "现有 dashboard 渲染实现"
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.static.html",
+      "role": "现有静态桌面视图基线"
+    },
+    {
+      "path": "control_plane/runtime/polaris_dashboard.health.json",
+      "role": "现有 HTTP-first health failure evidence"
+    },
+    {
+      "path": "control_plane/tasks/",
+      "role": "任务状态的权威目录"
+    },
+    {
+      "path": "control_plane/receipts/",
+      "role": "agent 与 dispatcher 执行证据"
+    },
+    {
+      "path": "control_plane/runtime/",
+      "role": "运行态、handoff 与静态渲染工件"
+    }
+  ],
+  "allowed_paths": [
+    "control_plane/runtime/polaris_dashboard.py",
+    "control_plane/runtime/polaris_desktop.py",
+    "control_plane/runtime/polaris_dashboard.static.html",
+    "control_plane/runtime/polaris_dashboard.health.json",
+    "control_plane/runtime/POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md",
+    "control_plane/runtime/",
+    "tests/test_polaris_dynamic_read_model.py",
+    "control_plane/receipts/"
+  ],
+  "allowed_actions": [
+    "read_control_plane_artifacts",
+    "edit_allowed_runtime_files",
+    "create_or_update_static_dashboard_artifact",
+    "create_offline_unit_tests",
+    "run_offline_unit_tests",
+    "run_static_syntax_checks",
+    "write_agent_receipt"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy",
+    "business_state_execution",
+    "agent_native_chat_accounts"
+  ],
+  "prohibited_actions": [
+    "修改 control_plane/tasks/ 下任何既有或历史任务卡",
+    "移动、重命名、删除或回填任何既有任务卡或 receipt",
+    "修改 SYSTEM_ROLE_CONTRACT.md、AGENTS.md、生产合约或业务治理规则",
+    "修改 scripts/hermes/、LaunchAgent、cron、launchd、定时器、写入窗口或刷新频率",
+    "启动或依赖新的常驻 HTTP 服务作为 Polaris 核心功能",
+    "绑定本地 TCP/HTTP 端口作为本卡验收前提",
+    "实现真实 agent 对话发送、聊天嵌入、账户登录、会话桥接或外部 API 调用",
+    "实现 RAG、向量数据库、联网检索、云同步或语义索引",
+    "修改任何业务生产代码、脚本、配置、数据、审计结果、持仓、交易、评分或发布策略",
+    "调用日链、刷新器、发布器、Hermes 优化器或任何会写业务文件的命令",
+    "联网、读取或输出密钥、token、凭证",
+    "git 写操作（commit、push、reset、checkout、rebase 等）"
+  ],
+  "required_deliverables": [
+    {
+      "id": "DRM-1",
+      "name": "文件权威动态读模型",
+      "acceptance": "实现可重复构建的聚合逻辑，从 control_plane/tasks/、control_plane/receipts/、control_plane/runtime/ 读取状态；至少输出任务状态计数、任务摘要、最近 receipt、agent 活动摘要、runtime 健康与已知环境限制。"
+    },
+    {
+      "id": "DRM-2",
+      "name": "local-static-first 健康模型",
+      "acceptance": "替换或隔离 HTTP-first 诊断逻辑；不因 socket bind 受限而将 Polaris 核心状态错误标记为失败。health 输出必须区分 static artifact、desktop launcher、metadata freshness、optional live service 与环境限制。"
+    },
+    {
+      "id": "DRM-3",
+      "name": "动态静态桌面呈现",
+      "acceptance": "现有 polaris_desktop.py 可打开更新后的静态 Dashboard；Dashboard 至少包含 Overview、Task Board、Agent Activity、Runtime Operations 四个可用区域，并可从聚合数据查看任务与关联工件。"
+    },
+    {
+      "id": "DRM-4",
+      "name": "无 HTTP 核心依赖",
+      "acceptance": "核心渲染与测试不要求启动 HTTP server、不要求绑定端口；在受限环境中可通过本地文件生成并检查静态页面与派生 JSON。"
+    },
+    {
+      "id": "DRM-5",
+      "name": "离线测试与证据",
+      "acceptance": "新增 tests/test_polaris_dynamic_read_model.py，使用临时目录或只读 fixture 覆盖任务计数、receipt 聚合、静态优先健康状态、端口受限降级与页面/数据生成；回执列出精确命令、结果、改动文件、未触及范围和回滚方式。"
+    }
+  ],
+  "acceptance": [
+    "变更仅限 allowed_paths；如需要扩大路径、引入服务、修改任务历史或触及任何业务域，立即停止并转 awaiting_approval。",
+    "离线测试与必要语法检查必须通过；测试不得依赖联网、真实 agent 账户、真实外部聊天、真实交易数据写入或端口监听。",
+    "Dashboard 必须以文件权威状态为来源；UI 缓存或派生 JSON 必须可从权威文件重建。",
+    "UI 必须清晰区分任务权威状态、派生摘要、agent 活动摘要和环境限制。",
+    "不得把 Perplexity、Hermes、WorkBuddy、PI Agent 的原生对话或账户系统伪装为已完成集成。",
+    "不得创建或派发任何业务实施卡。"
+  ],
+  "rollback": "仅在 Kaka 后续明确批准时：恢复本卡前 control_plane/runtime/polaris_dashboard.py、control_plane/runtime/polaris_desktop.py、polaris_dashboard.static.html、polaris_dashboard.health.json 的备份版本，并删除 tests/test_polaris_dynamic_read_model.py 及本卡新增的派生 runtime 文件；本卡不得自行执行回滚。",
+  "supersedes": null,
+  "revision_note": "Kaka 已明确授权 Class-B、control-plane-only 的 v1-A Dynamic Read Model 实施。实现必须遵循 POLARIS_DYNAMIC_CONTROL_PLANE_SPEC_V1.md，保持本地静态优先、文件状态权威，并在任何越界、权限阻断或需新增 live-service/agent-chat bridge 时停止。",
+  "execution_notes": [
+    "Kaka explicitly authorized Perplexity to implement within allowed_paths without dispatcher."
+  ],
+  "status_authority": "agent_receipt.status",
+  "status_reason": "Agent receipt declares status: awaiting_approval (agent exit code 0).",
+  "status_updated_at": "2026-09-25T07:39:41+08:00",
+  "status_history": [
+    {
+      "status": "pending",
+      "previous_status": null,
+      "authority": "task_card.creation",
+      "at": "2026-09-25T07:30:00+08:00",
+      "reason": "Created from Kaka-approved Class-B implementation request for Polaris Dynamic Control Plane Spec v1, scoped to v1-A Dynamic Read Model."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-25T07:29:51+08:00",
+      "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.authorization",
+      "at": "2026-09-25T07:36:27+08:00",
+      "reason": "Kaka authorised the orchestrator to change task_mode to PROPOSAL_ONLY and resubmit to tasks/pending/ (dispatcher whitelist accepts READ_ONLY/PROPOSAL_ONLY only); execution_authorized set false to satisfy the same gate and to match PROPOSAL_ONLY semantics. No objective, path, deliverable or acceptance field was altered."
+    },
+    {
+      "status": "running",
+      "previous_status": "pending",
+      "authority": "dispatcher.dispatch",
+      "at": "2026-09-25T07:37:52+08:00",
+      "reason": "claimed by the control-plane dispatcher"
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "running",
+      "authority": "agent_receipt.status",
+      "at": "2026-09-25T07:39:41+08:00",
+      "reason": "Agent receipt declares status: awaiting_approval (agent exit code 0)."
+    }
+  ],
+  "bucket": "completed",
+  "completed_at": "2026-09-26T21:14:36+08:00",
+  "updated_at": "2026-09-26T21:14:36+08:00",
+  "closeout_receipt": "control_plane/receipts/POLARIS-V1A-DYNAMIC-READ-MODEL__CLOSEOUT.md",
+  "closeout_summary": "DRM-1 through DRM-5 accepted; local-static-first Dynamic Read Model closeout passed.",
+  "id": "20260925_polaris_dynamic_control_plane_v1a",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:36:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Add missing explicit id equal to existing task_id; no lifecycle, authorization, or historical execution fact changed."
+  }
+}

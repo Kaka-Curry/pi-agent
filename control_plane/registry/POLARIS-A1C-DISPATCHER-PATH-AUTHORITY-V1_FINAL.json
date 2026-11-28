@@ -1,0 +1,456 @@
+{
+  "schema_version": "1.0",
+  "artifact_kind": "EVIDENCE_ONLY",
+  "task_id": "POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1",
+  "title": "统一「唯一受控 dispatcher path」归属（A-1a 消费者清点停车解阻器）",
+  "requested_by": "kaka (owner)",
+  "status": "pending",
+  "bucket": "pending",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "execution_agent": "Hermes",
+  "permitted_execution_agents": [
+    "Hermes",
+    "Cursor"
+  ],
+  "approval_class": "B",
+  "priority": "P1",
+  "risk_class": "control_plane_only",
+  "revision": null,
+  "revision_note": "本卡 `revision=null`。按 A-1b 语义 revision 不得由 Hermes / Cursor / Perplexity 自签，且 A-1b 尚未实施 ⇒ **不伪造 revision**。该缺失使本卡在 B-1 下读为 `HOLD: revision_missing`（遗留语义，预期之内）。",
+  "objective": "裁定并落地「谁是唯一受控 dispatcher path」，使旧 legacy path（task_dispatcher 写 running）在未获新 authority 前不可写；以此作为 A-1a 的真实前置。",
+  "objective_frozen_statement": "本卡施工**只做三件**：封锁 `task_dispatcher.dispatch_card()` 的 running 写入路径、给出该 path 的权威归属、建立可证伪测试证明 bridge 不再能经该入口创建/移动 running 卡。**不做**派发、不接 Cursor、不改卡为 executing、不迁移既有卡、不触及业务保护域。",
+  "targets": [
+    "control_plane/task_dispatcher.py",
+    "control_plane/policies/polaris_dispatch_lane_policy_v0.json",
+    "tests/"
+  ],
+  "allowed_paths": [
+    "control_plane/",
+    "tests/"
+  ],
+  "allowed_paths_denied": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy",
+    "control_plane/tasks/",
+    "control_plane/receipts/",
+    "control_plane/contracts/"
+  ],
+  "authorization_required": {
+    "holder": "owner（书面）",
+    "not_for": "派发启用；本卡不接通路由、不触发 Cursor、不改三张活跃卡",
+    "requested_scope": {
+      "allowed": [
+        "读取、追踪、测试并封锁 task_dispatcher.dispatch_card() 的 running 状态写入路径",
+        "增加前置断言或显式 gate，使旧 path 在未获新 dispatcher authority 时不能写入 tasks/running/",
+        "建立可证伪测试，证明 bridge 不再能经该入口创建/移动 running 任务卡"
+      ],
+      "denied": [
+        "派发新任务",
+        "接通 Cursor",
+        "把任何卡改为 executing",
+        "重派/迁移/修改既有三张活跃卡",
+        "扩大到交易、持仓、评分、生产调度、发布策略或数据层"
+      ],
+      "note": "停写仍是对运行时行为的改动，不得当作普通审计；若封锁须改 task_dispatcher.py 或 bridge 路由配置，须 owner 对本卡的明确书面授权。"
+    }
+  },
+  "authorization": {
+    "controller_id": "kaka",
+    "authorized_by": "kaka",
+    "authority": "owner",
+    "authorization_verbatim": "授权 A-1c 施工，按你卡内 authorization_required 范围，交 Hermes 代执行（至 10/2）",
+    "authorized_at": "2026-09-27T20:26:21+08:00",
+    "authorized_at_evidence": {
+      "source": "~/.hermes/logs/agent.log:10343",
+      "line": "2026-09-27 20:26:21,491 INFO [20260920_194216_f5e3cf] agent.turn_context: conversation turn: ... msg='「授权 A-1c 施工，按你卡内 authorization_required 范围，交 Hermes 代执行（至 10/2）」'",
+      "note": "该时刻取自运行时日志，非自设值。"
+    },
+    "approval_class": "B",
+    "task_mode": "EXECUTION_AUTHORIZED",
+    "execution_authorized": true,
+    "authorized_revision": null,
+    "authorized_revision_note": "同 revision_note：不自签 revision。",
+    "expires_at": "2026-10-02T23:59:59+08:00",
+    "expires_at_source": "owner 授权原文末句「（至 10/2）」",
+    "expires_at_reading": "该「至 10/2」在原文中限定的是**代执行窗口**（Cursor 于 10/2 起可用）。Hermes 将其**同时读作本授权的有效期上界**——即为最保守读法：10/2 之后不得再依本授权施工，除非 owner 另行书面确认。**不自设更长期限，不推定续期。**",
+    "scope": "**仅本卡（A-1c 施工）**，且仅限 `authorization_required.requested_scope.allowed` 三项。不含 A-1b / B-1 / B-3 / C-1 / D-2，不含 E4/E5/E6 归一化收敛，不含 A-1b `change_plan[7]` 的冻结动作实施。",
+    "executor_ruling": {
+      "verbatim": "说了cursor要到10/2 才可用，这之前你可以代为执行",
+      "effect": "执行人由 Cursor 改为 **Hermes**（至 2026-10-02 之前）。本卡 `execution_agent` = Hermes。",
+      "basis": "owner 唯一授权权；`permitted_execution_agents` = Hermes 或 Cursor（task schema），故该变更契约合法、非越权。",
+      "window": "2026-09-27 起至 2026-10-02 之前；2026-10-02 起执行人身份回到 Cursor。"
+    },
+    "hermes_role_note": "Hermes 为**登记人非签发人**；本块仅为 owner 已作出的授权之登记，未新增、未扩大、未推定任何授权内容。**先记录授权、后施工**——未先施工后补记。",
+    "contract_hash_effect": "**无**。本卡施工不改写 `control_plane/contracts/task_lifecycle_contract.json`（该契约仍 3,848 B / `0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e`）。与其 A-1a 不同，本卡不动契约、**不产生失效面**。"
+  },
+  "change_plan_executed": [
+    {
+      "n": 1,
+      "file": "control_plane/task_dispatcher.py",
+      "action": "在 `dispatch_card()` 的 step (3)（写 `running`：`shutil.move` 进 `tasks/running/` + `sync_card_status(..., STATUS_RUNNING, ...)`）**之前**插入 fail-closed policy gate；新增 `LaneDecision`（frozen dataclass）与 `decide_running_lane()`；docstring 增第 7 条规则。",
+      "diff_stat": "+157 / -0",
+      "result_sha256": "5b0cec7a152f32c10524047f2428c2d3c163e538b18446fb04625f15f5176aeb",
+      "size_bytes": 31930,
+      "lines": 932
+    },
+    {
+      "n": 2,
+      "file": "control_plane/policies/polaris_dispatch_lane_policy_v0.json",
+      "action": "**新建**生产政策件（`policy_id: polaris.dispatch_lane.v0` / `version: 1`）；`lanes.running.decision = \"blocked\"`，`canonical_lane = \"executing\"`，`canonical_writer = control_plane/runtime/polaris_queue_runner.py`（= D2 声明）；`reopen_requires` 四项。",
+      "result_sha256": "dd283e087234025d8eb747074c1bf656b3a3e429f2d497b74fb0a5f2c0b2135d",
+      "size_bytes": 3476,
+      "lines": 48
+    },
+    {
+      "n": 3,
+      "file": "tests/test_control_plane_legacy_running_lane_isolation.py",
+      "action": "**新建**可证伪隔离测试（17 项，全部为 absence-of-effect 式断言）。",
+      "result_sha256": "eabf1526663998c0f529f41090930e9ce9fae4586f170989aedb0e6e8c181697",
+      "size_bytes": 16106,
+      "lines": 375,
+      "tests_collected": 17
+    },
+    {
+      "n": 4,
+      "file": "tests/test_hermes_dispatcher_bridge.py",
+      "action": "＋`test_bridge_route_cannot_write_the_legacy_running_lane`（走**真实 bridge 路线**的封锁路径证明）＋`blocked_sandbox` fixture（用**出厂政策**，非 sandbox 覆盖）。其余既有测试加**显式兼容授权声明**。",
+      "diff_stat": "+82 / -1",
+      "result_sha256": "5fc7b2b06188ad3b3dd763e905d0acc00c951aa00460720feffe77f8f01cd09d",
+      "tests_collected": 78
+    },
+    {
+      "n": 5,
+      "file": "tests/test_control_plane_state_machine.py",
+      "action": "加显式兼容授权声明（**不为 gate 开例外**；保留既有端到端 `running` 归档语义覆盖面）。",
+      "diff_stat": "+29 / -0",
+      "result_sha256": "1f6724689a72a58b7d505e68b0933ba96b340da37662ec203cc53a046b0c4ab4",
+      "tests_collected": 36
+    },
+    {
+      "n": 6,
+      "file": "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+      "action": "加显式兼容授权声明（同上）。",
+      "diff_stat": "+26 / -0",
+      "result_sha256": "9c2e4c8033d222719f9a1cb92e6602abb9da8bc8fbc3ac33673cda0ed3820f85",
+      "tests_collected": 41
+    }
+  ],
+  "gate_design": {
+    "location": "control_plane/task_dispatcher.py :: dispatch_card() step (3a)",
+    "position": "**写 `running` 之前**（W1 `:806` / W2 `:809` 之前）",
+    "semantics": "fail-closed",
+    "fail_closed_cases": [
+      "政策件缺失",
+      "政策件不可读",
+      "政策件不可解析",
+      "无 `lanes.running` 项",
+      "`decision` 非许可值（仅 `permitted` 放行）",
+      "`permitted` 而缺 `authorized_by` / `authorized_at`（无授权人的许可视为无效）"
+    ],
+    "preserved_semantics": "step (1)/(2) 的 fail-safe 归档（`archive_card()` → `completed`/`failed`/`awaiting_approval`）**未动**——最小且精确的隔离，不拆状态机。",
+    "production_entrypoints_sealed_by_one_gate": [
+      "control_plane/hermes_dispatcher_bridge.py:1168 → dispatcher.dispatch_card(...)",
+      "control_plane/task_dispatcher.py main() → dispatch_pending():765（逐卡 :759）"
+    ],
+    "refusal_output": {
+      "dispatch_outcome_status": "blocked",
+      "status_authority": "dispatcher.running_lane_gate",
+      "card_json_status": "pending",
+      "card_left_at": "tasks/pending/",
+      "cli_exit_code": 4
+    }
+  },
+  "invariants": [
+    {
+      "id": "INV-1",
+      "rule": "单 writer：对 internal canonical task state，运行时可达 writer 只能有一个",
+      "status": "登记完成（未收敛）",
+      "evidence": "control_plane/reports/POLARIS_A1C_WRITER_INVENTORY_20260927.md §1：4 个 writer 身份（E1 task_dispatcher / E2 bridge staging / E3 polaris_queue_runner / E5 queue_lifecycle_metadata_correction），**未发现 E1–E6 之外的第三（第四）个 writer 身份** ⇒ 停止条件「第三个可达 task-state writer」未触发。收敛本身属 A-1a。"
+    },
+    {
+      "id": "INV-2",
+      "rule": "不改事实：三张活跃 executing 卡及 receipt 的 hash、路径、状态与引用不变",
+      "status": "✅ 保持",
+      "evidence": "`control_plane/tasks/` 27 文件（18 张卡）、`control_plane/receipts/` 66 文件，与施工前基线同；`tasks/executing/` 3 卡未动；契约 3,848 B / `0b873e86…b40e` 未动。"
+    },
+    {
+      "id": "INV-3",
+      "rule": "旧路不写：通过 bridge 或直接调用 legacy dispatcher，无法产生 tasks/running/*.json 或 status=running",
+      "status": "✅ 已实现 + 已证伪测试",
+      "evidence": "gate 于 W1/W2 之前；`tests/test_control_plane_legacy_running_lane_isolation.py`（17 项）；`tests/test_hermes_dispatcher_bridge.py::test_bridge_route_cannot_write_the_legacy_running_lane`（真实 bridge 路线实测 rc=4 / status=blocked / card 仍在 pending / 无 dispatcher receipt 与 log / 无 agent receipt / agent 未被调用）。"
+    },
+    {
+      "id": "INV-4",
+      "rule": "零派发：A-1c 测试与实施不得创建真实 dispatch、不得触发 Cursor、不得接通路由",
+      "status": "✅ 保持",
+      "evidence": "全部测试在 tmp-root sandbox 内运行、以 fake agent 驱动；未触达 Cursor；未接通任何路由；未产生真实 dispatch（生产 `tasks/pending/` 零可派发卡，gate 可证伪地惰性）。"
+    },
+    {
+      "id": "INV-5",
+      "rule": "兼容隔离：任何 running 仅作为显式 wire/legacy 表达存在，不能进入内部 canonical state、状态迁移或 active 集",
+      "status": "✅ 部分（余项见 open_items）",
+      "evidence": "policy 明确 `running`＝legacy expression、`executing`＝canonical_lane；gate 使 `running` 不可进入内部 canonical 状态迁移。**未完成的余项**：E4/E5/E6 的归一化目标仍互斥（acceptance #4），未进入本卡授权范围。"
+    }
+  ],
+  "stop_conditions_evaluated": [
+    {
+      "condition": "发现除 E1/E3 外的第三个可达 task-state writer",
+      "triggered": false,
+      "note": "见 INV-1 证据。writer 身份共 4 个（E1/E2/E3/E5），全部已在 E 列表内登记，无新增身份。"
+    },
+    {
+      "condition": "旧 path 的隔离需要修改活跃卡、receipt 或业务保护域",
+      "triggered": false,
+      "note": "隔离仅需在 `task_dispatcher.py` 加前置 gate + 新建政策件 + 测试；未触卡、未触 receipt、未触业务域。"
+    },
+    {
+      "condition": "queue lane 的外部协议消费者无法清点，或兼容承诺不清",
+      "triggered": false,
+      "note": "`queue/` 五 lane（inbox/ready/running/blocked/done）已清点（`queue/running/` 为空目录）；E2 `QUEUE_LANES` `:156` 已定位。注意其与 `tasks/` lane 不是同一词汇层（见 inventory §3）。"
+    },
+    {
+      "condition": "D2 与已有 owner 授权/政策文本冲突",
+      "triggered": false,
+      "note": "`control_plane/policies/polaris_automation_policy_v0.json` 无 lane 归属条款；D2 已由 Perplexity 2026-09-27 裁定为目标架构（非施工授权），本卡只作声明。"
+    },
+    {
+      "condition": "停写会影响尚未完成且不可安全暂停的活跃任务",
+      "triggered": false,
+      "note": "生产 `tasks/pending/` 零可派发卡；`tasks/running/` 仅 `.gitkeep` ⇒ gate 目前**可证伪地惰性**，无在途任务受影响。三张活跃卡在 `tasks/executing/`（E3 路径），不经本 gate。"
+    }
+  ],
+  "acceptance": [
+    {
+      "n": 1,
+      "id": "writer_inventory",
+      "goal": "枚举所有写入任务状态/任务 lane 的代码路径、入口、调用者、目标 lane、状态字段、授权前置与可达性",
+      "status": "satisfied",
+      "artifact": "control_plane/reports/POLARIS_A1C_WRITER_INVENTORY_20260927.md",
+      "artifact_bytes": 12760,
+      "artifact_lines": 102,
+      "artifact_sha256": "b54756ddfbc37b41464bff95ed2b2e413292b48d857b7b09c09dd3c0ed97cc48"
+    },
+    {
+      "n": 2,
+      "id": "target_authority",
+      "goal": "owner 选定 D2 后，声明 polaris_queue_runner 为未来唯一可写 internal canonical state path —— 这不是派发启用",
+      "status": "satisfied_as_declaration",
+      "artifact": "control_plane/policies/polaris_dispatch_lane_policy_v0.json",
+      "artifact_sha256": "dd283e087234025d8eb747074c1bf656b3a3e429f2d497b74fb0a5f2c0b2135d",
+      "note": "声明字段：`lanes.running.canonical_writer` / `canonical_lane` / `legacy_writer` / `legacy_readers`。**声明不等于派发启用**：L3b 派发层仍冻结，三张活跃卡不许迁移。"
+    },
+    {
+      "n": 3,
+      "id": "legacy_path_isolation",
+      "goal": "task_dispatcher.dispatch_card() 及 bridge 对其调用，在未明确转换为受控 compatibility adapter 前，不得创建/移动/写入 tasks/running/*.json",
+      "status": "satisfied",
+      "evidence": "见 INV-3 与 gate_design；两条生产入口由同一 gate 同封。"
+    },
+    {
+      "n": 4,
+      "id": "normalization_convergence",
+      "goal": "E4/E5 与 E6 对 IN_PROGRESS 等输入统一产生内部 executing；若有 wire 兼容需求，必须在命名明确的 boundary adapter 内孤立，不得回写内部状态",
+      "status": "NOT_STARTED_OUT_OF_SCOPE",
+      "reason": "实现该目标须改写 `queue_lifecycle_inventory.py:18`、`queue_lifecycle_metadata_correction.py:20`、`polaris_bridge_service.py:139-141` 的**归一化语义**（E4/E5 `'IN_PROGRESS'→'running'` vs E6 `'IN_PROGRESS'→'executing'`）。这**不在** owner 批准的 `authorization_required.allowed` 三项之内（该三项只含「封锁 running 写入路径 + 可证伪测试」），且 E5 另涉 C-A1b-3 的未授权改写面。**按不扩权原则主动停手并登记**，待 owner 明确授权后再实施。"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "A1C-OPEN-1",
+      "item": "acceptance #4 `normalization_convergence` 未实施（E4/E5 与 E6 归一化目标互斥仍在）",
+      "owner_action": "是否签发「归一化收敛」最小授权（写域：`control_plane/runtime/queue_lifecycle_inventory.py`、`queue_lifecycle_metadata_correction.py`、`polaris_bridge_service.py`）"
+    },
+    {
+      "id": "A1C-OPEN-2",
+      "item": "E5 `queue_lifecycle_metadata_correction.py` 无 owner 授权记录即改写授权性字段（`task_mode`→`EXECUTION_AUTHORIZED`、`execution_authorized`→`True`），历史已实写 4 张卡（均在 `completed/`）",
+      "owner_action": "A-1b R-A1b-1「乙」冻结动作仍是**未获授权**的施工；须签名卡 + Hermes 代执行"
+    },
+    {
+      "id": "A1C-OPEN-3",
+      "item": "本卡 `revision=null`、`expires_at` 由 Hermes 读作 2026-10-02（原文「至 10/2」）",
+      "owner_action": "确认有效期读法；确认后本卡可在 B-1 下正常判读"
+    },
+    {
+      "id": "A1C-OPEN-4",
+      "item": "本卡未落 `tasks/`（落 `registry/`）；`allowed_paths` 不含 `control_plane/tasks/`、不含 `registry/`、不含 `reports/`",
+      "owner_action": "裁定落位 lane（`tasks/pending/` 或 `tasks/ready/`——后者须书面接受 +1 BLOCKER）"
+    },
+    {
+      "id": "A1C-OPEN-5",
+      "item": "`control_plane/backups/` 内有 2 份**未加 gate 的 `hermes_dispatcher_bridge.py` pre-image**；但 gate 所在的 `task_dispatcher.py` **无任何备份副本** ⇒ 仅恢复 bridge 副本不能解封（风险已判低）",
+      "owner_action": "是否需要处置备份目录（本卡授权范围不含）"
+    }
+  ],
+  "verification": {
+    "full_suite": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 /usr/local/bin/python3 -m pytest -p no:cacheprovider -o addopts= -q tests/",
+      "result": "360 passed / 0 failed",
+      "duration_seconds": 24.21,
+      "duration_prior_observation": 25.31,
+      "duration_note": "两次独立运行的实测值（同一命令、同一树）；时长随机器负载浮动，以 pass/fail 为准。",
+      "baseline_before": 341,
+      "delta": 19,
+      "delta_attribution": "本轮新增 18（隔离测试 17 ＋ bridge 封锁路径 1）；余 1 项来自本轮之外的外部写入者（`tests/test_factor_discovery_no_lookahead.py` +924 行、未跟踪 `tests/test_minute_no_lookahead.py`），已核 `git diff --numstat`。"
+    },
+    "affected_suites": {
+      "tests/test_control_plane_state_machine.py": "36 passed",
+      "tests/test_hermes_dispatcher_bridge.py": "78 passed",
+      "tests/test_polaris_hermes_perplexity_bridge_e2e.py": "41 passed",
+      "tests/test_control_plane_legacy_running_lane_isolation.py": "17 passed",
+      "subtotal": "172 passed / 0 failed"
+    },
+    "real_bridge_route_proof": {
+      "route": "hermes_dispatcher_bridge → dispatcher.dispatch_card",
+      "observed": {
+        "exit_code": 4,
+        "status": "blocked",
+        "status_authority": "dispatcher.running_lane_gate",
+        "card_json_status": "pending",
+        "archive_path_unchanged": true,
+        "tasks_running": [],
+        "tasks_completed_failed_awaiting": [],
+        "dispatcher_receipt_present": false,
+        "dispatcher_log_present": false,
+        "agent_receipt_present": false,
+        "agent_invocations": []
+      },
+      "note": "bridge 的**入站 staging**产物（`queue/ready/*.md`、`active/*.md`、`*_bridge_receipt.json`、`*_bridge_audit.jsonl`）仍写入——这是 staging 而非 dispatch，属既有语义，不在本卡封锁面内。"
+    }
+  },
+  "zero_write_recheck": {
+    "asof": "2026-09-27T20:38+08:00",
+    "control_plane/tasks/files": 27,
+    "control_plane/tasks/json_cards": 18,
+    "control_plane/receipts/files": 66,
+    "tasks_running_entries": [
+      ".gitkeep"
+    ],
+    "contract": {
+      "path": "control_plane/contracts/task_lifecycle_contract.json",
+      "bytes": 3848,
+      "sha256": "0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e",
+      "changed": false
+    },
+    "head": "9c8a3899479e69f5d8b45bf2f1f3cb7a663ed1a3",
+    "head_changed": false,
+    "committed": false,
+    "pushed": false,
+    "git_modified_in_scope": [
+      "control_plane/task_dispatcher.py"
+    ],
+    "git_modified_preexisting_not_from_this_stage": [
+      "control_plane/runtime/polaris_dashboard.py (+85/-9, mtime 18:11:45)",
+      "control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json (+94/-2, mtime 18:17:59)",
+      "tests/test_polaris_dynamic_read_model.py (+8/-10, mtime 18:12:01)",
+      "tests/test_factor_discovery_no_lookahead.py (+924/-6, mtime 20:08:58)",
+      "tests/test_minute_no_lookahead.py (未跟踪，18:54 新增)"
+    ],
+    "numstat_scope_note": "`git diff --numstat -- control_plane/ tests/` 全量：task_dispatcher.py 157/0、state_machine 29/0、hermes_dispatcher_bridge 82/1、e2e 26/0（**本卡施工面**）；polaris_dashboard 85/9、ENVELOPE 卡 94/2、dynamic_read_model 8/10、factor_discovery_no_lookahead 924/6（**本卡施工前已在工作树**，mtime 全部 < 20:26，非本卡所写）。"
+  },
+  "rollback": {
+    "steps": [
+      "恢复 `control_plane/task_dispatcher.py` 至 A-1c 前版本（+157/-0 全部可逆：删除 `LaneDecision` / `decide_running_lane()` 与 gate 调用点，恢复 docstring 第 7 条）",
+      "删除 `control_plane/policies/polaris_dispatch_lane_policy_v0.json`（缺失时 gate = fail-closed，仍不开闸）",
+      "删除 `tests/test_control_plane_legacy_running_lane_isolation.py`；`git checkout` 三个 fixture 文件的兼容授权声明；删除 bridge 封锁路径测试",
+      "**注意**：仅删政策件**不会**重开 lane（fail-closed）；重开须把 `lanes.running.decision` 置 `permitted` 并填 `authorized_by`/`authorized_at`，**且** owner 具名决定。"
+    ],
+    "reopen_requires": "见 policy `reopen_requires` 四项。"
+  },
+  "provenance": {
+    "draft": "control_plane/registry/POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1_DRAFT.json",
+    "draft_rev": 2,
+    "draft_sha256": "d7937279968a74d69dd4fb78d2119941a136866675c6518b2f7bf0a93de017aa",
+    "draft_bytes": 12507,
+    "draft_lines": 251,
+    "draft_untouched": true,
+    "draft_line_number_correction": "DRAFT 的 `evidence[E1].lines` 记的是 **pre-A-1c** 行号（`:646-657`）。施工后实测写点位移至 `:806`（`shutil.move` 进 `tasks/running/`）与 `:809`（`sync_card_status(..., STATUS_RUNNING, ...)`）；本卡与 inventory §1 使用 **post-A-1c 实测行号**。DRAFT 按「只增不改」原则**未回改**。",
+    "review_incorporated": {
+      "source": "Perplexity（总指挥）2026-09-27 裁定；owner 逐字转达",
+      "decisions": [
+        "D2：以 `polaris_queue_runner` / `executing` 为目标 canonical path（目标架构裁定，非施工授权）",
+        "A-1c 先行；A-1a 在 A-1c 证明 `running` 已无可达写入前不得实施",
+        "L3b 不整体解冻；仅可由 owner 签发最小·受限·停写优先的 A-1c 授权",
+        "三张活跃卡当前不许迁移",
+        "queue 词汇暂定 on-disk wire contract；语义拆 `canonical_status` + `transport_lane`（**仅设计方向**）"
+      ],
+      "assistant_own_proposal_rejected": "助手原建议「先做乙（A-1a）」被否证——该中间态即停车条件⑦⑧本身。"
+    },
+    "sequencing": {
+      "prerequisite_to": "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1",
+      "then": [
+        "A-1a",
+        "A-1b",
+        "B-1"
+      ]
+    }
+  },
+  "source_documents": [
+    "control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json",
+    "control_plane/receipts/POLARIS-EXECUTION-AGENT-ENVELOPE-V1_receipt.md",
+    "control_plane/contracts/task_lifecycle_contract.json",
+    "control_plane/reports/POLARIS_A1A_CONSUMER_INVENTORY_20260927.md",
+    "control_plane/reports/POLARIS_A1A_HALT_NOTICE_20260927.md",
+    "control_plane/reports/POLARIS_STAGED_ROLLOUT_CHECKLIST_20260927.md"
+  ],
+  "expected_receipt_path": "control_plane/receipts/POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1_receipt.md",
+  "created_at": "2026-09-27T20:24:25+08:00",
+  "finalized_from": "control_plane/registry/POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1_DRAFT.json (rev 2)",
+  "finalized_at": "2026-09-27T20:41+08:00",
+  "status_history": [
+    {
+      "at": "2026-09-27T20:24:25+08:00",
+      "status": "DRAFT_PROPOSAL",
+      "actor": "Hermes",
+      "note": "rev 2 落地（吸收 Perplexity D2 + A-1c 先行裁定）"
+    },
+    {
+      "at": "2026-09-27T20:26:21+08:00",
+      "status": "AUTHORIZED",
+      "actor": "kaka (owner)",
+      "note": "owner 逐字授权 A-1c 施工，交 Hermes 代执行至 10/2"
+    },
+    {
+      "at": "2026-09-27T20:41+08:00",
+      "status": "pending",
+      "actor": "Hermes",
+      "note": "施工本体落地并验证（360 passed / 0 failed；真实 bridge 路线封锁实测）；本卡落 `registry/`，**未落 `tasks/`**（待 owner 裁定 lane）"
+    }
+  ],
+  "final_note": "本卡施工**严格限于** owner 批准的 `authorization_required.allowed` 三项：① 追踪并封锁 `dispatch_card()` 的 running 写入路径；② 加前置 fail-closed gate；③ 建可证伪测试。**未做**：派发新任务、接通 Cursor、把任何卡改为 `executing`、重派/迁移/修改三张活跃卡、扩大到交易/持仓/评分/生产调度/发布/数据层。acceptance #4（归一化收敛）**因超范围主动停手**并登记为 `A1C-OPEN-1`。契约未动、`tasks/` 与 `receipts/` 零写入、HEAD 未 commit。",
+  "timestamp_discipline_note": "本卡所有时间戳取自真实时钟或运行时日志，**无构造值**：`created_at`/`status_history[0]` = DRAFT 创建时刻（20:24:25）；`authorization.authorized_at` = `~/.hermes/logs/agent.log:10343` 记录的 owner 消息时刻（20:26:21）；`finalized_at`/`status_history[2]` = **本卡最后一次落盘前的真实时钟读取**（`date +%Y-%m-%dT%H:%M:%S%z` = `2026-09-27T20:41:46+0800`，取分钟粒度）；`verification` 内时长与 `zero_write_recheck.asof` 同为实测值，非估算。",
+  "execution_status": "completed_outside_task_lane",
+  "authority": "owner-authorized execution evidence",
+  "metadata_amendment": {
+    "amendment": 1,
+    "registered_at": "2026-09-27T20:51:19+08:00",
+    "authorized_by": "kaka",
+    "authority_verbatim": "A-1c FINAL 卡按总指挥建议加三行 metadata（EVIDENCE_ONLY / completed_outside_task_lane / owner-authorized）。",
+    "arrival_evidence": "~/.hermes/logs/agent.log:11583 = 2026-09-27 20:48:22（系统日志，非自设值）",
+    "basis": "Perplexity（总指挥）§10.14.3-4 建议：本卡为已完成施工事实、allowed_paths 不含 control_plane/tasks/，故保持 registry/ 不外落 lane，并以三行 metadata 标其证据性/卡外完成/owner 授权来源。",
+    "before_after": {
+      "artifact_kind": {
+        "before": "TASK_CARD",
+        "after": "EVIDENCE_ONLY"
+      },
+      "execution_status": {
+        "before": null,
+        "after": "completed_outside_task_lane"
+      },
+      "authority": {
+        "before": null,
+        "after": "owner-authorized execution evidence"
+      }
+    },
+    "consumer_safety_recheck": "artifact_kind 在 control_plane/ 与 tests/ 的 .py 中消费者 = 0（实测 grep），改值不打红任何校验器；execution_status/authority 为该卡新增字段，无既有消费者。",
+    "hash_effect": {
+      "superseded_sha256": "67cbba6c024946c2732bbeba97a9e5c930274fb6ecfcf5ed9778fb5da0f4fd2e",
+      "size_before": 25806,
+      "note": "原哈希已在清单 §10.13 登记 ⇒ 本次变更以 §10.15 重登记，§10.13 **不回改**（只增不改）。"
+    },
+    "note": "本卡不在 tasks/ 任何 lane；本变更未改 authorization / status / 既有字段一字，仅新增三字段与一块 metadata_amendment。"
+  }
+}

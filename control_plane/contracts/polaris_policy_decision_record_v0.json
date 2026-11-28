@@ -1,0 +1,5 @@
+{
+  "schema_id": "polaris.policy_decision_record.v0",
+  "required_fields": ["task_id", "policy_id", "decision", "reason_codes", "evaluated_at", "risk_class", "executor_eligible"],
+  "decision_values": ["auto_execute", "awaiting_approval", "denied"]
+}

@@ -1,0 +1,78 @@
+{
+  "asof": "20260911",
+  "cash_target": 0.142,
+  "names": {
+    "688167.SH": {
+      "name": "炬光科技",
+      "shares": 200,
+      "cost_price": 270.0,
+      "last_price": 286.6,
+      "pnl_pct": 6.15,
+      "weight": 0.1638,
+      "role": "core"
+    },
+    "601869.SH": {
+      "name": "长飞光纤",
+      "shares": 200,
+      "cost_price": 404.615,
+      "last_price": 473.99,
+      "pnl_pct": 17.15,
+      "weight": 0.2709,
+      "role": "core"
+    },
+    "688807.SH": {
+      "name": "优迅股份",
+      "shares": 200,
+      "cost_price": 327.356,
+      "last_price": 340.84,
+      "pnl_pct": 4.12,
+      "weight": 0.1948,
+      "role": "core"
+    },
+    "688183.SH": {
+      "name": "生益电子",
+      "shares": 222,
+      "cost_price": 125.144,
+      "last_price": 125.25,
+      "pnl_pct": 0.08,
+      "weight": 0.0794,
+      "role": "setup"
+    },
+    "300857.SZ": {
+      "name": "协创数据",
+      "shares": 200,
+      "cost_price": 252.3,
+      "last_price": 261.0,
+      "pnl_pct": 3.45,
+      "weight": 0.1491,
+      "role": "elastic"
+    }
+  },
+  "stable": {
+    "asof": "20260911",
+    "capital": 80000.0,
+    "cash_target": 0.1841,
+    "names": {
+      "300760.SZ": {
+        "name": "迈瑞医疗",
+        "shares": 200,
+        "cost_price": 170.38,
+        "last_price": 162.73,
+        "pnl_pct": -4.49,
+        "weight": 0.4068,
+        "role": "core"
+      },
+      "300776.SZ": {
+        "name": "帝尔激光",
+        "shares": 300,
+        "cost_price": 110.66,
+        "last_price": 109.09,
+        "pnl_pct": -1.42,
+        "weight": 0.4091,
+        "role": "elastic"
+      }
+    }
+  },
+  "note": "20260911 由 refresh_prices.py 自动重建：以 data/holdings.json + 当日收盘价为准。weight = 市值/账户资本，仅作 Guardian 基准，不等于建议配置；DEFCON 下的总仓上限由危机规则另行覆盖。",
+  "capital": 350000.0
+}

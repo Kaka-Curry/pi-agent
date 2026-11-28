@@ -1,0 +1,22 @@
+Receipt written. Status: **awaiting_approval** (the card's `acceptance[3]` forced it — role/authority/evidence conflicts exist).
+
+Path: /Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260923_fix_c13_b_acceptance_review_agent_receipt.md (34 KB, 265 lines). That is the only file written.
+
+What the acceptance review found:
+
+ACC-1 — DEL-1..DEL-6 all present as embedded sections §5–§10 of the proposal receipt, each satisfying its acceptance field, all diffs marked UNAPPLIED, boundary respected. Zero evidence of any patch being applied: no `test_c13_b*`/`*.rej`/`*.orig`/`*bak_c13*` anywhere, no DEL docs in `output/audit/`, and the 4 target source files are absent from the top-35 newest-modified files. Caveat registered honestly: DEL-4's hunks are anchor-form and not directly applyable — the receipt itself requires regeneration via `git diff -U3 --check`.
+
+Conflicts that forced awaiting_approval (§6):
+- C-1 The card `20260923_fix_c13_b_proposal` sits in `tasks/completed/` while its own receipt says `awaiting_approval`. Root cause confirmed in code: `task_dispatcher.py` L142-146 archives on rc=0 + receipt existence and never reads receipt status; `validate()` never checks `execution_agent`.
+- C-2 Two cards and two Hermes receipts exist for the same fix, both in `completed/`; no single authoritative acceptance baseline.
+- C-3 Card-internal `status` still `"pending"` while the file is in `completed/` (same for this card).
+- C-4 The two receipts' increments overlap heavily under two naming sets (G-x vs N-x) with no cross-citation, and they disagree on run-id derivation (`date` twice vs derived from `LOG_DIR`).
+- C-5 README's review rule vs `validate()` implementation drift.
+
+ACC-2 — K-1..K-17 decision list with options and recommendations (schema form, key-name collision with the 8 files already using `provenance`, written_by identity/matching, scope of the two out-of-scope files, writers[] location and the 10-vs-50 cap contradiction, written_by/triggered_by split, fallback branch, severity, the `win is None` blind spot, mtime tolerance, `KNOWN_WRITERS` signing, deliverable form, authoritative baseline, ledger-conflict disposal, evidence gate). Nothing decided.
+
+ACC-3 — Preconditions, including a hard blocker: `validate()` only accepts `READ_ONLY`/`PROPOSAL_ONLY` with `execution_authorized=false`, so an `EXECUTION_AUTHORIZED` card cannot be dispatched at all, and the 900 s `subprocess` timeout would misfile a longer task as `failed/`.
+
+ACC-4 — Recommend `awaiting_approval`, not ready-for-authorization; unlock path is ① shell-capable agent runs the §11 hash/perimeter commands ② Kaka signs K-1..K-17 ③ move/backfill the mis-archived cards ④ name an implementer ≠ reviewer ⑤ issue a new card. No implementation authorization was claimed or requested, and no protected domain was modified.
+
+--- STDERR ---

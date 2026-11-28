@@ -1,0 +1,419 @@
+{
+  "generated_at": "2026-09-27T10:17:21.309006+00:00",
+  "readonly_note": "Every card in this sweep was opened read-only (mode \"r\"); no card, receipt or queue file was written, moved or deleted by this script.",
+  "canonical_statuses": [
+    "pending",
+    "running",
+    "completed",
+    "awaiting_approval",
+    "failed"
+  ],
+  "envelope_roots": [
+    "control_plane/",
+    "tests/",
+    "docs/"
+  ],
+  "envelope_source": "hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS",
+  "lanes": [
+    "awaiting_approval",
+    "completed",
+    "executing",
+    "failed",
+    "pending",
+    "ready",
+    "running"
+  ],
+  "card_count": 18,
+  "inventory": [
+    {
+      "task": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+      "lane": "awaiting_approval",
+      "status": "awaiting_approval",
+      "execution_agent": "Cursor",
+      "allowed_paths": 2,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json"
+    },
+    {
+      "task": "POLARIS-ROLE-REALIGN-V1",
+      "lane": "awaiting_approval",
+      "status": "awaiting_approval",
+      "execution_agent": "Cursor",
+      "allowed_paths": 3,
+      "has_authorization": true,
+      "authorization_expires_at": "2026-10-04T23:59:59+08:00",
+      "file": "control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json"
+    },
+    {
+      "task": "20260923_control_plane_consistency_gate_review",
+      "lane": "completed",
+      "status": "COMPLETED",
+      "execution_agent": "Hermes",
+      "allowed_paths": 1,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json"
+    },
+    {
+      "task": "20260923_control_plane_runtime_acceptance_review",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Hermes",
+      "allowed_paths": 1,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json"
+    },
+    {
+      "task": "20260923_control_plane_state_machine_implementation",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Hermes",
+      "allowed_paths": 4,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json"
+    },
+    {
+      "task": "20260923_fix_c13_b_acceptance_review",
+      "lane": "completed",
+      "status": "COMPLETED",
+      "execution_agent": "Hermes",
+      "allowed_paths": 1,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json"
+    },
+    {
+      "task": "20260923_fix_c13_b_hermes_proposal",
+      "lane": "completed",
+      "status": "COMPLETED",
+      "execution_agent": "Hermes",
+      "allowed_paths": 3,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json"
+    },
+    {
+      "task": "20260923_fix_c13_b_proposal",
+      "lane": "completed",
+      "status": "COMPLETED",
+      "execution_agent": "Claude Code",
+      "allowed_paths": 3,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json"
+    },
+    {
+      "task": "20260925_polaris_dynamic_control_plane_v1a",
+      "lane": "completed",
+      "status": "COMPLETED",
+      "execution_agent": "Perplexity",
+      "allowed_paths": 8,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json"
+    },
+    {
+      "task": "20260926_desktop_runtime_dependency_alignment",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Hermes",
+      "allowed_paths": 6,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json"
+    },
+    {
+      "task": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "perplexity",
+      "allowed_paths": 6,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json"
+    },
+    {
+      "task": "POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Perplexity",
+      "allowed_paths": 6,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF.json"
+    },
+    {
+      "task": "POLARIS-P0-POLICY-ENGINE-V0",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Perplexity",
+      "allowed_paths": 6,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/POLARIS-P0-POLICY-ENGINE-V0.json"
+    },
+    {
+      "task": "POLARIS-P0-QUEUE-RUNNER-V0",
+      "lane": "completed",
+      "status": "completed",
+      "execution_agent": "Perplexity",
+      "allowed_paths": 6,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/completed/POLARIS-P0-QUEUE-RUNNER-V0.json"
+    },
+    {
+      "task": "20260926_polaris_control_panel_v1c_agent_slots",
+      "lane": "executing",
+      "status": "executing",
+      "execution_agent": "Cursor",
+      "allowed_paths": 4,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json"
+    },
+    {
+      "task": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+      "lane": "executing",
+      "status": "executing",
+      "execution_agent": "Cursor",
+      "allowed_paths": 3,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json"
+    },
+    {
+      "task": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+      "lane": "executing",
+      "status": "executing",
+      "execution_agent": "Cursor",
+      "allowed_paths": 5,
+      "has_authorization": false,
+      "authorization_expires_at": null,
+      "file": "control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json"
+    },
+    {
+      "task": "POLARIS-EXECUTION-AGENT-ENVELOPE-V1",
+      "lane": "ready",
+      "status": "ready",
+      "execution_agent": "Cursor",
+      "allowed_paths": 5,
+      "has_authorization": true,
+      "authorization_expires_at": "2026-10-04T17:17:01+0800",
+      "file": "control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "WARN",
+      "code": "os_junk_residue",
+      "lane": "awaiting_approval",
+      "task": ".DS_Store",
+      "detail": "macOS Finder metadata inside a task lane; not archive content"
+    },
+    {
+      "severity": "WARN",
+      "code": "stale_promoted_copy",
+      "lane": "awaiting_approval",
+      "task": "20260926_polaris_control_panel_v1c_agent_slots.json.promoted",
+      "detail": "a promoted copy left behind in the lane; the task id it shadows also has a live card elsewhere"
+    },
+    {
+      "severity": "WARN",
+      "code": "stale_promoted_copy",
+      "lane": "awaiting_approval",
+      "task": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json.promoted",
+      "detail": "a promoted copy left behind in the lane; the task id it shadows also has a live card elsewhere"
+    },
+    {
+      "severity": "WARN",
+      "code": "authorization_missing_on_active_card",
+      "lane": "awaiting_approval",
+      "task": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+      "detail": "status \"awaiting_approval\" with no authorization block; a re-admission check would refuse it"
+    },
+    {
+      "severity": "WARN",
+      "code": "status_not_canonical",
+      "lane": "completed",
+      "task": "20260923_control_plane_consistency_gate_review",
+      "detail": "status \"COMPLETED\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed'] (case-only mismatch with \"completed\")"
+    },
+    {
+      "severity": "WARN",
+      "code": "status_not_canonical",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_acceptance_review",
+      "detail": "status \"COMPLETED\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed'] (case-only mismatch with \"completed\")"
+    },
+    {
+      "severity": "WARN",
+      "code": "status_not_canonical",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_hermes_proposal",
+      "detail": "status \"COMPLETED\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed'] (case-only mismatch with \"completed\")"
+    },
+    {
+      "severity": "WARN",
+      "code": "allowed_path_outside_envelope",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_hermes_proposal",
+      "detail": "allowed_path \"output/audit/\" is outside ['control_plane/', 'tests/', 'docs/'] (envelope source: hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS)"
+    },
+    {
+      "severity": "WARN",
+      "code": "status_not_canonical",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_proposal",
+      "detail": "status \"COMPLETED\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed'] (case-only mismatch with \"completed\")"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_proposal",
+      "detail": "execution_agent \"Claude Code\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "WARN",
+      "code": "allowed_path_outside_envelope",
+      "lane": "completed",
+      "task": "20260923_fix_c13_b_proposal",
+      "detail": "allowed_path \"output/audit/\" is outside ['control_plane/', 'tests/', 'docs/'] (envelope source: hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS)"
+    },
+    {
+      "severity": "WARN",
+      "code": "status_not_canonical",
+      "lane": "completed",
+      "task": "20260925_polaris_dynamic_control_plane_v1a",
+      "detail": "status \"COMPLETED\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed'] (case-only mismatch with \"completed\")"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "20260925_polaris_dynamic_control_plane_v1a",
+      "detail": "execution_agent \"Perplexity\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "WARN",
+      "code": "allowed_path_outside_envelope",
+      "lane": "completed",
+      "task": "20260926_desktop_runtime_dependency_alignment",
+      "detail": "allowed_path \".venv/\" is outside ['control_plane/', 'tests/', 'docs/'] (envelope source: hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS)"
+    },
+    {
+      "severity": "WARN",
+      "code": "allowed_path_outside_envelope",
+      "lane": "completed",
+      "task": "20260926_desktop_runtime_dependency_alignment",
+      "detail": "allowed_path \"requirements.txt\" is outside ['control_plane/', 'tests/', 'docs/'] (envelope source: hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS)"
+    },
+    {
+      "severity": "WARN",
+      "code": "allowed_path_outside_envelope",
+      "lane": "completed",
+      "task": "20260926_desktop_runtime_dependency_alignment",
+      "detail": "allowed_path \"pyproject.toml\" is outside ['control_plane/', 'tests/', 'docs/'] (envelope source: hermes_dispatcher_bridge.CLASS_B_SCOPE_ROOTS)"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+      "detail": "execution_agent \"perplexity\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF",
+      "detail": "execution_agent \"Perplexity\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "POLARIS-P0-POLICY-ENGINE-V0",
+      "detail": "execution_agent \"Perplexity\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "WARN",
+      "code": "execution_agent_not_in_vocabulary",
+      "lane": "completed",
+      "task": "POLARIS-P0-QUEUE-RUNNER-V0",
+      "detail": "execution_agent \"Perplexity\" is outside ['Hermes', 'Cursor']"
+    },
+    {
+      "severity": "BLOCKER",
+      "code": "status_not_canonical",
+      "lane": "executing",
+      "task": "20260926_polaris_control_panel_v1c_agent_slots",
+      "detail": "status \"executing\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed']"
+    },
+    {
+      "severity": "WARN",
+      "code": "authorization_missing_on_active_card",
+      "lane": "executing",
+      "task": "20260926_polaris_control_panel_v1c_agent_slots",
+      "detail": "status \"executing\" with no authorization block; a re-admission check would refuse it"
+    },
+    {
+      "severity": "BLOCKER",
+      "code": "status_not_canonical",
+      "lane": "executing",
+      "task": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+      "detail": "status \"executing\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed']"
+    },
+    {
+      "severity": "WARN",
+      "code": "authorization_missing_on_active_card",
+      "lane": "executing",
+      "task": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+      "detail": "status \"executing\" with no authorization block; a re-admission check would refuse it"
+    },
+    {
+      "severity": "BLOCKER",
+      "code": "status_not_canonical",
+      "lane": "executing",
+      "task": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+      "detail": "status \"executing\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed']"
+    },
+    {
+      "severity": "WARN",
+      "code": "authorization_missing_on_active_card",
+      "lane": "executing",
+      "task": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+      "detail": "status \"executing\" with no authorization block; a re-admission check would refuse it"
+    },
+    {
+      "severity": "WARN",
+      "code": "os_junk_residue",
+      "lane": "pending",
+      "task": ".DS_Store",
+      "detail": "macOS Finder metadata inside a task lane; not archive content"
+    },
+    {
+      "severity": "WARN",
+      "code": "stale_promoted_copy",
+      "lane": "pending",
+      "task": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json.promoted",
+      "detail": "a promoted copy left behind in the lane; the task id it shadows also has a live card elsewhere"
+    },
+    {
+      "severity": "BLOCKER",
+      "code": "status_not_canonical",
+      "lane": "ready",
+      "task": "POLARIS-EXECUTION-AGENT-ENVELOPE-V1",
+      "detail": "status \"ready\" is not in canonical_statuses ['pending', 'running', 'completed', 'awaiting_approval', 'failed']"
+    }
+  ],
+  "counts": {
+    "BLOCKER": 4,
+    "WARN": 25,
+    "INFO": 0
+  }
+}

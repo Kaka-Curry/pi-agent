@@ -1,0 +1,46 @@
+{
+  "asof": "20260904",
+  "exec_date": "20260907",
+  "note": "2026-09-06 kaka：按大钱改，长飞再补100。进取只留炬光/优迅/长飞。炬光加200、长飞加100。盘中已到373.68则旧仓卖、新100不开。稳健只开迈瑞。不写 score_v3。",
+  "aggressive": {
+    "keep": [
+      {"ts_code": "688167.SH", "name": "炬光科技", "shares": 200, "role": "core"},
+      {"ts_code": "601869.SH", "name": "长飞光纤", "shares": 100, "role": "core", "watch": "cost_minus_10"}
+    ],
+    "sell": [
+      {"ts_code": "600183.SH", "name": "生益科技", "shares": 100},
+      {"ts_code": "001309.SZ", "name": "德明利", "shares": 100},
+      {"ts_code": "601208.SH", "name": "东材科技", "shares": 500},
+      {"ts_code": "688700.SH", "name": "东威科技", "shares": 200},
+      {"ts_code": "300857.SZ", "name": "协创数据", "shares": 100},
+      {"ts_code": "688195.SH", "name": "腾景科技", "shares": 200}
+    ],
+    "open": [
+      {"ts_code": "688807.SH", "name": "优迅股份", "shares": 200, "role": "core"},
+      {"ts_code": "688167.SH", "name": "炬光科技", "shares": 200, "role": "core", "action": "add"},
+      {"ts_code": "601869.SH", "name": "长飞光纤", "shares": 100, "role": "core", "action": "add"}
+    ]
+  },
+  "stable": {
+    "keep": [],
+    "sell": [
+      {"ts_code": "603256.SH", "name": "宏和科技", "shares": 100},
+      {"ts_code": "600206.SH", "name": "有研新材", "shares": 800},
+      {"ts_code": "600176.SH", "name": "中国巨石", "shares": 300}
+    ],
+    "open": [
+      {"ts_code": "300760.SZ", "name": "迈瑞医疗", "shares": 100, "role": "core"}
+    ]
+  },
+  "do_not_open": [
+    "002980.SZ",
+    "301666.SZ",
+    "688820.SH",
+    "688041.SH",
+    "688146.SH",
+    "300803.SZ",
+    "300857.SZ",
+    "688195.SH",
+    "688205.SH"
+  ]
+}

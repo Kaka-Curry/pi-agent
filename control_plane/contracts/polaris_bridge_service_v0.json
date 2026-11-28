@@ -1,0 +1,195 @@
+{
+  "$id": "control_plane/contracts/polaris_bridge_service_v0.json",
+  "title": "Polaris -> Hermes restricted-task bridge service (v1)",
+  "contract": "control_plane.bridge_service/1.0",
+  "service_version": "1.0.0",
+  "implementation": "control_plane/runtime/polaris_bridge_service.py",
+  "description": "Field, status and reason-code contract for the five bridged operations that let Perplexity (controller side) submit restricted tasks to Hermes (control-plane side) and read structured state back. The service is a thin layer over control_plane/hermes_dispatcher_bridge.py: the dispatch gate and its policy constants are reused verbatim, never re-implemented and never relaxed. The service never creates, edits or extends an authorization record; it only verifies an authorization the caller already supplied, on disk, through that gate.",
+
+  "operations": {
+    "submit_task": {
+      "direction": "perplexity -> hermes",
+      "input": "structured request object (see request_contract)",
+      "writes": [
+        "control_plane/queue/inbox/<YYYYMMDD-HHMMSS>__<TASK-ID>__INBOX.md (the rendered queue item)"
+      ],
+      "optional_dispatch": "with dispatch=true the service runs control_plane/hermes_dispatcher_bridge.py --inbox <that one queue item>; an explicit agent binary is required, so no live agent is ever invoked implicitly",
+      "idempotent": true,
+      "idempotency_rule": "a task_id that already has a task card in any lane (including a <task_id>.json.<suffix> shadow copy) or any queue record in queue/inbox|ready|running|blocked|done is reported as duplicate_submission; nothing is written, overwritten or re-executed",
+      "output": "operation result (see result_contract)"
+    },
+    "poll_status": {
+      "direction": "perplexity -> hermes",
+      "input": "task_id",
+      "writes": [],
+      "output": "operation result; status is the state-machine status, details.task_lane/task_path/card_sha256 carry provenance",
+      "never": "never reports completed unless the completion evidence rule holds"
+    },
+    "fetch_result": {
+      "direction": "perplexity -> hermes",
+      "input": "task_id",
+      "writes": [],
+      "output": "operation result; details.result_available is true only with a full evidence set, and details carries dispatcher_receipts, agent_receipts, declared_artifacts, acceptance, missing_evidence, anomalies",
+      "statuses": ["completed", "awaiting_approval", "missing", "unavailable", "stale_or_ambiguous"]
+    },
+    "cancel": {
+      "direction": "perplexity -> hermes",
+      "input": "task_id",
+      "writes": [],
+      "output": "cancellation intent only",
+      "fail_closed": "the control plane has no job registry, status endpoint or cancel path, so this operation returns unavailable or awaiting_approval and never claims a proven stop"
+    },
+    "describe_capabilities": {
+      "direction": "perplexity -> hermes",
+      "input": null,
+      "writes": [],
+      "output": "operations, statuses, reason_codes, gates (approval ceiling, modes, envelope, execution-authorized scope), dispatch mode, network_used=false, and bridge/queue/contract presence flags"
+    }
+  },
+
+  "request_contract": {
+    "source": "the caller supplies this object to submit_task; it is rendered into the queue item that hermes_dispatcher_bridge.read_request() parses",
+    "required_fields": [
+      "task_id",
+      "requested_by",
+      "objective",
+      "targets",
+      "allowed_paths",
+      "non_goals",
+      "stop_conditions",
+      "expected_receipt_path",
+      "authorization"
+    ],
+    "authorization_required_fields": [
+      "controller_id",
+      "authorized_by",
+      "authorization_ref",
+      "authorized_at",
+      "approval_class",
+      "task_mode",
+      "expires_at",
+      "acceptance",
+      "rollback"
+    ],
+    "authorization_optional_fields": [
+      "execution_authorized",
+      "execution_agent"
+    ],
+    "permitted_execution_agents": [
+      "Hermes",
+      "Cursor"
+    ],
+    "authorization_rules": [
+      "authorization is controller/user supplied only: the service and the bridge never create, edit, extend or re-issue it",
+      "authorization_ref must resolve to an existing controller document under control_plane/active/ or control_plane/queue/ready/ and must mention task_id",
+      "approval_class must be A or B; C and D are refused (ceiling B)",
+      "task_mode must be READ_ONLY, PROPOSAL_ONLY or EXECUTION_AUTHORIZED",
+      "execution_authorized must be true exactly when task_mode is EXECUTION_AUTHORIZED",
+      "expires_at is an ISO-8601 instant; a request at or after it is refused before any card exists",
+      "execution_agent, when present, must be one of permitted_execution_agents (Hermes, Cursor); a planning-only identity such as perplexity is never a permitted execution_agent, at any casing and in any task_mode"
+    ],
+    "scope_rules": [
+      "every declared target and allowed path must stay inside the Class-B repository envelope (control_plane/, tests/, docs/) for A/B READ_ONLY or PROPOSAL_ONLY requests",
+      "absolute paths, ~ paths and parent traversal are refused",
+      "any declared path that touches a protected domain (holdings, trading, scoring_math, production_scheduling, publish_policy) is refused",
+      "EXECUTION_AUTHORIZED requests are confined to the Class-B repository envelope (control_plane/, tests/, docs/) exactly as every other task mode is; the mode itself is never the reason a request is refused (queue dispatch policy §4; owner ruling G7 2026-09-27)"
+    ]
+  },
+
+  "result_contract": {
+    "fields": {
+      "service_version": "bridge service version",
+      "service_contract": "contract identifier",
+      "operation": "one of the five operations",
+      "ok": "true when the caller may proceed (submitted / executing / completed / unavailable / missing / duplicate_submission); false for awaiting_approval, blocked, failed",
+      "status": "state-machine status (see statuses)",
+      "status_authority": "which layer produced the status: bridge.gate, bridge.service.submit, bridge.service.lane_scan, bridge.service.completion_evidence, bridge.service.dispatch",
+      "reason": "human-readable detail",
+      "reason_code": "machine-readable code from reason_codes",
+      "details": "task_id, lanes_occupied, shadow_copies, conflict diagnostic, receipts, evidence, reason"
+    }
+  },
+
+  "statuses": {
+    "submitted": "request passed format, scope and authorization prechecks and sits in queue/inbox/; execution has not started",
+    "executing": "card claimed in the executing lane",
+    "completed": "authoritative card in the completed lane with a matching status, dispatcher receipt, agent receipt, every declared artifact present, and no contradicting evidence",
+    "awaiting_approval": "recoverable governance conflict: approval needed, authorization expired or re-issue needed, dependency unfinished, duplicate task_id, or a task card present in more than one lane",
+    "blocked": "boundary violation, protected-domain request, invalid or unreadable card, or an unrecoverable conflict",
+    "failed": "execution started and produced an error; error and evidence are preserved",
+    "duplicate_submission": "the task_id already exists; nothing was written or overwritten",
+    "unavailable": "no card and no receipt evidence at all (also cancel: no live cancellation channel is proven)",
+    "missing": "a card exists but no structured receipt evidence does",
+    "stale_or_ambiguous": "receipt evidence exists without a task card"
+  },
+
+  "completion_evidence_rule": {
+    "statement": "completed may be reported only when all of the following hold",
+    "conditions": [
+      "exactly one authoritative card: the only card for that task_id whose lane and card status agree, and which is not a shadow copy",
+      "that card sits in the completed lane",
+      "the dispatcher receipt exists",
+      "the agent receipt exists",
+      "every artifact declared in the card's target set that names a file exists on disk",
+      "no contradicting evidence: the bridge receipt (when present) reports exit_code 0 and no rejected/failed/dry_run status, and no receipt declares failed, blocked or awaiting_approval"
+    ],
+    "on_failure": "status becomes awaiting_approval (recoverable) with details.missing_evidence / details.anomalies, or blocked when a card is unreadable or invalid",
+    "never": "a lane name, a receipt's mere existence, or a dispatch exit code alone never yields completed"
+  },
+
+  "lane_conflict_rule": {
+    "statement": "a task_id whose card files exist in more than one lane, or as a <task_id>.json.<suffix> shadow copy, is a governance conflict",
+    "reported_status": "awaiting_approval with details.conflict (copy-by-copy: lane, path, card status, sha256, mtime, shadow suffix, self-consistency)",
+    "mutation": "none; shadow copies are reported and left in place for human resolution",
+    "completion": "a conflicting task_id is never reported as completed"
+  },
+
+  "reason_codes": {
+    "request_not_an_object": "submit_task input is not an object",
+    "request_missing_required_fields": "one or more required request fields are absent or empty",
+    "authorization_missing": "no controller/orchestrator authorization record was supplied",
+    "authorization_field_missing": "a required authorization field is absent",
+    "authorization_ref_not_found": "authorization_ref does not resolve to an existing controller document under active/ or queue/ready/",
+    "authorization_ref_does_not_mention_task": "the referenced controller document does not mention the task_id",
+    "authorization_expired": "expires_at has passed (gate decision HOLD: refused, no card, no agent)",
+    "approval_class_above_ceiling": "approval class C or D exceeds ceiling B",
+    "task_mode_not_permitted": "task_mode is outside READ_ONLY / PROPOSAL_ONLY / EXECUTION_AUTHORIZED",
+    "execution_authorized_inconsistent": "execution_authorized disagrees with task_mode",
+    "execution_agent_not_permitted": "execution_agent is not in permitted_execution_agents (Hermes, Cursor)",
+    "path_outside_scope": "declared path is outside the Class-B envelope, absolute, or contains parent traversal",
+    "mode_scope_violation": "EXECUTION_AUTHORIZED request declares a path outside the Class-B repository envelope (control_plane/, tests/, docs/)",
+    "protected_domain": "declared path touches a protected domain",
+    "task_id_invalid": "task_id is missing or fails the id shape rule",
+    "non_goals_missing": "non-goals are not written",
+    "stop_conditions_missing": "stop conditions are not written",
+    "acceptance_missing": "acceptance criteria are not written in the authorization record",
+    "rollback_missing": "rollback statement is not written in the authorization record",
+    "objective_missing": "objective is missing",
+    "allowed_paths_missing": "no allowed path is declared",
+    "stale_agent_receipt": "an agent receipt for this task_id already exists; the bridge refuses to dispatch over it",
+    "duplicate_task_id": "the task_id already has a card or a queue record",
+    "lane_conflict": "card files for this task_id exist in more than one lane",
+    "no_authoritative_copy": "no single self-consistent card exists for this task_id",
+    "invalid_task_card": "a card for this task_id is unreadable or not a JSON object",
+    "completion_evidence_incomplete": "the completed state is not proven: dispatcher receipt, agent receipt, lane/status agreement or a declared artifact is missing",
+    "completion_evidence_contradicted": "receipts or the bridge receipt contradict the completed state",
+    "task_not_found": "no card and no receipt evidence",
+    "no_bound_execution_channel": "queue runner has no evidence-producing execution channel; dispatch belongs to the bridge",
+    "dispatch_requires_explicit_agent_binary": "dispatch=true was requested without an explicit agent binary",
+    "dispatch_failed": "the bridge dispatch failed or timed out",
+    "gate_rejected": "the reused dispatch gate returned REJECT",
+    "gate_held": "the reused dispatch gate returned HOLD",
+    "bridge_artifacts_missing": "bridge, queue or contract artifacts are absent",
+    "executor_escalation_required": "the caller asked for executor escalation without approval",
+    "cancellation_intent_only": "cancellation intent recorded; no live cancellation channel is proven",
+    "cancellation_requires_approval": "cancellation intent needs explicit approval"
+  },
+
+  "guarantees": [
+    "no approval, escalation or widening of a task is possible here",
+    "no business-domain artifact is read or written",
+    "no network access",
+    "no task card, receipt, log or authorization document is moved, renamed, overwritten or deleted",
+    "the dispatch gate and its policy constants live in exactly one place (control_plane/hermes_dispatcher_bridge.py)"
+  ]
+}

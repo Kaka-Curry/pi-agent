@@ -1,0 +1,8 @@
+{
+  "schema_id": "polaris.queue_runner_lifecycle.v0",
+  "states": ["pending", "executing", "completed", "blocked", "failed", "awaiting_approval"],
+  "terminal_states": ["completed", "blocked", "failed", "awaiting_approval"],
+  "lock_fields": ["task_id", "owner", "acquired_at", "expires_at"],
+  "event_fields": ["event_id", "event_type", "task_id", "at", "details"],
+  "event_types": ["task_discovered", "policy_evaluated", "task_locked", "task_dispatched", "task_completed", "task_blocked", "task_failed", "task_awaiting_approval", "stale_lock_recovered"]
+}

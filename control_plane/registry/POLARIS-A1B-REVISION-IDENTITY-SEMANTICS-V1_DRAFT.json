@@ -1,0 +1,496 @@
+{
+  "schema_version": "1.0",
+  "artifact_kind": "TASK_CARD_DRAFT",
+  "card_id": "POLARIS-A1B-REVISION-IDENTITY-SEMANTICS-V1",
+  "title": "A-1b：任务卡 revision 身份语义（新卡强制 · 历史不回填 · 缺失即 HOLD）",
+  "status": "DRAFT_PROPOSAL",
+  "task_mode": "PROPOSAL_ONLY",
+  "execution_authorized": false,
+  "draft_revision": 3,
+  "generated_at": "2026-09-27T21:05:00+08:00",
+  "generator": "Hermes（监理 + 闸门）",
+  "draft_note": "DRAFT only。本文件存 control_plane/registry/（提案层），不在 tasks/ 任何 lane，不可被 dispatcher 派发，不构成执行授权，**不含 authorization 块**。",
+  "basis": {
+    "owner_ruling_R2": "revision 格式 = 递增整数 + task_payload_sha256 并存（2026-09-27 主人裁定）",
+    "perplexity_orders": "PERPLEXITY_REPLY_20260927_B1B_ARCHITECTURE.md §A-1b（逐字：revision 是任务卡不可变身份字段，不是运行次数，也不是 receipt 序号；不回填、不猜测、不自动构造；revision 不得由 Cursor、Hermes 或 Perplexity 自签）",
+    "perplexity_review": "PERPLEXITY_REPLY_20260927_A1A_REVIEW.md（A-1b 不回填历史卡，只定义新卡 revision、payload hash、immutable-field 规则和历史无 revision 的 HOLD 语义）"
+  },
+  "scope": "定义新卡的 revision 身份语义：格式、血缘字段、payload 哈希口径、不可变字段表、历史缺失的处理、revision 签发权威。只改 contracts/ + 新增只读校验器 + tests/。",
+  "non_goals": [
+    "不给任何历史卡回填 revision",
+    "不迁移、不改写、不重排任何既有卡",
+    "不改 A-1a 范围（状态事实收敛）",
+    "不实现 B-1 决策引擎、不实现派发、不实现 B-3 反重放",
+    "不定义 owner 签发路径本体（属 owner 裁定 R-A1b-3）",
+    "不冻结任何既有 runtime 工具（只登记冲突）"
+  ],
+  "discovered_facts": [
+    {
+      "id": "F-1",
+      "fact": "18/18 张卡的**顶层键 `revision` 根本不存在**（`'revision' in card == False`），不是「值为 null」",
+      "why_matters": "「缺失」与「显式 null」必须走不同分支：缺失=HOLD，null=REJECT",
+      "evidence": "对 tasks/ 全 18 卡 JSON 逐卡键枚举；`revision` 出现 0 次"
+    },
+    {
+      "id": "F-2",
+      "fact": "落地格式采用 owner 裁定：`revision: <int>` + `task_payload_sha256` 并存",
+      "why_matters": "整数便于审计；哈希防「revision 不变、内容已变」"
+    },
+    {
+      "id": "F-3",
+      "fact": "**`supersedes` 已存在于 6 张卡**（5 张值为前卡 task_id 字符串，1 张为显式 null），语义是 **task 级后继关系**，不是 revision 血缘",
+      "why_matters": "不得把既有 `supersedes` 重解为 revision；须另立血缘字段并规定二者不互推",
+      "evidence": "如 completed/20260923_control_plane_state_machine_implementation.json: supersedes=\"20260923_control_plane_consistency_gate_review\""
+    },
+    {
+      "id": "F-4",
+      "fact": "**`revision_note` 已存在于 6 张卡**，语义是「该卡范围/边界说明」，**不是 revision 号**",
+      "why_matters": "命名冲突面：`revision_note` 会被误读为新 revision 字段的附注；须显式声明二者无关且不重命名历史卡",
+      "evidence": "如 completed/20260923_fix_c13_b_hermes_proposal.json: revision_note=\"Kaka 已明确批准由 Hermes 直接执行该 PROPOSAL_ONLY 修订卡…\""
+    },
+    {
+      "id": "F-5",
+      "fact": "**仅 2 张卡带 `authorization` 块**（awaiting_approval/POLARIS-ROLE-REALIGN-V1.json、ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json）",
+      "why_matters": "授权是稀缺事实；revision 签发必须与之绑定，不能靠卡自证"
+    },
+    {
+      "id": "F-6",
+      "fact": "全 control_plane/**/*.py 中提及 `revision` / `payload_sha` / `supersedes` 的**行数 = 0**",
+      "why_matters": "revision 语义落地前后**零代码消费者** ⇒ 与 A-2 同类：本卡改的是定义，行为须等 B-1 绑定消费者；不得制造「已生效」错觉",
+      "evidence": "对 control_plane 下全部 .py 正则扫描 revision|payload_sha|supersedes = 0 命中"
+    },
+    {
+      "id": "F-7",
+      "fact": "**`control_plane/runtime/queue_lifecycle_metadata_correction.py`（148 行 / 5,360 B / `325df1280625e6cbac1c6b3b02f104ac15813101fc26d5c9cd20e26fb985ccd9`）会改写授权性字段**：`apply_fix()` 将 `status`→`COMPLETED`、`bucket`→`completed`、**`task_mode`→`EXECUTION_AUTHORIZED`**、**`execution_authorized`→`True`**，并追加 `metadata_corrections`",
+      "why_matters": "该工具在**无 owner 授权记录**的情况下把授权门事实从 false 翻成 true —— 与 A-1b 的不可变字段规则**直接冲突**，且它先于本卡存在",
+      "evidence": "脚本 apply_fix（63–82 行）；should_autofix（40–59 行）仅要求 error_codes=={'status_bucket_path_mismatch'} 且 path 在 completed/ 且 normalized_status==PENDING 且 execution_authorized is False"
+    },
+    {
+      "id": "F-8",
+      "fact": "**该工具已实际改写 4 张卡**（各自 `metadata_corrections[0].tool == 'queue_lifecycle_metadata_correction.py'`）：completed/20260923_control_plane_consistency_gate_review、completed/20260923_fix_c13_b_acceptance_review、completed/20260923_fix_c13_b_hermes_proposal、completed/20260923_fix_c13_b_proposal；四张现均为 `task_mode=EXECUTION_AUTHORIZED` / `execution_authorized=True`",
+      "why_matters": "不是理论风险，是已发生的改写；A-1b 必须登记而非静默否定既有事实（Perplexity：不得自行升降级、必须显式 unresolved）",
+      "evidence": "逐卡读取 metadata_corrections 的 tool 字段；4/4 指向同一脚本"
+    },
+    {
+      "id": "F-9",
+      "fact": "同一脚本 `CANONICAL_STATUS_TO_BUCKET` 第 20 行仍含 `'IN_PROGRESS': 'running'`，是 `running` 的**第三个映射面**（另两处为契约 status_bucket_mapping 与桥接层别名归一）",
+      "why_matters": "属 A-1a 消费者清点范围（已由 A-1a change_plan[14] 覆盖）；此处登记为**已发现的实例**，避免以为清点可省",
+      "evidence": "脚本第 20 行；同表另含 'READY':'ready'、'CANCELLED':'cancelled' 等非 canonical 值"
+    },
+    {
+      "id": "F-10",
+      "fact": "任务卡 schema（`control_plane/contracts/hermes_bridge_task.schema.json`，7,550 B / `e65ca98693b07c898c642cbe01fb59d4b538395f7328c5d1e0845bbdcf92bd94`）现无 `revision` / `task_payload_sha256` / `supersedes_revision`；`authorization` 的 10 个必填字段中无 revision 绑定；`authorization` 块既有 10 个字段中无版本绑定",
+      "why_matters": "新卡强制规则的落点在这里，而非散落在卡内容里"
+    },
+    {
+      "id": "F-11",
+      "fact": "卡顶层字段高度不齐：全 18 卡共有的核心字段不足 12 个，其余 60+ 键各自可选（`revision_note` 6、`supersedes` 6、`non_goals` 3、`stop_conditions` 3…）",
+      "why_matters": "payload 哈希**不能对整卡序列化**（会随运行态与可选字段漂移）；必须显式声明参与子集，且「字段缺失」与「字段为 null」须有确定规则",
+      "evidence": "对 18 卡顶层键逐张计数并求交"
+    },
+    {
+      "id": "F-12",
+      "fact": "`ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json` 是**唯一**「`task_mode=EXECUTION_AUTHORIZED` + `execution_authorized=True` **却仍停在 `ready` lane**」的卡（另 15 张同样为 True 的卡全在 `completed/`）",
+      "why_matters": "**授权门事实（True）与派发事实（仍 ready）分离** —— 这正是 L3a 准入判定与 L3b 派发的分界。该卡**无 `revision`** ⇒ 在本卡规则下必然得 `HOLD: revision_missing`，**即使它已获授权**。⇒ 授权 ≠ 可派发身份，这就是 A-1b 存在的理由",
+      "evidence": "逐卡读 tasks/**/*.json 顶层 status + task_mode + execution_authorized"
+    },
+    {
+      "id": "F-13",
+      "fact": "`execution_authorized` 全 18 卡分布 = **True 10 / False 8**；6 张活跃卡（ready 1 + executing 3 + awaiting_approval 2）中 **5 张为 False**（3 张 executing + 2 张 awaiting_approval），仅 `ready` 卡为 True",
+      "why_matters": "「活跃即已授权」是错误直觉；授权与活跃度是两个独立维度，revision 校验不得据活跃度推断授权",
+      "evidence": "对 18 卡顶层字段计数；活跃卡逐张列出 task_mode 均为 PROPOSAL_ONLY（除 ready 卡）"
+    }
+  ],
+  "revision_model": {
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "semantics": "任务内容版本号，非运行次数、非 receipt 序号、非重试次数",
+      "immutable": true,
+      "required_for_new_cards": true,
+      "monotonic_per_task_id": true
+    },
+    "task_payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "semantics": "对 payload 子集（见 payload_hash）按固定规范化规则计算的 sha256；防「revision 不变、内容已变」",
+      "required_for_new_cards": true
+    },
+    "supersedes_revision": {
+      "type": "integer_or_null",
+      "semantics": "本卡 revision 的前一版本号。revision==1 时必须为 null 或缺失；revision>1 时必须等于前一版本号",
+      "required_for_new_cards": "仅当 revision>1"
+    },
+    "not_to_be_confused_with": {
+      "supersedes": "既有 6 张卡上的 task 级后继字段（值为 task_id 字符串）；与本字段不互推、不互为来源",
+      "revision_note": "既有 6 张卡上的范围说明文本；不是 revision 号，也不描述 revision"
+    }
+  },
+  "payload_hash": {
+    "canonicalization": "对参与子集构造 dict → json.dumps(subset, sort_keys=True, ensure_ascii=False, separators=(',',':')) → UTF-8 编码 → sha256 十六进制小写。嵌套对象同样递归排序；不做任何数值/字符串归一化（不做大小写折叠、不 trim）",
+    "participates": "见 immutable_field_table.must_new_revision",
+    "absent_vs_null": "字段**不在卡上** ⇒ 不参与序列化（不补默认值）；字段**存在且为 null** ⇒ 参与并序列化为 null。两种情形哈希值必然不同",
+    "recompute_policy": "仅当生成新 revision 时重算；**同一 revision 内允许变更的字段不得触发重算**，payload hash 是身份而非状态",
+    "why_subset_not_whole_card": "若对整卡序列化，`status`/`status_history`/`updated_at` 等每次合法状态迁移都会改变哈希 ⇒ 「revision 不变 ⇒ 内容不变」这一被保护属性自我失效",
+    "authority_state_excluded_because": "签名授权=改写卡的 `authorization` 块与顶层 `task_mode`/`execution_authorized`；若这些字段在 payload 子集内，则**签名会让 `task_payload_sha256` 改变 ⇒ 要求新 revision ⇒ 再签 ⇒ 无限循环**（自相矛盾）。⇒ 授权态字段一律**移出 payload 子集**，改以外置签名件 + `authorized_revision` 绑定来保证完整性（见 authorization_binding_reference_model）。"
+  },
+  "immutable_field_table": {
+    "must_new_revision": [
+      "task_id",
+      "objective",
+      "objective_frozen_statement",
+      "title",
+      "targets",
+      "allowed_paths",
+      "allowed_actions",
+      "prohibited_domains",
+      "prohibited_actions",
+      "non_goals",
+      "stop_conditions",
+      "execution_agent",
+      "approval_class",
+      "acceptance",
+      "required_deliverables",
+      "rollback",
+      "expected_receipt_path",
+      "contract_ref",
+      "depends_on",
+      "sequence",
+      "revision",
+      "supersedes_revision"
+    ],
+    "may_change_within_revision": [
+      "status",
+      "bucket",
+      "status_reason",
+      "status_updated_at",
+      "updated_at",
+      "created_at",
+      "completed_at",
+      "status_history",
+      "closeout_receipt",
+      "closeout_summary",
+      "metadata_corrections",
+      "verification_notes",
+      "execution_notes",
+      "interim_execution_record",
+      "notes",
+      "discovery_evidence",
+      "resolved_during_drafting",
+      "authorization.expires_at",
+      "authorization.authorized_at",
+      "authorization_history",
+      "authorization_revocation_ref"
+    ],
+    "default_rule": "字段既不在 `may_change_within_revision` 也不在 `must_new_revision` ⇒ **视为变更即为新 revision**（fail-closed，禁静默默认放行）",
+    "ambiguous_pending_owner": [
+      {
+        "field": "priority",
+        "why": "调度提示 vs 风险边界，两解均可自洽"
+      },
+      {
+        "field": "risk_class / protected_domains",
+        "why": "边界声明变更，倾向新 revision 但须 owner 定"
+      },
+      {
+        "field": "requested_by / orchestrator",
+        "why": "请求主体身份是否属身份字段"
+      }
+    ],
+    "authority_state_fields": [
+      "authorization.approval_class",
+      "authorization.authorization_ref",
+      "authorization.authorized_by",
+      "authorization.controller_id",
+      "authorization.execution_authorized",
+      "authorization.task_mode",
+      "task_mode"
+    ]
+  },
+  "legacy_handling": {
+    "rule_absent": "顶层键 `revision` 不存在 ⇒ `HOLD: revision_missing`（实测 18/18 属此）",
+    "rule_null": "键存在但值为 null 或非 ≥1 整数 ⇒ `REJECT: revision_invalid`（缺失 ≠ 非法）",
+    "no_backfill": "不回填、不猜测、不自动构造（逐字遵循 Perplexity）",
+    "no_derivation": "不得据历史卡派生任何幂等键或派发身份（B-3 因此继续冻结）",
+    "migration": "**owner 裁定（R-A1b-4）：不做**。历史卡一律 `HOLD: revision_missing`；不受理任何形式的回填、补写或批量迁移请求。"
+  },
+  "revision_authority": {
+    "only_path": "**owner 唯一签发**。载体＝卡 `authorization` 块：`controller_id`/`authorized_by`＝owner（kaka）、`authorization_ref`＝指向该次签发的控制面文档、`authorized_at`/`expires_at`、`approval_class`∈{A,B}、`task_mode`、`execution_authorized`、**`authorized_revision`（必填，须 == 卡当前 `revision`）**。签名件独立存 `control_plane/receipts/<task_id>_authorization_<revision>.md`。**撤销**：owner 改写 `authorization_revocation_ref` 指向撤销记录（须留 receipt）。**校验点**：派发前校验 签名件存在 ∧ `authorized_revision == revision` ∧ 未过期；不符 ⇒ `authorization_revision_mismatch` 拒派。",
+    "self_signing_forbidden": "Cursor、Hermes、Perplexity 一律不得自签或代签 revision",
+    "authorization_binding": "授权记录必须绑定被授权的 revision 值（新增 `authorization.authorized_revision`）；授权针对的是**某个具体版本**，不是「这张卡」",
+    "card_is_not_authority": "任务卡不得自证授权（与 L2「卡不是单独授权源」一致）；卡上的 revision 是**事实登记**，其合法性来自 owner 签发路径",
+    "deadlock_guard": "owner 已达 R-A1b-3 裁定 ⇒ 门已开；校验器可在 A-1b 实施完成后上线（本卡仍只出 DRAFT）。"
+  },
+  "conflicts_discovered": [
+    {
+      "id": "C-A1b-1",
+      "kind": "命名冲突",
+      "detail": "`revision_note`（6 张既有卡）与新增 `revision` 字段相邻易被误读",
+      "handling": "保留原字段原名与原语义；A-1b 不重命名、不回填历史卡；在 schema description 中显式声明二者无关",
+      "needs_owner": false
+    },
+    {
+      "id": "C-A1b-2",
+      "kind": "语义冲突",
+      "detail": "`supersedes`（6 张既有卡）是 task 级后继，不是 revision 血缘",
+      "handling": "原语义保留；血缘另立 `supersedes_revision`；规定二者不互推、不得互相推导",
+      "needs_owner": false
+    },
+    {
+      "id": "C-A1b-3",
+      "kind": "授权完整性冲突（最硬）",
+      "detail": "`runtime/queue_lifecycle_metadata_correction.py` 已在**无 owner 授权记录**下把 4 张卡的 `task_mode`→EXECUTION_AUTHORIZED、`execution_authorized`→True（F-7/F-8）。该行为使「授权门事实」可被无人值守脚本翻转。",
+      "handling": "本卡**只登记不处置**：既不宣告该历史行为非法（不得自行升降级），也不默认它合法。须 owner 裁定二选一 —— (甲) 收编：该工具纳入 revision 纪律（任何改写授权性字段须新 revision + payload hash 重算 + 授权绑定），只允许对**非活跃、无 receipt** 卡操作；(乙) 冻结：该工具停止写入授权性字段，改为只报告。**在裁定前不得声称 revision 语义已闭合。**",
+      "needs_owner": true
+    },
+    {
+      "id": "C-A1b-4",
+      "kind": "范围重叠",
+      "detail": "同脚本第 20 行 `'IN_PROGRESS': 'running'` 是 `running` 第三个映射面（F-9）",
+      "handling": "归 A-1a 消费者清点（已由 A-1a change_plan[14] 覆盖）；本卡不重复处理，只登记以免漏清",
+      "needs_owner": false
+    },
+    {
+      "id": "C-A1b-5",
+      "kind": "自相矛盾（设计缺陷 · 起草期内自纠）",
+      "detail": "rev 2 把 `authorization.*` 与顶层 `task_mode`/`execution_authorized` 放进 payload 子集 ⇒ 签名动作本身会改变 `task_payload_sha256`，要求新 revision，再签再变，形成无限循环。",
+      "handling": "rev 3 修正：授权态字段全部移出 payload 子集，改用外置签名件 + `authorized_revision` 绑定（authorization_binding_reference_model）；`execution_authorized` 降为 advisory。",
+      "needs_owner": false
+    }
+  ],
+  "consumer_inventory": {
+    "code_consumers_of_revision": 0,
+    "verified_by": "control_plane/**/*.py 正则扫描 revision|payload_sha|supersedes = 0 命中",
+    "non_code_touchpoints": [
+      "6 张卡的 `supersedes` 字段（task 级，勿混）",
+      "6 张卡的 `revision_note` 字段（命名近邻）",
+      "`metadata_corrections` 写者：runtime/queue_lifecycle_metadata_correction.py（4 张卡）"
+    ],
+    "honesty_note": "本卡落地前后**行为不变**；准入后果须等 B-1 绑定消费者（与 A-2 同性质，不制造『已生效』错觉）"
+  },
+  "change_plan": [
+    {
+      "n": 1,
+      "file": "control_plane/contracts/hermes_bridge_task.schema.json",
+      "old": "required 无 revision 类字段",
+      "new": "required 增 `revision`(integer,min 1) 与 `task_payload_sha256`(^[0-9a-f]{64}$)；增可选 `supersedes_revision`；`authorization` 必填增 `authorized_revision`"
+    },
+    {
+      "n": 2,
+      "file": "control_plane/contracts/task_lifecycle_contract.json",
+      "old": "无 revision 语义块",
+      "new": "新增顶层 `revision_semantics`（定义 / 来源 / 不可变字段表 / 缺失与非法分支 / 权威路径 / 与 supersedes·revision_note 的区分声明）"
+    },
+    {
+      "n": 3,
+      "file": "control_plane/check_task_revision_readonly.py（新增）",
+      "old": "不存在",
+      "new": "只读校验器：输出 `revision_missing` / `revision_invalid` / `revision_lineage_broken` / `payload_hash_mismatch`；零写入；不修改任何卡"
+    },
+    {
+      "n": 4,
+      "file": "control_plane/runtime/polaris_bridge_service.py / hermes_dispatcher_bridge.py",
+      "old": "写卡前不校验 revision",
+      "new": "写**新**卡前校验 revision 必填与类型；**不改任何既有卡**；对历史卡放行并交 B-1 判 HOLD"
+    },
+    {
+      "n": 5,
+      "file": "tests/",
+      "old": "无 revision 测试",
+      "new": "新增 T-A1B-01…06（见 tests_plan）"
+    },
+    {
+      "n": 6,
+      "file": "control_plane/registry/",
+      "old": "—",
+      "new": "不新增并行 registry；本卡与证据复用既有治理目录（file 头标 status）"
+    },
+    {
+      "n": 7,
+      "file": "control_plane/runtime/queue_lifecycle_metadata_correction.py",
+      "old": "`apply_fix()` 可写 `task_mode`→EXECUTION_AUTHORIZED、`execution_authorized`→True（已改写 4 卡）",
+      "new": "**冻结**：停止写入授权性字段（`task_mode`/`execution_authorized`/`authorization.*`），改为**只报告**差异；历史 4 卡不改写。**实现者＝Cursor，须签名卡**；Hermes 不自行实施。"
+    },
+    {
+      "n": 8,
+      "file": "control_plane/runtime/polaris_bridge_service.py / hermes_dispatcher_bridge.py",
+      "old": "派发前不校验授权绑定",
+      "new": "强制 `authorization_binding_reference_model.gate_rule`：签名件存在 ∧ `authorized_revision == revision` ∧ 未过期；卡上 `execution_authorized` 降为 advisory。"
+    }
+  ],
+  "tests_plan": [
+    {
+      "id": "T-A1B-01",
+      "assert": "新卡缺 `revision` 顶层键 ⇒ 校验输出 revision_missing（HOLD），不是 REJECT"
+    },
+    {
+      "id": "T-A1B-02",
+      "assert": "`revision: null` 或 0 或非整数 ⇒ revision_invalid（REJECT）；与缺失分支严格区分"
+    },
+    {
+      "id": "T-A1B-03",
+      "assert": "revision=2 而 `supersedes_revision` ≠ 前一版本号（或缺）⇒ revision_lineage_broken"
+    },
+    {
+      "id": "T-A1B-04",
+      "assert": "同一 revision 内只改 `status`/`status_history`/`updated_at` ⇒ `task_payload_sha256` **不变**（哈希不随状态漂移）"
+    },
+    {
+      "id": "T-A1B-05",
+      "assert": "改 `allowed_paths` / `task_mode` / `execution_authorized` 而 revision 不变 ⇒ payload_hash_mismatch 被检出"
+    },
+    {
+      "id": "T-A1B-06",
+      "assert": "零写入不变量：校验器跑前后 `tasks/` 与 `receipts/` 的文件集合 + sha256 + size + mtime_ns 全等"
+    }
+  ],
+  "acceptance": [
+    "新卡 schema 强制 `revision` + `task_payload_sha256`；历史 18 卡零改写（sha256 逐张不变）",
+    "18/18 历史卡在 B-1 中统一得到 `HOLD: revision_missing`（本卡只提供判据，不提供 B-1 实现）",
+    "「缺失」与「显式 null」走不同分支且有测试",
+    "payload 子集与规范化规则固定，同 revision 内状态迁移不改变哈希（T-A1B-04）",
+    "`supersedes` / `revision_note` 既有语义未被改写或重解，且契约/schema 内有显式区分声明",
+    "revision 签发权威为 owner 定义路径；Cursor/Hermes/Perplexity 自签被拒",
+    "C-A1b-3 已在报告中列为 unresolved，未自行处置、未自行宣告既有行为非法",
+    "零写入不变量成立；`tasks/` 与 `receipts/` 冻结"
+  ],
+  "stop_conditions": [
+    "若落地本卡需要改写任何历史卡（含补 revision）⇒ 停，报 `awaiting_approval`",
+    "若 owner 未定义 revision 签发路径 ⇒ 校验器不得上线（deadlock_guard）",
+    "若发现**其它**工具会写入授权性或身份字段（normalization / promotion / correction 任一）⇒ 停并登记冲突，不得自行冻结",
+    "若 payload 子集无法在不动历史卡的前提下定义 ⇒ 停",
+    "若出现「同一 task_id 两个 revision 同时活跃」⇒ 停，报 `awaiting_approval`",
+    "若 C-A1b-3 未被裁定而有人要求先实现 B-3 ⇒ 拒绝（B-3 前置未闭合）",
+    "若要求由 Hermes / Cursor / Perplexity 自行签发 revision ⇒ 拒绝",
+    "若要求由 Hermes 自行实施 C-A1b-3 的冻结改动（change_plan[7]）⇒ 拒绝：属施工，须签名卡 + Cursor。",
+    "若有人以卡上 `execution_authorized=True` 主张已获授权而缺签名件或 `authorized_revision` 不匹配 ⇒ 拒绝派发（gate_rule）。"
+  ],
+  "pending_owner_rulings": [
+    {
+      "id": "R-A1b-1",
+      "question": "C-A1b-3 如何处置：收编该工具进 revision 纪律（甲），还是冻结其写授权性字段的能力（乙）？",
+      "impact": "不裁定则 revision 语义不可声称闭合；B-3 无法启动"
+    },
+    {
+      "id": "R-A1b-2",
+      "question": "`authorization.expires_at`/`authorized_at` 变更（同一授权续期）是否必须生成新 revision？",
+      "impact": "immutable_field_table 的 ambiguous 项定案"
+    },
+    {
+      "id": "R-A1b-3",
+      "question": "owner 签发路径如何定义（谁签、签在哪、如何绑定 revision、如何撤销）？",
+      "impact": "未定义则校验器不得上线"
+    },
+    {
+      "id": "R-A1b-4",
+      "question": "是否允许对历史卡做一次受控、带 receipt 的 revision migration？",
+      "impact": "默认否；若做须独立任务 + 书面授权"
+    }
+  ],
+  "deblocking_role": {
+    "A_1b_is": "B-1「**可安全给出 eligible / 接入派发**」的解阻器（Perplexity 逐字）",
+    "unblocks": [
+      "B-1 正向 eligible 分支",
+      "B-3 replay-safe routing 的幂等键身份锚",
+      "授权与版本绑定（authorized_revision）"
+    ],
+    "does_not_unblock": "B-3 仍冻结，直至 revision 语义 + 历史/候选卡处置 + replay identity + owner 通道启用授权全部闭合",
+    "ordering": "实施序 A-1a → A-1b；**起草可并行**（本卡即为并行起草产物）。A-1b 实施完成后才评估 B-1 正向 eligible"
+  },
+  "frozen_facts": {
+    "note": "本卡起草期间以下对象逐字节未动，A-1b 实施时须保持",
+    "contract": {
+      "path": "control_plane/contracts/task_lifecycle_contract.json",
+      "sha256": "0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e",
+      "bytes": 3848,
+      "note": "A-1a 将改写它 ⇒ A-1b 的契约改动须在 A-1a 之后叠，且以其新哈希为基线"
+    },
+    "task_schema": {
+      "path": "control_plane/contracts/hermes_bridge_task.schema.json",
+      "sha256": "e65ca98693b07c898c642cbe01fb59d4b538395f7328c5d1e0845bbdcf92bd94",
+      "bytes": 7550
+    },
+    "metadata_correction_tool": {
+      "path": "control_plane/runtime/queue_lifecycle_metadata_correction.py",
+      "sha256": "325df1280625e6cbac1c6b3b02f104ac15813101fc26d5c9cd20e26fb985ccd9",
+      "bytes": 5360,
+      "lines": 148
+    },
+    "tasks_lane": {
+      "files": 27,
+      "note": "18 卡 + 其它；A-1b 零改写"
+    },
+    "receipts_lane": {
+      "files": 66,
+      "note": "A-1b 零改写"
+    }
+  },
+  "rollback": "单一文件回滚：恢复 contracts/ 两文件 + 删除新增校验器；**零张卡被改写 ⇒ 无卡级回滚需求**。因不落 tasks/、不含 authorization，本 DRAFT 回滚即删文件。",
+  "status_history": [
+    {
+      "at": "2026-09-27T21:05:00+08:00",
+      "from": null,
+      "to": "DRAFT_PROPOSAL (draft_rev 1)",
+      "by": "Hermes",
+      "note": "按 Perplexity 建议顺序第 2 步并行起草；吸收 owner R2 裁定；登记 4 项冲突（1 项须 owner 裁）与 4 项待裁点。未落 tasks/、未动契约、未改卡、无 authorization 块。"
+    },
+    {
+      "at": "2026-09-27T21:20:00+08:00",
+      "from": "DRAFT_PROPOSAL (draft_rev 1)",
+      "to": "DRAFT_PROPOSAL (draft_rev 2)",
+      "by": "Hermes",
+      "note": "同一起草遍内补 2 条实测事实（F-12 授权≠可派发；F-13 授权分布），未对外发出过 rev 1，故只递增不追溯。"
+    },
+    {
+      "at": "2026-09-27T21:40:00+08:00",
+      "from": "DRAFT_PROPOSAL (draft_rev 2)",
+      "to": "DRAFT_PROPOSAL (draft_rev 3)",
+      "by": "Hermes",
+      "note": "吸收 owner 四条裁定（R-A1b-1 乙 / R-A1b-2 不生成新 revision / R-A1b-3 采纳最小签发路径 / R-A1b-4 不迁移）；**起草期内自纠 C-A1b-5 循环依赖缺陷**（授权态字段移出 payload 子集，改外置签名件绑定）；change_plan 6→8。仍未落 tasks/、契约未动、无 authorization 块。"
+    }
+  ],
+  "authorization_binding_reference_model": {
+    "problem": "若把授权写进卡内并纳入内容哈希，则「授权」与「不可变身份」互相打架：授权是后发生的事件，卡内容哈希要求授权前已定稿。",
+    "resolution": "授权不进入 payload 子集；卡只持有**引用**（`authorization.authorization_ref`）+ **绑定**（`authorization.authorized_revision`）；权威签名件独立存 `control_plane/receipts/<task_id>_authorization_<revision>.md`，自身可哈希。",
+    "gate_rule": "派发前**必须**校验：签名件存在 ∧ 签名件 `authorized_revision` == 卡当前 `revision` ∧ 未过期。**卡上的 `execution_authorized` 字段降为 advisory/legacy，不得作为唯一判据。**",
+    "consequence_for_C_A1b_3": "一旦强制 gate_rule，`queue_lifecycle_metadata_correction.py` 即便把 `execution_authorized` 翻成 True，**也无法凭空生成匹配的签名件** ⇒ 该翻转**归于无效（inert）**。这就是选「乙：冻结」而非「甲：收编」的工程理由 —— 冻结只需停止写，绑定则让已发生的写**失去效力**，且无需改写历史卡。",
+    "legacy_note": "历史 4 张被翻转卡：**不改写**；在 B-1 下统一 `HOLD`（无 revision、无签名件）。"
+  },
+  "owner_rulings_incorporated": [
+    {
+      "id": "R-A1b-1",
+      "ruled": "乙 —— 冻结该工具写入授权性字段的能力，改为只报告",
+      "ruled_by": "owner（2026-09-27「按你的建议执行」）",
+      "landed": [
+        "C-A1b-3 handling 定为乙",
+        "change_plan[7] 新增冻结改动",
+        "并叠加 authorization_binding_reference_model ⇒ 已发生的翻转失去效力，无需改写历史卡"
+      ],
+      "note": "冻结动作**本身属施工**：须签名卡 + 枚举控制面后由 Cursor 执行；**Hermes 不自行动手**。"
+    },
+    {
+      "id": "R-A1b-2",
+      "ruled": "`authorization.expires_at`/`authorized_at` 变更**不生成新 revision**",
+      "ruled_by": "owner（同上）",
+      "landed": [
+        "两者移入 may_change_within_revision 且**不在 payload 子集内**",
+        "续期仍须 owner 亲签 + 追加 `authorization_history`"
+      ],
+      "note": "授权有效期关乎「何时」，不改变「授权做什么」。"
+    },
+    {
+      "id": "R-A1b-3",
+      "ruled": "采纳 Hermes 提议的最小签发路径",
+      "ruled_by": "owner（同上）",
+      "landed": "revision_authority.only_path 由「待 owner 定义」改写为具体规格（见下）",
+      "note": "deadlock_guard 解除条件已满足 ⇒ 校验器可在 A-1b 实施后上线。"
+    },
+    {
+      "id": "R-A1b-4",
+      "ruled": "**不做**历史卡 revision migration",
+      "ruled_by": "owner（同上）",
+      "landed": "legacy_handling.migration 定案为「不做」",
+      "note": "历史卡一律 `HOLD: revision_missing`；不受理任何回填请求。"
+    }
+  ]
+}

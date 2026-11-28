@@ -1,0 +1,110 @@
+{
+  "task_id": "POLARIS-P0-POLICY-ENGINE-V0",
+  "title": "Polaris P0: machine-executable policy engine v0",
+  "objective": "Implement a control-plane-only policy engine that classifies task cards into A/B/C/D risk classes and deterministically decides auto-execution, approval, executor eligibility, permitted paths/actions, and stop conditions.",
+  "objective_frozen_statement": "Implement a control-plane-only policy engine that classifies task cards into A/B/C/D risk classes and deterministically decides auto-execution, approval, executor eligibility, permitted paths/actions, and stop conditions.",
+  "status": "completed",
+  "bucket": "completed",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "execution_agent": "Perplexity",
+  "approval_class": "standard",
+  "priority": "P0",
+  "risk_class": "B",
+  "depends_on": [],
+  "allowed_paths": [
+    "control_plane/policies/",
+    "control_plane/runtime/",
+    "control_plane/contracts/",
+    "control_plane/receipts/",
+    "control_plane/tasks/",
+    "tests/"
+  ],
+  "allowed_actions": [
+    "read",
+    "create_control_plane_files",
+    "edit_within_allowed_paths",
+    "run_local_validation",
+    "write_receipts"
+  ],
+  "prohibited_domains": [
+    "holdings",
+    "trading",
+    "scoring_math",
+    "production_scheduling",
+    "publish_policy",
+    "production trading",
+    "broker execution",
+    "external capital movement",
+    "live order routing",
+    "portfolio mutation",
+    "production scheduling",
+    "scoring mathematics modification"
+  ],
+  "prohibited_actions": [
+    "execute trades",
+    "modify holdings",
+    "move capital",
+    "enable unrestricted shell execution",
+    "connect live broker APIs",
+    "change business-domain source-of-truth files"
+  ],
+  "required_deliverables": [
+    "Machine-readable A/B/C/D policy definition",
+    "Deterministic policy evaluator for task cards",
+    "Policy decision record schema",
+    "Validation coverage for permitted, approval-required, and denied tasks",
+    "Implementation/validation receipt"
+  ],
+  "acceptance": [
+    "Policy evaluation deterministically returns auto_execute, awaiting_approval, or denied for representative A/B/C/D cards.",
+    "A/B tasks inside declared allowed_paths and actions can be marked auto-executable without a manual card-selection step.",
+    "C/D tasks and protected domains cannot be auto-executed by the policy evaluator.",
+    "The implementation does not modify trading, holdings, scoring, market-data, or production-workflow facts."
+  ],
+  "status_authority": "kaka.execution_authorization",
+  "status_reason": "Policy Engine v0 delivered and locally validated: 10 policy tests, 36 state-machine tests, and deterministic B-class decision check passed.",
+  "status_updated_at": "2026-09-27T12:22:00+08:00",
+  "status_history": [
+    {
+      "status": "pending",
+      "previous_status": null,
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:18:00+08:00",
+      "reason": "Bundle created under explicit user authorization."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T12:19:19+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "executing",
+      "previous_status": "awaiting_approval",
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:19:00+08:00",
+      "reason": "User explicitly instructed start; protected-domain identifiers normalized to dispatcher vocabulary and task promoted atomically."
+    },
+    {
+      "status": "completed",
+      "previous_status": "executing",
+      "authority": "kaka.execution_authorization",
+      "at": "2026-09-27T12:22:00+08:00",
+      "reason": "Implementation receipt records successful validation and boundary confirmation."
+    }
+  ],
+  "id": "POLARIS-P0-POLICY-ENGINE-V0",
+  "updated_at": "2026-09-28T21:05:00+08:00",
+  "metadata_backfill": {
+    "at": "2026-09-28T21:05:00+08:00",
+    "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+    "reason": "Structural metadata backfill only; lifecycle and authorization facts unchanged.",
+    "id_backfill_20260928": {
+      "at": "2026-09-28T21:05:00+08:00",
+      "authority": "kaka.owner_decision_20260928_non_ppx_wrapup",
+      "reason": "Explicit id mirrored from existing task_id (value already authoritative; scanner fallback did the same)."
+    }
+  }
+}

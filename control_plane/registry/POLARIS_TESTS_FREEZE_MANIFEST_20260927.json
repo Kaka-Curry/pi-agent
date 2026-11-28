@@ -1,0 +1,118 @@
+{
+  "artifact_kind": "EVIDENCE_ONLY",
+  "purpose": "A-1a 施工期 tests/ 冻结基线",
+  "authority_verbatim": "tests施工前冻结",
+  "authority_arrival": "~/.hermes/logs/agent.log:12090 = 2026-09-27 20:55:58",
+  "frozen_at": "2026-09-27T20:57:30+08:00",
+  "root": "tests/",
+  "file_count": 17,
+  "total_bytes": 405023,
+  "combined_sha256": "b013bec50d2b905fbd9179139321e8482801bf93a889fe4bab31c5246216cfe7",
+  "latest_mtime_at_freeze": "2026-09-27T20:48:47+08:00",
+  "files": [
+    {
+      "path": "tests/fixtures/cta_lookup_frozen.csv",
+      "size": 7169,
+      "sha256": "2d3c011ace9a46e3ffdcb50579fd81d6cb18f3c2abb4bf6c94bbb8fe82d8ed7f",
+      "mtime": "2026-09-15T07:14:31+08:00"
+    },
+    {
+      "path": "tests/fixtures/monday_e_overrides_20260907.json",
+      "size": 1819,
+      "sha256": "12bf3f0d22c58da3347afa46b3cfa24454dde644adedccafe0a8075f5a38f343",
+      "mtime": "2026-09-13T10:59:32+08:00"
+    },
+    {
+      "path": "tests/fixtures/score_v2_weights_frozen.json",
+      "size": 358,
+      "sha256": "efb42b307deb29e0f657bda1b970a83eef97c4709e9be22db8eb61a2ed1e17ed",
+      "mtime": "2026-09-15T07:15:29+08:00"
+    },
+    {
+      "path": "tests/fixtures/scoring_snapshot.csv",
+      "size": 102826,
+      "sha256": "224d157354557ffcf9bb6709afd000b16fd31de5056459f4e47f6046b20da163",
+      "mtime": "2026-09-13T10:46:05+08:00"
+    },
+    {
+      "path": "tests/test_control_plane_legacy_running_lane_isolation.py",
+      "size": 16106,
+      "sha256": "eabf1526663998c0f529f41090930e9ce9fae4586f170989aedb0e6e8c181697",
+      "mtime": "2026-09-27T20:34:06+08:00"
+    },
+    {
+      "path": "tests/test_control_plane_state_machine.py",
+      "size": 23120,
+      "sha256": "1f6724689a72a58b7d505e68b0933ba96b340da37662ec203cc53a046b0c4ab4",
+      "mtime": "2026-09-27T20:32:44+08:00"
+    },
+    {
+      "path": "tests/test_factor_discovery_no_lookahead.py",
+      "size": 79192,
+      "sha256": "e5edfd3255e2441ae5129fa8551c9832a2867ac046bcfdf4489c7a05efb569c4",
+      "mtime": "2026-09-27T20:48:47+08:00"
+    },
+    {
+      "path": "tests/test_fix_c13_b_writer_provenance.py",
+      "size": 25714,
+      "sha256": "aeae1fcb0a6ad2c290bbb554c00faa567331e94f147d95d25e57939bd55c481f",
+      "mtime": "2026-09-23T12:02:08+08:00"
+    },
+    {
+      "path": "tests/test_hermes_dispatcher_bridge.py",
+      "size": 50083,
+      "sha256": "5fc7b2b06188ad3b3dd763e905d0acc00c951aa00460720feffe77f8f01cd09d",
+      "mtime": "2026-09-27T20:35:38+08:00"
+    },
+    {
+      "path": "tests/test_minute_no_lookahead.py",
+      "size": 14725,
+      "sha256": "b7662932620b607eeed7d79742bf0922acf4c45581e2191afbbc27865dbcf6b6",
+      "mtime": "2026-09-27T18:54:03+08:00"
+    },
+    {
+      "path": "tests/test_polaris_agent_slots_v1c.py",
+      "size": 5543,
+      "sha256": "d7c1c9b829acfee18f159f5833b66f4b329b77748eef27a647dbce11e8c841de",
+      "mtime": "2026-09-27T15:27:43+08:00"
+    },
+    {
+      "path": "tests/test_polaris_artifact_publish_contract.py",
+      "size": 6596,
+      "sha256": "eb8d2172a1680c33a14c9477d0b70116d0de423744a7de3216d7bd4e5fdad3d3",
+      "mtime": "2026-09-27T18:12:59+08:00"
+    },
+    {
+      "path": "tests/test_polaris_dynamic_read_model.py",
+      "size": 6531,
+      "sha256": "fa9670b0f474faa22005915dc584d2c11c75fa670d57c993a0415d8557e4f88c",
+      "mtime": "2026-09-27T18:12:01+08:00"
+    },
+    {
+      "path": "tests/test_polaris_executor_adapters.py",
+      "size": 15742,
+      "sha256": "552159c463be9fdbfc710a57a6d3ebb791722fb6704839990f6738d175cb2ab5",
+      "mtime": "2026-09-27T14:59:02+08:00"
+    },
+    {
+      "path": "tests/test_polaris_hermes_perplexity_bridge_e2e.py",
+      "size": 42007,
+      "sha256": "9c2e4c8033d222719f9a1cb92e6602abb9da8bc8fbc3ac33673cda0ed3820f85",
+      "mtime": "2026-09-27T20:32:52+08:00"
+    },
+    {
+      "path": "tests/test_polaris_policy_engine.py",
+      "size": 3700,
+      "sha256": "db6d10ac4a65e16a8af68a4d307b6ef634cf148f105337195b56f1ec4643a725",
+      "mtime": "2026-09-27T12:21:09+08:00"
+    },
+    {
+      "path": "tests/test_polaris_queue_runner.py",
+      "size": 3792,
+      "sha256": "c55493147af4fd58e4f46396bfa448bd2b74d0247db0f5102857fa656faadb03",
+      "mtime": "2026-09-27T14:59:10+08:00"
+    }
+  ],
+  "deviation_rule": "A-1a 施工期间 tests/ 任一文件 sha256 偏离本基线 ⇒ 立即停车并报 awaiting_approval（不得静默重取基线）",
+  "note": "本清单为该时刻静态快照；对照手段＝逐文件 sha256 比对，不依赖 mtime。"
+}

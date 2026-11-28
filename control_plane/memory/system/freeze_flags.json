@@ -1,0 +1,21 @@
+{
+  "updated_at": "2026-11-06 11:08:35 Asia/Shanghai",
+  "source": "grok_bot_seed_20261106",
+  "flags": {
+    "WRITE_PRIMARY": false,
+    "PLACE_ORDERS": false,
+    "AUTO_PROMOTE_WEIGHTS": 0,
+    "AUTO_PROMOTE_DRY_RUN": true,
+    "SOFT_RANK_RAISE_PRIMARY": false,
+    "H20_TRAINING": "frozen",
+    "GROUP_HEAD": "PAPER_ONLY",
+    "GNN_LIVE_PRODUCTION_READY": false,
+    "VALUATION_POOL_WRITES_PRIMARY": false,
+    "MEMORY_WRITES_SCORES_OR_WEIGHTS": false
+  },
+  "notes": [
+    "宪法可有 AUTO_PROMOTE 条文，但权重默认 0 + DRY_RUN；生产落权逐候选批准",
+    "估值 8h fail-open，不写主分",
+    "记忆层禁止写 score/weights/PRIMARY"
+  ]
+}

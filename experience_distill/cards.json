@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "audit_only": true,
+  "writes_main_chain": false,
+  "notes": "L1=本账户可核验事实；L2=系统 journal 聚合；L3 外部故事未入库。日期 YYYY-MM-DD。pnl_pct 为百分比。",
+  "cards": [
+    {
+      "id": "2026-08-10-301319-weiteou-overheat",
+      "outcome": "loss",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-10",
+        "symbol": "301319.SZ",
+        "name": "唯特偶",
+        "action": "hold",
+        "hold_days": null,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "8/10持仓时5日+38.86%，标为严重超涨；8/11已不在持仓"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "5日涨幅>30%仍持有"
+      },
+      "inference": {
+        "mechanism": ["chase_high"],
+        "what_they_thought": "材料主线还能涨",
+        "what_market_was_doing": "短线拥挤，超涨过滤应拦截新建/加仓"
+      },
+      "rule": {
+        "if_then": "IF 5日涨幅>30% THEN 不新建仓、不加仓",
+        "fails_when": "S3/S4且OQS≥75的主升健康结构，一刀切会踏空龙头",
+        "track": "veto"
+      },
+      "unknowns": ["卖出价与最终盈亏"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-10-300666-jiangfeng-overheat",
+      "outcome": "loss",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-10",
+        "symbol": "300666.SZ",
+        "name": "江丰电子",
+        "action": "hold",
+        "hold_days": null,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "8/10持仓时5日+41.44%，标为严重超涨；8/11已不在持仓"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "5日涨幅>30%仍持有"
+      },
+      "inference": {
+        "mechanism": ["chase_high"],
+        "what_they_thought": "靶材主线继续",
+        "what_market_was_doing": "短线拥挤"
+      },
+      "rule": {
+        "if_then": "IF 5日涨幅>30% THEN 不新建仓、不加仓",
+        "fails_when": "S3/S4且OQS≥75的主升健康结构",
+        "track": "veto"
+      },
+      "unknowns": ["卖出价与最终盈亏"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-11-300346-nanda-size",
+      "outcome": "scratch",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-11",
+        "symbol": "300346.SZ",
+        "name": "南大光电",
+        "action": "buy",
+        "hold_days": 2,
+        "pnl_pct": -2.64,
+        "max_dd_pct": null,
+        "quote": "稳健户买入500股@59.19，占该户约38.75%"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "扩散",
+        "structure": "材料/光刻胶方向一次开到接近四成仓"
+      },
+      "inference": {
+        "mechanism": ["size_too_big"],
+        "what_they_thought": "赛道对、一次给足",
+        "what_market_was_doing": "单票风险未按账户上限切开"
+      },
+      "rule": {
+        "if_then": "IF 单票市值/该户资产>25% THEN 不加仓，优先降到25%以下",
+        "fails_when": "账户总资金很小、最低手数已被迫超限（须在卡片注明）",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-11-late-fomo-leaders",
+      "outcome": "scratch",
+      "grade": "L1_own",
+      "sample_n": 2,
+      "facts": {
+        "date": "2026-08-11",
+        "symbol": "300502.SZ",
+        "name": "新易盛/东山精密",
+        "action": "hold",
+        "hold_days": 0,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "此前建议入手新易盛或东山精密未执行；次日问要不要补上"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "错过第一买点后考虑追涨补仓"
+      },
+      "inference": {
+        "mechanism": ["fomo", "theme_late"],
+        "what_they_thought": "没买到龙头会踏空",
+        "what_market_was_doing": "第一窗口已过，补涨=用更差价格买同一逻辑"
+      },
+      "rule": {
+        "if_then": "IF 已错过龙头第一买点且标的已大涨 THEN 不追高补涨",
+        "fails_when": "缩量回踩确认、情绪仍在扩散期、且未超涨",
+        "track": "veto"
+      },
+      "unknowns": ["当时价位与5日涨幅"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-10-to-11-overtrade",
+      "outcome": "scratch",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-11",
+        "symbol": null,
+        "name": "组合周转",
+        "action": "sell",
+        "hold_days": null,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "8/10晚间大换仓后，8/11再次大换仓（清一批、新开光库/日联/三环/南大/鼎龙/君正）"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "unknown",
+        "structure": "连续两个交易日大幅调仓"
+      },
+      "inference": {
+        "mechanism": ["overtrading"],
+        "what_they_thought": "组合要跟上新主线",
+        "what_market_was_doing": "高频换血抬交易成本、破坏周检纪律"
+      },
+      "rule": {
+        "if_then": "IF 本周已调仓≥2次或单次周转>30% THEN 本周不再为换血新开",
+        "fails_when": "灾难例外（跌停/破ATR）允许盘中卖，但不等于可以再开一篮子新仓",
+        "track": "veto"
+      },
+      "unknowns": ["精确周转率"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-11-300620-guangku-win",
+      "outcome": "win",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-11",
+        "symbol": "300620.SZ",
+        "name": "光库科技",
+        "action": "buy",
+        "hold_days": 2,
+        "pnl_pct": 10.84,
+        "max_dd_pct": null,
+        "quote": "8/11买入100股@283.6；8/13收盘314.33"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "扩散",
+        "structure": "光模块/器件方向新开"
+      },
+      "inference": {
+        "mechanism": ["mainline_probe"],
+        "what_they_thought": "补光模块弹性",
+        "what_market_was_doing": "两日顺风，样本=1，不能当可复制剧本"
+      },
+      "rule": {
+        "if_then": "IF 主线扩散且未超涨 THEN 可小仓试错（仍须过五层过滤）",
+        "fails_when": "高潮/期待期追高、或5日>15%仍加仓",
+        "track": "playbook"
+      },
+      "unknowns": ["买入时5日涨幅与L1状态"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-301377-dingtai-red",
+      "outcome": "loss",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": "301377.SZ",
+        "name": "鼎泰高科",
+        "action": "buy",
+        "hold_days": 0,
+        "pnl_pct": -5.83,
+        "max_dd_pct": -5.83,
+        "quote": "8/13买入100股@473；当日参考价445.44"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "unknown",
+        "structure": "PCB钻针龙头盘中新开，当日即回撤"
+      },
+      "inference": {
+        "mechanism": ["chase_high"],
+        "what_they_thought": "主线上游弹性",
+        "what_market_was_doing": "开仓当日即亏，尚未证伪逻辑，但禁止加仓摊薄"
+      },
+      "rule": {
+        "if_then": "IF 新开仓当日已亏 THEN 不加仓摊薄",
+        "fails_when": "L1从BEAR转BULL且底部反转≥3信号（RULE_YJ_1例外）",
+        "track": "veto"
+      },
+      "unknowns": ["买入时是否已处超涨区间"],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-600176-jushi-red",
+      "outcome": "loss",
+      "grade": "L1_own",
+      "sample_n": 1,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": "600176.SH",
+        "name": "中国巨石",
+        "action": "buy",
+        "hold_days": 0,
+        "pnl_pct": -4.38,
+        "max_dd_pct": -4.38,
+        "quote": "8/13买入300股@43.83；当日参考价41.91"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "unknown",
+        "structure": "玻纤/电子纱上游盘中新开"
+      },
+      "inference": {
+        "mechanism": ["chase_high"],
+        "what_they_thought": "AI PCB上游映射",
+        "what_market_was_doing": "开仓当日回撤，样本太短"
+      },
+      "rule": {
+        "if_then": "IF 新开仓当日已亏 THEN 不加仓摊薄",
+        "fails_when": "L1从BEAR转BULL且底部反转≥3信号",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-l2-distribution-bait",
+      "outcome": "loss",
+      "grade": "L2_system",
+      "sample_n": 8,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": null,
+        "name": "诱多出货板",
+        "action": "buy",
+        "hold_days": 1,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "journal: distribution_bait n=8 次日涨停率 0.0%"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "高换手连板/出货板"
+      },
+      "inference": {
+        "mechanism": ["distribution_bait"],
+        "what_they_thought": "涨停还能续",
+        "what_market_was_doing": "次日零兑现"
+      },
+      "rule": {
+        "if_then": "IF 主力标签=诱多出货板 THEN 不追次日",
+        "fails_when": "样本不足或标签误判；仍不得写回 score_v3",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-l2-fake-breakout",
+      "outcome": "loss",
+      "grade": "L2_system",
+      "sample_n": 14,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": null,
+        "name": "假突破板",
+        "action": "buy",
+        "hold_days": 1,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "journal: fake_breakout n=14 次日涨停率 0.0%"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "假突破"
+      },
+      "inference": {
+        "mechanism": ["fake_breakout"],
+        "what_they_thought": "突破将延续",
+        "what_market_was_doing": "次日零兑现"
+      },
+      "rule": {
+        "if_then": "IF 主力标签=假突破 THEN 不追次日",
+        "fails_when": "标签误判",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-l2-late-seal-trap",
+      "outcome": "loss",
+      "grade": "L2_system",
+      "sample_n": 17,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": null,
+        "name": "尾盘偷袭板",
+        "action": "buy",
+        "hold_days": 1,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "journal: late_seal_trap n=17 次日涨停率 0.0%"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "高潮",
+        "structure": "尾盘封板"
+      },
+      "inference": {
+        "mechanism": ["distribution_bait"],
+        "what_they_thought": "尾盘封板=资金认可",
+        "what_market_was_doing": "次日零兑现"
+      },
+      "rule": {
+        "if_then": "IF 主力标签=尾盘偷袭板 THEN 不追次日",
+        "fails_when": "标签误判",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-13-l2-prelimit-sniff",
+      "outcome": "loss",
+      "grade": "L2_system",
+      "sample_n": 120,
+      "facts": {
+        "date": "2026-08-13",
+        "symbol": null,
+        "name": "涨停嗅探",
+        "action": "buy",
+        "hold_days": 1,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "journal: prelimit 命中率 0.0%（0/120）；嗅探已暂停展示"
+      },
+      "setup": {
+        "regime_guess": "unknown",
+        "emotion_phase": "unknown",
+        "structure": "盘前嗅探"
+      },
+      "inference": {
+        "mechanism": ["theme_late"],
+        "what_they_thought": "嗅探分高=明日涨停",
+        "what_market_was_doing": "当前样本下零命中"
+      },
+      "rule": {
+        "if_then": "IF 板后嗅探未过晋升门 THEN 不按嗅探名单买入",
+        "fails_when": "命中率升至≥15%且样本≥40之后可再审（目前 blocked）",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    },
+    {
+      "id": "2026-08-23-l2-fire-sale-vs-logic-break",
+      "outcome": "scratch",
+      "grade": "L2_system",
+      "sample_n": 21,
+      "facts": {
+        "date": "2026-08-23",
+        "symbol": null,
+        "name": "fire_sale_vs_logic_break",
+        "action": "hold",
+        "hold_days": null,
+        "pnl_pct": null,
+        "max_dd_pct": null,
+        "quote": "Bian-He-Shue-Zhou 2015 NBER 25040：杠杆踩踏日被迫卖出放大跌幅；逻辑未坏的赢家不应在 cascade 里被清掉。EXECUTION_D：不为凑席位卖。"
+      },
+      "setup": {
+        "regime_guess": "CRASH",
+        "emotion_phase": "崩溃",
+        "structure": "fire_sale"
+      },
+      "inference": {
+        "mechanism": ["fire_sale"],
+        "what_they_thought": "大跌日必须减仓/清赢家换座位",
+        "what_market_was_doing": "杠杆清算交叉踩踏，好票也被砸"
+      },
+      "rule": {
+        "if_then": "IF L1=CRASH 且买逻辑未坏 THEN 不在踩踏日清赢家；IF 价涨钱走或主力持续大额流出 THEN 仍卖",
+        "fails_when": "硬风控单只-10%~-12%；或确认逻辑已坏",
+        "track": "veto"
+      },
+      "unknowns": [],
+      "discard": false
+    }
+  ]
+}

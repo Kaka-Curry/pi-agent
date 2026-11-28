@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-09-26T13:19:43+00:00",
+  "mode": "apply",
+  "inventory_source": "control_plane/runtime/queue_lifecycle_inventory.json",
+  "safe_autofix_candidates": [
+    {
+      "id": "20260923_control_plane_consistency_gate_review",
+      "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+      "reason": "completed_pending_history_candidate",
+      "normalized_status": "PENDING",
+      "bucket_from_path": "completed",
+      "task_mode": "READ_ONLY",
+      "execution_authorized": false
+    },
+    {
+      "id": "20260923_fix_c13_b_acceptance_review",
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+      "reason": "completed_pending_history_candidate",
+      "normalized_status": "PENDING",
+      "bucket_from_path": "completed",
+      "task_mode": "READ_ONLY",
+      "execution_authorized": false
+    },
+    {
+      "id": "20260923_fix_c13_b_hermes_proposal",
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "reason": "completed_pending_history_candidate",
+      "normalized_status": "PENDING",
+      "bucket_from_path": "completed",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false
+    },
+    {
+      "id": "20260923_fix_c13_b_proposal",
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+      "reason": "completed_pending_history_candidate",
+      "normalized_status": "PENDING",
+      "bucket_from_path": "completed",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false
+    }
+  ],
+  "skipped_error_tasks": [
+    {
+      "id": "20260926_polaris_control_panel_v1c_agent_slots",
+      "path": "control_plane/tasks/awaiting_approval/20260926_polaris_control_panel_v1c_agent_slots.json",
+      "reason": "requires_manual_decision_active_semantics",
+      "normalized_status": "PENDING",
+      "bucket_from_path": "awaiting_approval",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true
+    }
+  ],
+  "applied_fixes": [
+    {
+      "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+      "id": "20260923_control_plane_consistency_gate_review",
+      "before": {
+        "status": "pending",
+        "bucket": null,
+        "task_mode": "READ_ONLY",
+        "execution_authorized": false
+      },
+      "after": {
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true
+      }
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+      "id": "20260923_fix_c13_b_acceptance_review",
+      "before": {
+        "status": "pending",
+        "bucket": null,
+        "task_mode": "READ_ONLY",
+        "execution_authorized": false
+      },
+      "after": {
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true
+      }
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "id": "20260923_fix_c13_b_hermes_proposal",
+      "before": {
+        "status": "pending",
+        "bucket": null,
+        "task_mode": "PROPOSAL_ONLY",
+        "execution_authorized": false
+      },
+      "after": {
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true
+      }
+    },
+    {
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+      "id": "20260923_fix_c13_b_proposal",
+      "before": {
+        "status": "pending",
+        "bucket": null,
+        "task_mode": "PROPOSAL_ONLY",
+        "execution_authorized": false
+      },
+      "after": {
+        "status": "COMPLETED",
+        "bucket": "completed",
+        "task_mode": "EXECUTION_AUTHORIZED",
+        "execution_authorized": true
+      }
+    }
+  ],
+  "summary": {
+    "candidate_count": 4,
+    "skipped_error_count": 1,
+    "applied_fix_count": 4
+  }
+}

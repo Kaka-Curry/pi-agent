@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/runtime/polaris_dashboard.py", line 1826, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/runtime/polaris_dashboard.py", line 1814, in main
+    state = rebuild_artifacts()
+  File "/Users/kaka/stock 0518/adaptive_factor_search/control_plane/runtime/polaris_dashboard.py", line 1724, in rebuild_artifacts
+    raise RuntimeError('Artifact validation failed: ' + '; '.join(check['message'] for check in validation_report['checks'] if check['status'] == 'fail'))
+RuntimeError: Artifact validation failed: Controlled probe failure injected for publish-gate verification.

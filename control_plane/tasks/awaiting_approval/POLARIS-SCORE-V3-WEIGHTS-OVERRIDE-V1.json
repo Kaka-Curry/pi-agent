@@ -1,0 +1,303 @@
+{
+ "schema_version": "1.0",
+ "id": "POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1",
+ "task_id": "POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1",
+ "title": "score_v3 外层权重覆盖钩子：默认 None，完整管线仍跑 filter 与 risk",
+ "requested_by": "DSH",
+ "forwarded_by": "kaka",
+ "objective": "增加 set_v3_weights_override。默认 None。只有调用方显式传入时，blend 才使用替代的外层权重，并且其后的 factor filter 与 risk pipeline 照常执行。",
+ "objective_frozen_statement": "Add a default-None hook only. Production constants 0.45/0.15/0.40/0.00 stay. Default path score_v3 must be bitwise unchanged. This card does not run a weight experiment.",
+ "status": "awaiting_approval",
+ "bucket": "pending",
+ "task_mode": "PROPOSAL_ONLY",
+ "execution_authorized": false,
+ "execution_agent": "Cursor",
+ "dispatchable": false,
+ "approval_ceiling": "B",
+ "priority": "P2",
+ "risk_class": "B",
+ "project_root": "/Users/kaka/stock 0518/adaptive_factor_search",
+ "created_at": "2026-10-05T10:14:00+08:00",
+ "updated_at": "2026-10-05T10:14:00+08:00",
+ "needs_ranking_evidence": false,
+ "is_precondition_for": "设计窗权重 A/B。实验本身不在本卡，须另写预注册，由 DSH 在钩子落地后用场地脚本跑。判据仍是三件套，且取保守者。",
+ "waiver_note": "kaka 2026-10-05 豁免登记在 stock-selector/governance/evidence/evidence_waivers.yaml，waiver_id=W-0001-score-v3-design-window-venue。该豁免允许建设计窗 A/B 场地，不授权改生产权重，也不授权本卡自行开工。RANKSNAP 仍是 6/250，本钩子不替代 PIT 快照。",
+ "why_after_attribution": "POLARIS-SCORE-V3-ATTRIBUTION-V1 先落地。否则场地里权重臂和过滤扣减混在同一个 score_v3 里，复核时拆不开。",
+ "voided_prior_venue": {
+  "id": "venue_v1_skipped_downstream_stages",
+  "what_went_wrong": "第一版对照臂只重算了基础混合，跳过 apply_v3_factor_filter 与 apply_v3_risk_pipeline。差异主要来自少算了抑制项。该结果已作废。",
+  "do_not_cite_the_voided_returns": "作废的两只年化数字不写入本卡，避免被引用守卫当成证据。",
+  "required_behavior": "没有钩子时场地拒绝出 A/B，只做单臂描述。钩子落地后场地自行恢复 A/B，本卡不改场地脚本。"
+ },
+ "verified_anchors": [
+  {
+   "file": "scoring_common.py",
+   "symbol": "set_weights_override",
+   "lines": "155-161",
+   "note": "只覆盖 score_v2 内层。外层四通道没有同类钩子"
+  },
+  {
+   "file": "scoring_common.py",
+   "symbol": "_apply_weights_override",
+   "lines": "169-179",
+   "note": "默认 None = 生产路径零影响。见 :146-151 的前视自注"
+  },
+  {
+   "file": "scoring_v3.py",
+   "symbol": "blend_score_v3_components",
+   "lines": "185-204",
+   "note": "wl/wr/wv/wf 为 None 时读 V3_W_*"
+  },
+  {
+   "file": "scoring_config.py",
+   "symbol": "V3_W_*",
+   "lines": "38-41",
+   "note": "0.45 / 0.15 / 0.40 / 0.00。本卡一字不改"
+  },
+  {
+   "file": "scoring_v3.py",
+   "symbol": "apply_score_v3_columns",
+   "lines": "323-367",
+   "note": "生产路径：blend → filter → risk。钩子只能插在 blend 的 None 默认分支"
+  },
+  {
+   "file": "v3_factor_filter.py",
+   "symbol": "apply_v3_factor_filter",
+   "lines": "16"
+  },
+  {
+   "file": "v3_risk_controls.py",
+   "symbol": "apply_v3_risk_pipeline",
+   "lines": "129"
+  },
+  {
+   "file": "compare_v3_yesterday_today.py",
+   "symbol": "raw then final",
+   "lines": "124-126",
+   "note": "完整两段的最小样例"
+  },
+  {
+   "file": "scoring_v3.py",
+   "symbol": "_normalize_v3_weights",
+   "lines": "174-182",
+   "note": "ws<=0 时**静默**返回 0.25/0.25/0.25/0.25；负数且和>0 会被直接采用。故校验必须在钩子层做"
+  },
+  {
+   "file": "scoring_v3.py",
+   "symbol": "blend_score_v3_components regime 再分配",
+   "lines": "206-220",
+   "note": "freed>1e-9 时：(wl+wv)>0 → 推给 launch/rhythm；否则 → 经归一化流向 factor。本卡不得改此语义"
+  },
+  {
+   "file": "scoring_config.py",
+   "symbol": "V3_REVERSAL_REGIME_ENABLED",
+   "lines": "543",
+   "note": "运行期实测 True ⇒ 上面的再分配是活的，不是死代码"
+  }
+ ],
+ "allowed_paths": [
+  "scoring_v3.py",
+  "tests/",
+  "control_plane/receipts/"
+ ],
+ "targets": [
+  "scoring_v3.py",
+  "tests/test_v3_weights_override.py",
+  "control_plane/receipts/POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1_receipt.md"
+ ],
+ "change_plan": [
+  {
+   "n": 1,
+   "file": "scoring_v3.py",
+   "loc": "紧挨 blend_score_v3_components（:185）。不要改 scoring_config.py 的四个常量",
+   "do": "增加模块级 _V3_WEIGHTS_OVERRIDE = None，以及 set_v3_weights_override(weights|None) / get_v3_weights_override()。键只接受 launch、reversal、rhythm、factor。传 None 或空字典恢复默认。未知键忽略。传入后仍交给现有 _normalize_v3_weights，不另写一套归一化。",
+   "do_not": "不改 V3_W_*。不改 regime 把空出的权重推回 launch/rhythm 的那段（:206-220）。不改 clip。"
+  },
+  {
+   "n": 2,
+   "file": "scoring_v3.py",
+   "loc": "blend_score_v3_components :200-204",
+   "do": "仅当四个显式参数 wl/wr/wv/wf 都是 None，且 override 不是 None 时，用 override 填这四个数，再进入现有归一化。override 为 None 时，这四行与现在逐字等价。调用方已经传入显式权重时，override 不覆盖显式参数。 另加两条约束：①**校验在钩子层做** —— 非数/负数/全 0/和为 0 一律抛错或显式告警退回默认，**不得**交给 _normalize_v3_weights 静默兜底（它会把全 0 变成 0.25/0.25/0.25/0.25）；②**不得改 :206-220 的 regime 再分配语义**，且须在回执中说明该语义在 wl+wv==0 与 wl+wv>0 两种臂上不同。",
+   "do_not": "不在这里跳过 apply_v3_factor_filter 或 apply_v3_risk_pipeline。"
+  },
+  {
+   "n": 3,
+   "file": "tests/test_v3_weights_override.py",
+   "do": "三条：默认 None 时合成截面 score_v3 与补丁前逐位相同；override 设上之后 apply_score_v3_columns 仍调用 filter 与 risk（调用次数不得为 0）；测完必须把 override 设回 None。另断言四个 V3_W_* 常量未变。",
+   "do_not": "不用 2025-01-01 至 2026-09-30 的行情当夹具。不读两份冻结的历史分数文件。"
+  }
+ ],
+ "hook_contract": {
+  "function": "set_v3_weights_override",
+  "default": null,
+  "keys": [
+   "launch",
+   "reversal",
+   "rhythm",
+   "factor"
+  ],
+  "production_when_null": "读取 scoring_config.V3_W_*，数值 0.45/0.15/0.40/0.00",
+  "pipeline_after_blend": [
+   "apply_v3_factor_filter",
+   "apply_v3_risk_pipeline"
+  ],
+  "scope": "只加默认 None 的钩子，不含任何默认值改动",
+  "validation": {
+   "rule": "钩子层**自己**校验，不把校验责任推给 _normalize_v3_weights（它在 ws<=0 时静默返回 0.25/0.25/0.25/0.25，正是不要的行为）",
+   "reject": [
+    "非数（NaN / inf / 字符串）",
+    "任一权重为负",
+    "四个权重全为 0",
+    "和为 0（含正负相抵为 0）"
+   ],
+   "on_reject": "抛错，或显式告警后退回默认；**不得静默归一化**",
+   "on_accept": "校验通过后再交给现有 _normalize_v3_weights（不另写一套归一化）"
+  },
+  "regime_interaction": {
+   "fact": "V3_REVERSAL_REGIME_ENABLED = True（scoring_config.py:543，运行期实测 True）⇒ scoring_v3.py:206-220 的再分配是**活的**",
+   "branch_a": "freed > 1e-9 且 (wl+wv) > 0 ⇒ 释放的 reversal 权重按 wl:wv 比例推给 launch / rhythm",
+   "branch_b": "freed > 1e-9 且 (wl+wv) == 0 ⇒ 只设 wr = wr_eff，再整体归一化 ⇒ 释放的权重**流向 factor**",
+   "consequence": "wl+wv==0 的臂（例如纯 factor 臂 0/0.15/0/0.85）**不是纯权重变化**：它同时改变了 regime 机制的作用对象 ⇒ 与现行臂 0.45/0.15/0.40/0 做 A/B 时，差异无法归因到权重",
+   "mitigation": "A/B 必须做一次 reversal_regime=1.0 的受控对照（此时 freed==0，两分支等价），证明两臂只差权重；或在实验层禁止 wl+wv==0 的臂"
+  }
+ },
+ "tests_plan": [
+  {
+   "id": "T1",
+   "assert": "override 为 None 时，默认路径 score_v3 逐位不变（合成一日截面，array_equal）。",
+   "this_is_the_core": true
+  },
+  {
+   "id": "T2",
+   "assert": "override 为某一组和不为 1 的正数时，blend 使用归一化后的这组权重；apply_score_v3_columns 对 filter 与 risk 的调用次数都大于 0。"
+  },
+  {
+   "id": "T3",
+   "assert": "set_v3_weights_override(None) 之后再次与默认路径逐位相同。四个 V3_W_* 常量仍是 0.45/0.15/0.40/0.00。"
+  },
+  {
+   "id": "T4",
+   "assert": "显式传入 wl/wr/wv/wf 时，override 不盖过显式参数。"
+  },
+  {
+   "id": "T5",
+   "assert": "**全 0 override 必须被拒**：set_v3_weights_override({'launch':0,'reversal':0,'rhythm':0,'factor':0}) 必须抛错或显式告警后退回默认，**不得**静默变成 0.25/0.25/0.25/0.25。断言实现路径上不会出现等权臂。",
+   "note": "防『错输入不报错、只给出另一个答案』——本仓已抓到 6 起同类。scoring_v3.py:178-179 的兜底正是这种形状。"
+  },
+  {
+   "id": "T6",
+   "assert": "**负权重必须被拒**：任一键为负数（如 launch=-0.10，其余相加为正）必须抛错或显式告警；断言不会以负权重进入 blend。（_normalize_v3_weights 只在 ws<=0 时兜底，负数且和>0 会被直接采用。）",
+   "note": "同上。"
+  },
+  {
+   "id": "T7",
+   "assert": "**regime 受控对照**：对同一合成截面，分别用 (a) 现行权重 0.45/0.15/0.40/0 与 (b) 一个 wl+wv==0 的臂（如 0/0.15/0/0.85），在 reversal_regime 显式传 1.0（freed==0）时跑一次，断言两臂差异**只来自权重**；再把 regime 交回默认（启用再分配）跑一次，并把两次差异一起写进回执。若不做该对照，则必须在回执中声明该臂的 regime 再分配去向与现行臂不同、因此不可直接归因。",
+   "note": "这是把『wl+wv==0 的臂不是纯权重变化』变成可核验的条件，而不是靠实验者记得。"
+  }
+ ],
+ "acceptance": [
+  "T1 必须通过：默认路径 score_v3 逐位不变",
+  "T2-T4 通过，且 T2 证明 filter 与 risk 没有被跳过",
+  "scoring_config.py 的四个 V3_W_* 字节级不改（回执给出该文件 sha256 前后相同）",
+  "回执含逐文件 sha256、前后像对照、测试原始输出、每条 stop_condition 的核查结果",
+  "回执路径 control_plane/receipts/POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1_receipt.md",
+  "本卡不出任何 A/B 收益数字",
+  "T5–T7 通过：全 0 与负权重被拒（不得静默等权）、regime 受控对照已完成或已声明不可归因"
+ ],
+ "non_goals": [
+  "不改生产默认权重 0.45/0.15/0.40/0.00",
+  "不改 blend 公式、归一化、regime 乘数、clip 边界、阈值、管线阶段顺序",
+  "不在本卡做任何权重实验或 A/B。实验属 DSH，且须先有预注册",
+  "不用 2025-01-01 至 2026-09-30 做评估或选参",
+  "不读、不拼接、不引用 data/rec_backfill_topN.csv 与 output/paper_ab_picks.csv",
+  "不改场地脚本",
+  "不碰 holdings / trading / production_scheduling / publish_policy",
+  "不移动、不删除 lane 文件；不修 cron / launchd",
+  "不引用已作废场地的收益数字"
+ ],
+ "stop_conditions": [
+  "默认路径 score_v3 任何一位变化 → 停，回滚",
+  "四个 V3_W_* 常量任一改动 → 停，回滚",
+  "实现方式是只重算 blend、不跑 filter 与 risk → 停（这就是已作废的 venue_v1）",
+  "执行中打开 data/rec_backfill_topN.csv 或 output/paper_ab_picks.csv → 停",
+  "在本卡里跑权重实验、写出年化/回撤/t → 停",
+  "用 2025-01-01 至 2026-09-30 的数据验收 → 停",
+  "authorization.protected_domain_opened.scoring_math 不是 true，或 scope 与「只加默认 None 的钩子，不含任何默认值改动」不一致 → 停",
+  "POLARIS-SCORE-V3-ATTRIBUTION-V1 回执不存在或其 T1 未过 → 停，不拿本钩子出 A/B",
+  "本卡仍是 pending / PROPOSAL_ONLY / execution_authorized=false 时有人改 scoring_v3.py → 停",
+  "发现全 0 override 被静默变成 0.25/0.25/0.25/0.25（或负权重被接受）→ 停，先补钩子层校验"
+ ],
+ "prohibited_domains": [
+  "holdings",
+  "trading",
+  "production_scheduling",
+  "publish_policy"
+ ],
+ "blocking_preconditions": [
+  {
+   "id": "scoring_math_domain",
+   "status": "closed_until_owner_opens",
+   "requirement": "受保护域 scoring_math 需 kaka 显式打开",
+   "protected_domain_opened": false,
+   "scope_when_opened": "只加默认 None 的钩子，不含任何默认值改动"
+  },
+  {
+   "id": "attribution_first",
+   "status": "open",
+   "requirement": "POLARIS-SCORE-V3-ATTRIBUTION-V1 的回执已在 control_plane/receipts/，且该回执的 T1（score_v3 逐位不变）为通过。未完成前本钩子不得被用来出 A/B。"
+  }
+ ],
+ "authorization_template": {
+  "controller_id": "polaris-controller",
+  "authorized_by": "<kaka 填写。起草人不得填写>",
+  "authorization_ref": "<control_plane/active/ 或 control_plane/queue/ready/ 下提及本 task_id 的文书>",
+  "authorized_at": "<kaka 填写>",
+  "expires_at": "<kaka 填写>",
+  "approval_class": "B",
+  "task_mode": "EXECUTION_AUTHORIZED",
+  "execution_authorized": true,
+  "protected_domain_opened": {
+   "scoring_math": false,
+   "scope": "只加默认 None 的钩子，不含任何默认值改动"
+  },
+  "note": "kaka 授权时把 protected_domain_opened.scoring_math 改为 true，scope 保持上面这句。然后才把 status/bucket 改为 ready、task_mode 改为 EXECUTION_AUTHORIZED、execution_authorized 改为 true。未改之前本模板不是授权。"
+ },
+ "authorization": null,
+ "expected_receipt_path": "control_plane/receipts/POLARIS-SCORE-V3-WEIGHTS-OVERRIDE-V1_receipt.md",
+ "rollback": "删除 set_v3_weights_override 与 _V3_WEIGHTS_OVERRIDE，恢复 blend :200-204 为直接读取 V3_W_*。scoring_config.py 不应有差异。按写前 sha256 还原 scoring_v3.py。",
+ "provenance": {
+  "source": "DSH 2026-10-05 任务包，由 kaka 交给 Cursor 起草",
+  "drafted_as": "PROPOSAL_ONLY",
+  "not_an_authorization": true,
+  "depends_on": "POLARIS-SCORE-V3-ATTRIBUTION-V1"
+ },
+ "status_authority": "dispatcher.validation",
+ "status_reason": "prohibited_domains must include all protected production domains",
+ "status_updated_at": "2026-10-05T10:18:17+08:00",
+ "status_history": [
+  {
+   "status": "awaiting_approval",
+   "previous_status": "pending",
+   "authority": "dispatcher.validation",
+   "at": "2026-10-05T10:18:17+08:00",
+   "reason": "prohibited_domains must include all protected production domains"
+  }
+ ],
+ "prior_art_same_flaw": {
+  "file": "backtest_board_specific_weights.py",
+  "self_declared_scope": "跳过 risk_controls / fund_v3 / cta_blend 等重层；无择时/无手续费；直接从因子面板计算 v3 组件分",
+  "why_unsuitable": "与已作废的 venue_v1_skipped_downstream_stages 同类：跳过下游阶段 ⇒ 与生产口径不可比；且它**自己重算组件分**，属第二套实现",
+  "artifact_check": "output/backtest_board_compare_metrics.csv 与 output/backtest_board_compare_report.md **均不存在** ⇒ 未产出结论，**无需登记污染**（核实于 2026-10-05）",
+  "reference_check": "全仓引用它的只有它自己与 FILE_INDEX.md",
+  "rule": "在 P2 落地前，**禁止**据该脚本的任何输出谈权重；P2 落地后若要复用，必须改为消费 set_v3_weights_override 并跑完整管线（属另一张卡，不塞进 P2）"
+ },
+ "naming_warning": "output/ml_weight_scan*.csv 扫的是 **ML 融合的单个标量权重**（基线 0.35，对应 ML_MODEL_FUSION α=0.65/γ=0.35），与本卡的外层四通道是两套东西，引用勿混。",
+ "override_manifest_requirement": {
+  "rule": "任何用到本钩子的实验，其产物 manifest 必须落盘运行期的 get_v3_weights_override() 实际值与 V3_REVERSAL_REGIME_ENABLED；否则同一张结果表在开关变化后会被误读",
+  "fields": [
+   "get_v3_weights_override()（未设置时为 null）",
+   "V3_REVERSAL_REGIME_ENABLED",
+   "V3_W_LAUNCH / V3_W_REVERSAL / V3_W_VOLUME_RHYTHM / V3_W_FACTOR 的实测值"
+  ]
+ }
+}

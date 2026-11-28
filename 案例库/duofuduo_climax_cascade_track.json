@@ -1,0 +1,176 @@
+{
+  "case_id": "duofuduo_climax_cascade_202607",
+  "name": "高潮派发瀑布反抽",
+  "ts_code": "002407.SZ",
+  "symbol_name": "多氟多",
+  "status": "review_active",
+  "created": "2026-07-27",
+  "case_type": "risk_and_rebound_review",
+  "thesis": "缩量连板高潮 → 天量滞涨派发 → 瀑布杀跌 → 恐慌底深V → 反抽涨停（非主升二波）",
+  "promote_to_engine": false,
+  "phases": {
+    "accelerate": {
+      "label": "主升加速",
+      "start": "2026-06-11",
+      "end": "2026-06-24",
+      "note": "间断涨停推升至44附近"
+    },
+    "climax_distribute": {
+      "label": "高潮派发",
+      "start": "2026-06-29",
+      "end": "2026-07-02",
+      "triple_limit_up": true,
+      "swing_high": 57.5,
+      "climax_amount_yi": 206.8,
+      "note": "6/29-7/1三连板；7/2天量207亿滞涨出货"
+    },
+    "cascade": {
+      "label": "瀑布杀跌",
+      "start": "2026-07-03",
+      "end": "2026-07-20",
+      "limit_downs": [
+        "2026-07-03",
+        "2026-07-13",
+        "2026-07-20"
+      ],
+      "note": "连续跌停/长阴，高点回撤过半"
+    },
+    "panic_bottom": {
+      "label": "恐慌底",
+      "date": "2026-07-21",
+      "low": 25.49,
+      "close": 30.13,
+      "day_ret": 0.071,
+      "note": "深V收盘位极强"
+    },
+    "rebound": {
+      "label": "反抽",
+      "start": "2026-07-21",
+      "first_limit_up": "2026-07-27",
+      "close_on_lu": 33.57,
+      "status": "active",
+      "note": "仅收复瀑布约25%；仍失MA60"
+    }
+  },
+  "rules": {
+    "confirm": {
+      "type": "close_above",
+      "price": 41.49,
+      "desc": "收盘>Fib50 → 才讨论第二段行情（仍不自动升格主线选股）"
+    },
+    "strengthen": {
+      "type": "close_above",
+      "price": 37.72,
+      "desc": "收盘>Fib61.8/近MA60 → 反抽升级为趋势修复观察"
+    },
+    "warn": {
+      "type": "close_below",
+      "price": 28.12,
+      "desc": "收盘<7/20收盘 → 预警"
+    },
+    "fail": {
+      "type": "close_below",
+      "price": 25.49,
+      "desc": "收盘<7/21低 → 反抽失败"
+    }
+  },
+  "fib_ref": {
+    "peak": 57.5,
+    "trough": 25.49,
+    "fib382": 45.27,
+    "fib50": 41.49,
+    "fib618": 37.72
+  },
+  "system_lesson": {
+    "sold_on": "2026-07-27",
+    "reason_old": "非算力主线 / r10<-20%且失MA60",
+    "rh_on_20260724": 5,
+    "should_have": "持股待涨 defer sell",
+    "outcome": "当日涨停+10%"
+  },
+  "screening_checklist_draft": [
+    "高潮预警：近5日≥2涨停且bias_ma20≥+25%，叠加天量滞涨→减仓",
+    "瀑布识别：高潮后跌停且无法收复前低→出货下跌非洗盘",
+    "反抽观察：高点回撤≥40% + 深V收盘位≥85% + RH≥5→可持股待涨",
+    "反抽升级：收盘站上Fib61.8/MA60前不加杠杆；站上Fib50才谈第二段",
+    "禁止：把本案模板与德石三部曲混用为主升选股"
+  ],
+  "logs": [
+    {
+      "asof": "2026-07-27",
+      "close": 33.57,
+      "ret_1d": 0.0999,
+      "score_v3": 0.47800940141143633,
+      "rank_today_v3": 36.0,
+      "rh_score": 8,
+      "vs_swing_high_pct": -41.62,
+      "vs_shakeout_low_pct": 31.7,
+      "flag": "rebound_watching",
+      "note": "观察中；距确认闸 -19.09%"
+    },
+    {
+      "asof": "2026-07-28",
+      "close": 34.2,
+      "ret_1d": 0.0188,
+      "flag": "rebound_watching",
+      "note": "涨停次日续强"
+    },
+    {
+      "asof": "2026-07-29",
+      "close": 31.99,
+      "ret_1d": -0.0646,
+      "flag": "rebound_watching",
+      "note": "反抽回吐；验证反抽非主升"
+    },
+    {
+      "asof": "2026-07-27",
+      "close": 33.57,
+      "ret_1d": 0.0999,
+      "score_v3": 0.47800940141143633,
+      "rank_today_v3": 36.0,
+      "rh_score": 8,
+      "vs_swing_high_pct": -41.62,
+      "vs_shakeout_low_pct": 31.7,
+      "flag": "rebound_watching",
+      "note": "观察中；距确认闸 -19.09%"
+    },
+    {
+      "asof": "2026-07-29",
+      "close": 31.99,
+      "ret_1d": -0.0646,
+      "score_v3": null,
+      "rank_today_v3": null,
+      "rh_score": 6,
+      "vs_swing_high_pct": -44.37,
+      "vs_shakeout_low_pct": 25.5,
+      "flag": "rebound_watching",
+      "note": "观察中；距确认闸 -22.90%"
+    },
+    {
+      "asof": "2026-07-31",
+      "close": 31.44,
+      "ret_1d": 0.0288,
+      "score_v3": 0.43481367169234064,
+      "rank_today_v3": 47.0,
+      "rh_score": 6,
+      "vs_swing_high_pct": -45.32,
+      "vs_shakeout_low_pct": 23.34,
+      "flag": "rebound_watching",
+      "note": "观察中；距确认闸 -24.22%"
+    },
+    {
+      "asof": "2026-08-17",
+      "close": 39.19,
+      "ret_1d": 0.0008,
+      "score_v3": 0.22747397270961678,
+      "rank_today_v3": 157.0,
+      "rh_score": 6,
+      "vs_swing_high_pct": -31.84,
+      "vs_shakeout_low_pct": 53.75,
+      "flag": "strengthen_repair",
+      "note": "收盘 39.19 > 强化闸 37.72 → 趋势修复观察"
+    }
+  ],
+  "doc": "案例库/多氟多_高潮瀑布反抽_复盘.md",
+  "updated": "2026-08-17 22:10"
+}

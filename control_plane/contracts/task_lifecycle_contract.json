@@ -1,0 +1,243 @@
+{
+  "contract_version": "2026-09-27",
+  "supersedes": {
+    "contract_version": "2026-09-26",
+    "sha256": "0b873e8678c73841f47ed10219e6fe0b6810e28706f46d504f716206ce5bb40e",
+    "bytes": 3848,
+    "reason": "A-1a executing canonicalization: `executing` becomes the sole active/canonical/writable internal status; `running` is demoted to a legacy readonly detection input."
+  },
+  "authority": "owner-authorized (A-1a minimal execution authorization, 2026-09-27)",
+  "enforcement_status": "effective",
+  "scope": "control_plane task lifecycle governance contract",
+  "sources": {
+    "governance_doc": "control_plane/governance/QUEUE_LIFECYCLE_GOVERNANCE.md",
+    "queue_readme": "control_plane/queue/README.md",
+    "consistency_checker": "control_plane/check_task_archive_consistency.py",
+    "admission_checker": "control_plane/check_task_admission_readonly.py",
+    "lane_policy": "control_plane/policies/polaris_dispatch_lane_policy_v0.json"
+  },
+  "canonical_statuses": [
+    "pending",
+    "executing",
+    "completed",
+    "awaiting_approval",
+    "failed"
+  ],
+  "active_statuses": [
+    "executing"
+  ],
+  "writable_statuses": [
+    "executing"
+  ],
+  "terminal_statuses": [
+    "completed",
+    "awaiting_approval",
+    "failed"
+  ],
+  "legacy_statuses": [
+    "running"
+  ],
+  "legacy_status_policy": {
+    "running": {
+      "class": "legacy-readonly-input",
+      "writable": false,
+      "canonical_equivalent": "executing",
+      "detection_input_only": true,
+      "note": "recognized so historical artifacts can be detected and reported; never a canonical write target"
+    }
+  },
+  "held_statuses": {
+    "ready": {
+      "admission": "HOLD",
+      "unresolved": true,
+      "unresolved_reason": "ready_view_admission_undecided_pending_owner_ruling_on_the_l3a_boundary",
+      "finding_code": "admission_held_unresolved",
+      "durable": false,
+      "scope": "A-1a transition period; this is a transition-period rule, not a durable lifecycle fact",
+      "never_becomes_active_without": "the authorized, bridge-verified controlled dispatcher path",
+      "note": "a non-canonical live status is HELD with an explicit unresolved reason and surfaced separately; it is never silently downgraded to a plain warning"
+    }
+  },
+  "canonicalization": {
+    "canonical_active_status": "executing",
+    "canonical_writer": "control_plane/runtime/polaris_queue_runner.py",
+    "canonical_status_writer_authority": "the authorized, bridge-verified controlled dispatcher path",
+    "legacy_wire_exception": {
+      "wire_token": "running",
+      "allowed": true,
+      "scope": "explicitly named boundary adapters only",
+      "must_preserve_canonical_value": true,
+      "may_write_task_card_receipt_lane_or_active_set": false,
+      "note": "a boundary adapter that must emit the legacy wire token `running` carries the internal canonical value `executing` alongside it"
+    },
+    "reverse_mapping": {
+      "executing_to_running": "forbidden-unconditionally",
+      "note": "no internal model may map `executing` back onto `running` unconditionally"
+    },
+    "internal_normalization": {
+      "ACTIVE": "executing",
+      "EXECUTING": "executing",
+      "RUNNING": "executing",
+      "IN_PROGRESS": "executing"
+    },
+    "external_contract_change_requires_approval": true,
+    "stop_rule": "if the compatibility strategy would require changing an external protocol, the queue directory layout, an external consumer or runtime routing, stop and report awaiting_approval"
+  },
+  "status_bucket_mapping": {
+    "pending": "pending",
+    "executing": "executing",
+    "completed": "completed",
+    "awaiting_approval": "awaiting_approval",
+    "failed": "failed",
+    "running": "running"
+  },
+  "status_bucket_mapping_legacy_identity": {
+    "running": "running"
+  },
+  "derived_scheduler_views": {
+    "inbox": {
+      "durable_status": false,
+      "maps_to": "pre-normalization intake"
+    },
+    "ready": {
+      "durable_status": false,
+      "maps_to": "dispatchable subset of pending"
+    },
+    "executing": {
+      "durable_status": true,
+      "maps_to": "executing",
+      "canonical": true,
+      "writer": "control_plane/runtime/polaris_queue_runner.py"
+    },
+    "running": {
+      "durable_status": true,
+      "maps_to": "running",
+      "canonical": false,
+      "legacy": true,
+      "readonly": true,
+      "canonical_equivalent": "executing"
+    },
+    "completed": {
+      "durable_status": true,
+      "maps_to": "completed"
+    },
+    "failed": {
+      "durable_status": true,
+      "maps_to": "failed"
+    }
+  },
+  "allowed_transitions": {
+    "pending": [
+      "executing",
+      "running",
+      "awaiting_approval",
+      "failed",
+      "completed"
+    ],
+    "executing": [
+      "completed",
+      "failed",
+      "awaiting_approval",
+      "pending"
+    ],
+    "running": [
+      "completed",
+      "failed",
+      "awaiting_approval",
+      "pending"
+    ],
+    "awaiting_approval": [
+      "pending",
+      "executing",
+      "running",
+      "failed"
+    ],
+    "failed": [
+      "pending",
+      "executing",
+      "running"
+    ],
+    "completed": []
+  },
+  "allowed_transitions_legacy_keys": [
+    "running"
+  ],
+  "disallowed_terminal_reopens": {
+    "completed": [
+      "pending",
+      "executing",
+      "running",
+      "failed"
+    ]
+  },
+  "write_authority": {
+    "task.status": "controlled dispatcher path only while active; otherwise audited admin repair path",
+    "status_authority": "the authorized, bridge-verified controlled dispatcher path (canonical status writer); a receipt records evidence only",
+    "receipt_writer": "evidence only: may not create, rewrite or reopen the `executing` status",
+    "authority_source_note": "neither the bridge nor the dispatcher is a source of owner authority; authority remains in task cards and policy files",
+    "status_history": "dispatcher or approved admin repair path",
+    "directory_bucket": "dispatcher archival path or audited admin repair path",
+    "execution_authorized": "human or governance approval authority",
+    "reassignment": "dispatcher with explicit operator intent or human operator"
+  },
+  "approval_boundary": {
+    "execution_authorized": "approval gate fact indicating whether execution is currently allowed",
+    "awaiting_approval": "lifecycle state indicating the next state-advancing step is blocked on explicit approval",
+    "rules": [
+      "pending may still have execution_authorized=false without entering awaiting_approval",
+      "approval grant changes dispatch eligibility but does not prove completion",
+      "approval denial may return task to pending or move it to failed depending on governance outcome",
+      "A-1a transition rule: while A-1a is in effect a card in the `ready` view is HELD with an explicit unresolved reason and is not admitted; this is a transition-period rule, not a durable lifecycle fact",
+      "a card in the `ready` view is not an active execution status and never becomes one without the controlled dispatcher path"
+    ]
+  },
+  "checker_alignment": {
+    "canonical_dirs": [
+      "pending",
+      "ready",
+      "executing",
+      "running",
+      "completed",
+      "awaiting_approval",
+      "failed"
+    ],
+    "legacy_dirs": [
+      "running"
+    ],
+    "terminal_set": [
+      "completed",
+      "awaiting_approval",
+      "failed"
+    ],
+    "audited_issue_types": [
+      "missing_directory",
+      "invalid_json",
+      "missing_status",
+      "directory_status_mismatch",
+      "terminal_directory_nonterminal_card_status",
+      "nonterminal_directory_terminal_card_status",
+      "missing_dispatcher_receipt",
+      "dispatcher_receipt_missing_status",
+      "card_receipt_status_mismatch",
+      "directory_receipt_status_mismatch",
+      "legacy_status_in_use",
+      "legacy_status_mismatch"
+    ],
+    "derived_views": [
+      "tasks",
+      "manual_review_tasks",
+      "auto_resolvable_tasks",
+      "findings"
+    ]
+  },
+  "normalization_rules": [
+    "task.status is the canonical lifecycle fact",
+    "directory bucket should mirror task.status and is auditable for drift",
+    "ready is a derived scheduler eligibility view over pending tasks",
+    "receipts and status_history are stronger evidence than raw directory placement",
+    "internal normalization maps the legacy inputs ACTIVE / EXECUTING / RUNNING / IN_PROGRESS onto the canonical status `executing`",
+    "`running` survives only as a legacy readonly detection input and as a named boundary-adapter wire exception",
+    "no internal model may map `executing` back onto `running` unconditionally",
+    "no receipt, report, generator or adapter may write the active set, a task card, a receipt or a lane directory"
+  ]
+}

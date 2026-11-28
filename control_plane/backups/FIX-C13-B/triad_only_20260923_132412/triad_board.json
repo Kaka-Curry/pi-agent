@@ -1,0 +1,51 @@
+{
+  "asof": "2026-09-22T20:30:09+08:00",
+  "signal_date": "2026-09-22",
+  "l1": {
+    "trade_date": "2026-09-22",
+    "state": "BEAR",
+    "position_factor": 0.5,
+    "sse_close": 3952.1
+  },
+  "ml": {
+    "retrain_time": "2026-08-29T15:38:25.443896",
+    "train_end": "2026-09-14",
+    "walk_forward_ic": 0.039687502806091485,
+    "shap_walk_forward_ic": -0.02184228279914982,
+    "fullmarket_ic": 0.0101625,
+    "n_rows": 141473,
+    "overlap_in_top10": 0
+  },
+  "paper": {
+    "n_5d": 5,
+    "pick5d_baseline": 0.032472094829515005,
+    "hit5d_baseline": 0.7342857142857143,
+    "pick5d_ml": null,
+    "pick5d_v3ml": null,
+    "best_arm": "experiment_v3",
+    "best_pick5d": 0.06151484748512204,
+    "baseline_is_best": false
+  },
+  "targets": {
+    "stretch_live_monthly": 0.2,
+    "mid_live_monthly": 0.08,
+    "promote_ic": 0.04,
+    "paper_window_days": 10,
+    "paper_min_n": 8
+  },
+  "gates": {
+    "promote_ml": false,
+    "switch_arm": false,
+    "write_hermes": false
+  },
+  "roles": {
+    "xiao7": "orchestrator_gate",
+    "dsh": "audit_ml_experiment",
+    "workbuddy": "intraday_event_watch"
+  },
+  "this_week": [
+    "维持生产 baseline，不写 Hermes 提案",
+    "ML 继续透镜；WF IC 未到 0.04 晋升线",
+    "周一收盘后刷新 L1 数据源并确认 paper_ab 三件套仍在 output/ 根目录"
+  ]
+}

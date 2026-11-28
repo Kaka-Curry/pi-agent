@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-09-27T17:39:01+08:00",
+  "overall_status": "pass",
+  "summary": "All artifact validation checks passed.",
+  "check_count": 7,
+  "failure_count": 0,
+  "checks": [
+    {
+      "id": "future_adapter_schema_awareness",
+      "severity": "error",
+      "status": "pass",
+      "message": "Future adapter slots preserve schema source, inventory source, metadata scope, and schema-aware labels.",
+      "evidence_path": "control_plane/contracts/agent_slot_schema_contract.json",
+      "remediation": "Restore schema-aware slot summary/handoff/capability details before publishing artifacts."
+    },
+    {
+      "id": "health_payload_integrity",
+      "severity": "error",
+      "status": "pass",
+      "message": "Health payload includes overall_status.",
+      "evidence_path": "tests/.tmp_polaris_dynamic_read_model/polaris_dashboard.health.json",
+      "remediation": "Ensure build_health returns a complete health payload before staging artifacts."
+    },
+    {
+      "id": "state_health_match",
+      "severity": "error",
+      "status": "pass",
+      "message": "state.health matches staged health payload.",
+      "evidence_path": "tests/.tmp_polaris_dynamic_read_model/polaris_dashboard.state.json",
+      "remediation": "Rebuild state and health from the same in-memory payload before publish."
+    },
+    {
+      "id": "static_html_template_resolution",
+      "severity": "error",
+      "status": "pass",
+      "message": "Static HTML has no unreplaced server-side template tokens.",
+      "evidence_path": "tests/.tmp_polaris_dynamic_read_model/polaris_dashboard.static.html",
+      "remediation": "Replace or remove dangling template tokens before publish."
+    },
+    {
+      "id": "static_html_required_panels",
+      "severity": "error",
+      "status": "pass",
+      "message": "Static HTML contains required dashboard panels and governance cues.",
+      "evidence_path": "tests/.tmp_polaris_dynamic_read_model/polaris_dashboard.static.html",
+      "remediation": "Restore the missing panel or governance cue in render_html before publish."
+    },
+    {
+      "id": "investment_workspace_status",
+      "severity": "error",
+      "status": "pass",
+      "message": "investment_workspace remains authority_guarded.",
+      "evidence_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+      "remediation": "Restore authority-aware read-only boundary if investment workspace status drifts."
+    },
+    {
+      "id": "investment_workspace_blocklist",
+      "severity": "error",
+      "status": "pass",
+      "message": "investment_workspace blocked_source_count=3.",
+      "evidence_path": "control_plane/runtime/runtime_data_surface_inventory.json",
+      "remediation": "Keep deny-by-default investment sources visible in the blocklist summary."
+    }
+  ]
+}

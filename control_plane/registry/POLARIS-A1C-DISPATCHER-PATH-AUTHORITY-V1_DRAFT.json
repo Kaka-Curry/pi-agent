@@ -1,0 +1,251 @@
+{
+  "artifact_kind": "TASK_CARD_DRAFT",
+  "task_id": "POLARIS-A1C-DISPATCHER-PATH-AUTHORITY-V1",
+  "title": "统一「唯一受控 dispatcher path」归属（A-1a 消费者清点停车解阻器）",
+  "status": "DRAFT_PROPOSAL",
+  "task_mode": "PROPOSAL_ONLY",
+  "draft_rev": 2,
+  "draft_created_at": "2026-09-27T20:24:25+0800",
+  "execution_agent": "Hermes",
+  "permitted_execution_agents": [
+    "Hermes",
+    "Cursor"
+  ],
+  "depends_on": [
+    "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1"
+  ],
+  "blocks": [
+    "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1",
+    "POLARIS-B1-UNIFIED-ADMISSION-GATE-PROPOSAL-V1"
+  ],
+  "purpose": "A-1a 施工前消费者清点触发停车条件⑧/⑦：存在两条互斥的活跃状态写入路径。本卡只用于裁定「谁才是唯一受控 dispatcher path」，裁定后 A-1a 方可继续。",
+  "origin": {
+    "trigger": "A-1a change_plan[14] 清点 → 停车条件⑧（另一条写 running 的活跃路径）+ ⑦（无法用单一模型表达）",
+    "authority": "Perplexity 复核 2026-09-27 收窄①：状态迁移权威=唯一主体为经授权与桥接验证的受控 dispatcher path；receipt writer 只记证据，不得创造/回写/重开 executing",
+    "inventory": "control_plane/reports/POLARIS_A1A_CONSUMER_INVENTORY_20260927.md",
+    "halt_notice": "control_plane/reports/POLARIS_A1A_HALT_NOTICE_20260927.md"
+  },
+  "problem_statement": "线上同时存在两个都自称是派发者的活跃写入路径，且它们写不同的 canonical status / lane；契约 canonical_statuses 又恰是其中一个的常量表。因此在裁定归属前，任何「把某个 status 降为 legacy」的契约改写都会失真。",
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "control_plane/task_dispatcher.py",
+      "write_target": "running",
+      "lines": [
+        "646: # (3) claim the card: pending -> running (dispatcher is the only writer here)",
+        "647: running_file = paths.running / card_path.name",
+        "649: shutil.move(str(card_path), str(running_file))",
+        "650-657: sync_card_status(running_file, STATUS_RUNNING, \"claimed by the control-plane dispatcher\", AUTHORITY_DISPATCH)",
+        "56-62: CANONICAL_STATUSES = (pending, running, completed, awaiting_approval, failed)"
+      ],
+      "note": "契约 canonical_statuses 的来源；且把卡物理移入 tasks/running/"
+    },
+    {
+      "id": "E2",
+      "file": "control_plane/hermes_dispatcher_bridge.py",
+      "write_target": "读/路由 running",
+      "lines": [
+        "717: \"dispatch_entrypoint\": \"task_dispatcher.dispatch_card\"",
+        "1168: outcome = dispatcher.dispatch_card(...)",
+        "156: QUEUE_LANES = (\"inbox\",\"ready\",\"running\",\"blocked\",\"done\")",
+        "590,1094: for lane in (\"pending\",\"running\")"
+      ],
+      "note": "把 E1 接成活路；另有 queue/ 门道词汇含 running（on-disk 结构）"
+    },
+    {
+      "id": "E3",
+      "file": "control_plane/runtime/polaris_queue_runner.py",
+      "write_target": "executing",
+      "lines": [
+        "85: move(card, path, 'executing', 'eligible A/B task locked and dispatched')",
+        "61: for lane in ('pending','executing','completed','blocked','failed','awaiting_approval')",
+        "71: for path in (TASKS/'executing').glob('*.json')"
+      ],
+      "note": "第二个派发者，写 executing —— 与 E1 互斥"
+    },
+    {
+      "id": "E4",
+      "file": "control_plane/runtime/queue_lifecycle_inventory.py",
+      "write_target": "running",
+      "lines": [
+        "18: 'IN_PROGRESS': 'running'"
+      ],
+      "note": "归一化目标=running"
+    },
+    {
+      "id": "E5",
+      "file": "control_plane/runtime/queue_lifecycle_metadata_correction.py",
+      "write_target": "running",
+      "lines": [
+        "20: 'IN_PROGRESS': 'running'"
+      ],
+      "note": "归一化目标=running；该脚本同时无 owner 授权改授权性字段（C-A1b-3）"
+    },
+    {
+      "id": "E6",
+      "file": "control_plane/runtime/polaris_bridge_service.py",
+      "write_target": "executing",
+      "lines": [
+        "139-141: 'EXECUTING'/'RUNNING'/'IN_PROGRESS': 'executing'"
+      ],
+      "note": "与 E4/E5 直接矛盾（同输入、不同目标）"
+    }
+  ],
+  "invariant_violated": "INV-3 反向映射禁止：boundary adapter 须隔离 + canonical_status 与 wire_status 分列；当前两个方向都存在且相互覆盖。",
+  "decision_required": {
+    "question": "哪一个是（或将成为）唯一受控 dispatcher path？",
+    "options": [
+      {
+        "id": "D1",
+        "label": "采纳 task_dispatcher.dispatch_card 为唯一受控 path",
+        "implication": "canonical 保持 running；桥接层 executing 必须回退；3 张线上 executing 卡须迁移；A-1a 目标反转"
+      },
+      {
+        "id": "D2",
+        "label": "采纳 polaris_queue_runner 为唯一受控 path",
+        "implication": "canonical 改为 executing；须冻结/改造 task_dispatcher.dispatch_card（写 running + 移卡进 tasks/running/）；A-1a 方向不变但改动面扩至 L3b"
+      },
+      {
+        "id": "D3",
+        "label": "新建单一受控 path，另两者一律降只读",
+        "implication": "最大工程量；须先定义新 path 的授权与 receipt 契约；两个旧 path 只许读"
+      }
+    ],
+    "decider": "owner（L3b 权属；执行者与 Hermes 均不得自答）",
+    "perplexity_role": "PROPOSAL_ONLY：可给推荐与风险分析，不得代为签发"
+  },
+  "change_plan_sketch": [
+    {
+      "n": 1,
+      "if": "D1",
+      "surface": "polaris_bridge_service.py（LANE_STATUS/LANE_CARD_STATUS/归一化）回退为 running；3 张 executing 卡迁移；A-1a 卡作废重写",
+      "risk": "与桥接层既成事实冲突，receipt/审计链需重算"
+    },
+    {
+      "n": 2,
+      "if": "D2",
+      "surface": "冻结 task_dispatcher.dispatch_card 写 running 能力并改为只报告；tasks/running/ 目录降 legacy；tests/test_control_plane_state_machine.py 断言改写；A-1a 改动面扩至 task_dispatcher.py + hermes_dispatcher_bridge.py",
+      "risk": "触 L3b（冻结）→ 须先解冻或限定为只读冻结"
+    },
+    {
+      "n": 3,
+      "if": "D3",
+      "surface": "定义新 path（授权来源、receipt 契约、幂等键、状态迁移表）；两旧 path 降只读并加 gate",
+      "risk": "周期最长；但唯一不背历史包袱的选项"
+    },
+    {
+      "n": 4,
+      "if": "任一",
+      "surface": "统一归一化目标（E4/E5/E6 三者取一）；queue/ 门道词汇兼容策略须先在协议中界定（停车条件⑨）",
+      "risk": "on-disk 结构变更需兼容策略，不得猜"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-1",
+      "rule": "单 writer：对 internal canonical task state，运行时可达 writer 只能有一个"
+    },
+    {
+      "id": "INV-2",
+      "rule": "不改事实：三张活跃 executing 卡及 receipt 的 hash、路径、状态与引用不变"
+    },
+    {
+      "id": "INV-3",
+      "rule": "旧路不写：通过 bridge 或直接调用 legacy dispatcher，无法产生 tasks/running/*.json 或 status=running"
+    },
+    {
+      "id": "INV-4",
+      "rule": "零派发：A-1c 测试与实施不得创建真实 dispatch、不得触发 Cursor、不得接通路由"
+    },
+    {
+      "id": "INV-5",
+      "rule": "兼容隔离：任何 running 仅作为显式 wire/legacy 表达存在，不能进入内部 canonical state、状态迁移或 active 集"
+    }
+  ],
+  "stop_conditions": [
+    "发现除 E1/E3 外的第三个可达 task-state writer",
+    "旧 path 的隔离需要修改活跃卡、receipt 或业务保护域",
+    "queue lane 的外部协议消费者无法清点，或兼容承诺不清",
+    "D2 与已有 owner 授权/政策文本冲突",
+    "停写会影响尚未完成且不可安全暂停的活跃任务"
+  ],
+  "acceptance": [
+    {
+      "n": 1,
+      "id": "writer_inventory",
+      "goal": "枚举所有写入任务状态/任务 lane 的代码路径、入口、调用者、目标 lane、状态字段、授权前置与可达性"
+    },
+    {
+      "n": 2,
+      "id": "target_authority",
+      "goal": "owner 选定 D2 后，声明 polaris_queue_runner 为未来唯一可写 internal canonical state path —— 这不是派发启用"
+    },
+    {
+      "n": 3,
+      "id": "legacy_path_isolation",
+      "goal": "task_dispatcher.dispatch_card() 及 bridge 对其调用，在未明确转换为受控 compatibility adapter 前，不得创建/移动/写入 tasks/running/*.json"
+    },
+    {
+      "n": 4,
+      "id": "normalization_convergence",
+      "goal": "E4/E5 与 E6 对 IN_PROGRESS 等输入统一产生内部 executing；若有 wire 兼容需求，必须在命名明确的 boundary adapter 内孤立，不得回写内部状态"
+    }
+  ],
+  "open_questions_for_owner": [
+    "是否解冻 L3b（派发层）以支持 D2？或只许「只读冻结」（不改写、只停写）？",
+    "queue/ 门道词汇（inbox/ready/running/blocked/done）是否属 wire 契约？若是，兼容策略由谁界定？",
+    "3 张线上 executing 卡（revision=None）在 D1 下的迁移是否允许（会改写历史卡状态）？"
+  ],
+  "authorization": null,
+  "notes": "DRAFT / PROPOSAL_ONLY：不落 tasks/、不含 authorization 块、不改契约、不改代码。rev 2 吸收 Perplexity 2026-09-27 裁定（D2 + A-1c 先行 + L3b 仅限停写授权）。裁定来源须为 owner 书面。",
+  "review_incorporated": {
+    "source": "PERPLEXITY_REPLY_20260927_A1C_DISPATCHER_PATH.md",
+    "decisions": {
+      "path_choice": "D2（目标架构裁定，非施工授权）：以 polaris_queue_runner / executing 为目标 canonical path",
+      "d1": "不选——改写既有 executing 事实与 dispatcher receipt 证据关联",
+      "d3": "不做——在两条旧 path 未隔离前新建第三条会成为第三个事实源，不得称唯一",
+      "sequencing": "【否证助手建议】不同意「先乙收窄落地 A-1a」；A-1c 成为 A-1a 的真实前置，A-1a 不得先行",
+      "l3b": "不整体解冻；仅可由 owner 签发最小·受限·停写优先的 A-1c 授权卡",
+      "queue_vocab": "暂定为 on-disk wire contract / compatibility boundary；语义拆为 canonical_status + transport_lane（仅设计方向，无授权不得加字段或迁移）",
+      "three_executing_cards": "当前不允许迁移；D1 若将来成立须另立带完整迁移计划的授权卡"
+    },
+    "assistant_own_proposal_rejected": "助手原建议「先乙收窄 + 另卡只读冻结」的前半句被否证（会造出「契约宣布 running legacy readonly 而活路仍可达」的中间态，违反停条件⑦⑧）；后半句获同意。"
+  },
+  "sequencing": {
+    "prerequisite_to": [
+      "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1"
+    ],
+    "then": [
+      "POLARIS-A1A-EXECUTING-CANONICALIZATION-V1",
+      "POLARIS-A1B-REVISION-IDENTITY-SEMANTICS-V1",
+      "POLARIS-B1-UNIFIED-ADMISSION-GATE-PROPOSAL-V1"
+    ],
+    "note": "A-1a 在 A-1c 证明 running 已无可达写入 path（或旧 path 已安全停写并有测试证明）之前，不得实施。"
+  },
+  "authorization_required": {
+    "holder": "owner（书面）",
+    "not_for": "派发启用；本卡不接通路由、不触发 Cursor、不改三张活跃卡",
+    "requested_scope": {
+      "allowed": [
+        "读取、追踪、测试并封锁 task_dispatcher.dispatch_card() 的 running 状态写入路径",
+        "增加前置断言或显式 gate，使旧 path 在未获新 dispatcher authority 时不能写入 tasks/running/",
+        "建立可证伪测试，证明 bridge 不再能经该入口创建/移动 running 任务卡"
+      ],
+      "denied": [
+        "派发新任务",
+        "接通 Cursor",
+        "把任何卡改为 executing",
+        "重派/迁移/修改既有三张活跃卡",
+        "扩大到交易、持仓、评分、生产调度、发布策略或数据层"
+      ],
+      "note": "停写仍是对运行时行为的改动，不得当作普通审计；若封锁须改 task_dispatcher.py 或 bridge 路由配置，须 owner 对本卡的明确书面授权。"
+    }
+  },
+  "design_direction_only": {
+    "lane_semantics_split": {
+      "canonical_status": "内部控制面事实，如 executing",
+      "transport_lane_or_wire_lane": "兼容边界中的目录/队列术语，如 legacy running"
+    },
+    "status": "仅设计方向：当前无授权，不得加字段、迁移文件或假定消费者接受双字段。"
+  }
+}

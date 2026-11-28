@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-09-27T12:12:07+08:00",
+  "mode": "local-static-first",
+  "overall_status": "healthy",
+  "summary": "Polaris is healthy in local-static-first mode; advisory notices do not block static use.",
+  "health_class": "ok",
+  "desktop_entry": {
+    "path": "control_plane/runtime/polaris_desktop.py",
+    "present": true
+  },
+  "static_html": {
+    "path": "control_plane/runtime/polaris_dashboard.static.html",
+    "present": true,
+    "updated_at": "2026-09-27T12:11:36+08:00"
+  },
+  "derived_state": {
+    "path": "control_plane/runtime/polaris_dashboard.state.json",
+    "present": true,
+    "updated_at": "2026-09-27T12:11:36+08:00"
+  },
+  "validation_report": {
+    "path": "control_plane/runtime/polaris_dashboard.validation_report.json",
+    "overall_status": "pass",
+    "failure_count": 0,
+    "summary": "All artifact validation checks passed."
+  },
+  "task_counts": {
+    "AWAITING_APPROVAL": 1,
+    "COMPLETED": 9,
+    "ACTIVE": 2
+  },
+  "receipt_count": 50,
+  "runtime_file_count": 57,
+  "capabilities": [
+    {
+      "name": "static_html",
+      "status": "ok",
+      "detail": "Static artifact present."
+    },
+    {
+      "name": "state_json",
+      "status": "ok",
+      "detail": "Derived state file present."
+    },
+    {
+      "name": "desktop_entry",
+      "status": "ok",
+      "detail": "Desktop launcher available."
+    },
+    {
+      "name": "localhost_bind",
+      "status": "warn",
+      "detail": "Local HTTP bind unavailable on 127.0.0.1:8765: [Errno 1] Operation not permitted."
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "warn",
+      "message": "1 task(s) are awaiting approval."
+    },
+    {
+      "severity": "info",
+      "message": "HTTP bind is unavailable; static desktop mode remains supported."
+    }
+  ],
+  "notes": [
+    "Static HTML and derived JSON are primary local deliverables.",
+    "Unavailable localhost bind does not make the dashboard unhealthy when static rendering works.",
+    "Task state remains authority-file-backed and rebuildable."
+  ]
+}

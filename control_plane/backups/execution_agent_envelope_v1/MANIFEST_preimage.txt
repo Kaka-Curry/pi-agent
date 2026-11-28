@@ -1,0 +1,12 @@
+# Pre-image backups — POLARIS-EXECUTION-AGENT-ENVELOPE-V1
+# created: 2026-09-27T17:20:39+0800
+    12403  45fd0f736a4a623b79ec6f7f5fd1655450feb81c771194d2fe74a5731040e2a6  control_plane/contracts/polaris_bridge_service_v0.json
+     7378  8370359bd80fc78117d2f6b60782da9481a93e69b2f732c3861a18c494f71ab2  control_plane/contracts/hermes_bridge_task.schema.json
+    68895  1035e1b4324b87e5ac77e224299bb3b635c45df3c26b73c2ce9e4e3ea0dbb71c  control_plane/runtime/polaris_bridge_service.py
+    48737  8926e3d17b31b0812f0a1c18139527f71798ebb5cbe1c5b58cde2031c97831b0  control_plane/hermes_dispatcher_bridge.py
+    21281  dc52507183b9d26671546d4bb69910c24e1e36c097981e1f0d3b526ef55d6671  control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json
+     5343  488d0af45d9e135233afd00b225ecd13d54d93c72838988ca08b0e03778d1ada  control_plane/queue/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1__READY.md
+    40962  abdb18fdf5e604d5f9e7ec932460fd5b3790bd4db510ff4f804d7b4be2428139  tests/test_hermes_dispatcher_bridge.py
+    33331  61b1bb09a32c2e665c832615f7e4f5e215913a6340ebbeb21cd19afc6bea7810  tests/test_polaris_hermes_perplexity_bridge_e2e.py
+# post-image after owner-authorized in-place registration (2026-09-27T17:44:40+0800): card status_history entry #5 + interim_execution_record; execution_agent unchanged (Cursor)
+     25076  4c1bc419ba4fcdf6133324b60e70d89c4864c8e52bff3fc1a1a35bbb57d1a49e  control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json

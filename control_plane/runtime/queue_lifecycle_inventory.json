@@ -1,0 +1,275 @@
+{
+  "generated_at": "2026-09-28T12:45:25+00:00",
+  "scope": "control_plane/tasks/",
+  "mode": "inventory_only",
+  "summary": {
+    "task_count": 18,
+    "tasks_with_issues": 3,
+    "issue_counts": {
+      "error": 3
+    },
+    "normalized_status_counts": {
+      "AWAITING_APPROVAL": 2,
+      "COMPLETED": 12,
+      "IN_PROGRESS": 3,
+      "READY": 1
+    }
+  },
+  "tasks": [
+    {
+      "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+      "title": "补完 runtime dashboard 的剩余只读数据面",
+      "path": "control_plane/tasks/awaiting_approval/CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES.json",
+      "bucket_from_path": "awaiting_approval",
+      "bucket_field": "awaiting_approval",
+      "status": "awaiting_approval",
+      "normalized_status": "AWAITING_APPROVAL",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "POLARIS-ROLE-REALIGN-V1",
+      "title": "角色归位：Perplexity 降为规划/审阅，Class-B 信封施工权归 Cursor，清 5 项既有失败与多 lane 登记",
+      "path": "control_plane/tasks/awaiting_approval/POLARIS-ROLE-REALIGN-V1.json",
+      "bucket_from_path": "awaiting_approval",
+      "bucket_field": "awaiting_approval",
+      "status": "awaiting_approval",
+      "normalized_status": "AWAITING_APPROVAL",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_control_plane_consistency_gate_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_consistency_gate_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_control_plane_runtime_acceptance_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_runtime_acceptance_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "READ_ONLY",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_control_plane_state_machine_implementation",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_control_plane_state_machine_implementation.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_acceptance_review",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_acceptance_review.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_hermes_proposal",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_hermes_proposal.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260923_fix_c13_b_proposal",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260923_fix_c13_b_proposal.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260925_polaris_dynamic_control_plane_v1a",
+      "title": null,
+      "path": "control_plane/tasks/completed/20260925_polaris_dynamic_control_plane_v1a.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "COMPLETED",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260926_desktop_runtime_dependency_alignment",
+      "title": "Desktop runtime dependency alignment",
+      "path": "control_plane/tasks/completed/20260926_desktop_runtime_dependency_alignment.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+      "title": "正式化 queue / task lifecycle governance",
+      "path": "control_plane/tasks/completed/CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": false,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF",
+      "title": "Hermes Adapter v1: non-interactive status/result/cancel proof",
+      "path": "control_plane/tasks/completed/POLARIS-HERMES-ADAPTER-V1-NONINTERACTIVE-PROOF.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "POLARIS-P0-POLICY-ENGINE-V0",
+      "title": "Polaris P0: machine-executable policy engine v0",
+      "path": "control_plane/tasks/completed/POLARIS-P0-POLICY-ENGINE-V0.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "POLARIS-P0-QUEUE-RUNNER-V0",
+      "title": "Polaris P0: persistent queue runner v0",
+      "path": "control_plane/tasks/completed/POLARIS-P0-QUEUE-RUNNER-V0.json",
+      "bucket_from_path": "completed",
+      "bucket_field": "completed",
+      "status": "completed",
+      "normalized_status": "COMPLETED",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    },
+    {
+      "id": "20260926_polaris_control_panel_v1c_agent_slots",
+      "title": "Polaris Control Panel v1-C: Agent slots / pane contracts",
+      "path": "control_plane/tasks/executing/20260926_polaris_control_panel_v1c_agent_slots.json",
+      "bucket_from_path": "executing",
+      "bucket_field": "executing",
+      "status": "executing",
+      "normalized_status": "IN_PROGRESS",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "execution_state_without_auth",
+          "message": "Execution state requires EXECUTION_AUTHORIZED and execution_authorized=true.",
+          "normalized_status": "IN_PROGRESS"
+        }
+      ],
+      "max_severity": "error"
+    },
+    {
+      "id": "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA",
+      "title": "收口 agent slot schema 并补最小校验",
+      "path": "control_plane/tasks/executing/CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA.json",
+      "bucket_from_path": "executing",
+      "bucket_field": "executing",
+      "status": "executing",
+      "normalized_status": "IN_PROGRESS",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "execution_state_without_auth",
+          "message": "Execution state requires EXECUTION_AUTHORIZED and execution_authorized=true.",
+          "normalized_status": "IN_PROGRESS"
+        }
+      ],
+      "max_severity": "error"
+    },
+    {
+      "id": "POLARIS-P1-EXECUTOR-ADAPTERS-V0",
+      "title": "Polaris P1: Perplexity local and Hermes executor adapters v0",
+      "path": "control_plane/tasks/executing/POLARIS-P1-EXECUTOR-ADAPTERS-V0.json",
+      "bucket_from_path": "executing",
+      "bucket_field": "executing",
+      "status": "executing",
+      "normalized_status": "IN_PROGRESS",
+      "task_mode": "PROPOSAL_ONLY",
+      "execution_authorized": false,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "execution_state_without_auth",
+          "message": "Execution state requires EXECUTION_AUTHORIZED and execution_authorized=true.",
+          "normalized_status": "IN_PROGRESS"
+        }
+      ],
+      "max_severity": "error"
+    },
+    {
+      "id": "POLARIS-EXECUTION-AGENT-ENVELOPE-V1",
+      "title": "execution_agent 受控身份：契约放宽为 Hermes|Cursor、reason code 更名、补「perplexity 只许 PROPOSAL_ONLY」双断言",
+      "path": "control_plane/tasks/ready/POLARIS-EXECUTION-AGENT-ENVELOPE-V1.json",
+      "bucket_from_path": "ready",
+      "bucket_field": "ready",
+      "status": "ready",
+      "normalized_status": "READY",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true,
+      "issues": [],
+      "max_severity": "info"
+    }
+  ]
+}

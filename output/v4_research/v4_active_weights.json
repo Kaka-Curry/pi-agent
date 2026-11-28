@@ -1,0 +1,66 @@
+{
+  "method": "rolling_rank_ic_softmax",
+  "status": "PRODUCTION_PRIMARY",
+  "deployment_status": "PRODUCTION_PRIMARY",
+  "deployment_since": "2026-11-01",
+  "primary_column": "score_v4",
+  "value_source": "score_v4",
+  "rollback_env": "POLARIS_PRIMARY_V4=0",
+  "legacy_fallback": "v3.7",
+  "refit_date": "2026-10-08",
+  "valid_until": "2027-01-01",
+  "as_of_data_end": "2026-10-30",
+  "temperature": 0.01,
+  "prior_weight": 0.25,
+  "lookback_days": 730,
+  "purge_days": 30,
+  "train_start": "2024-10-08",
+  "train_end": "2026-09-08",
+  "components": {
+    "score_v2": "PMT score_v2 cross-sectional percentile",
+    "score_v3": "PMT score_v3 math cross-sectional percentile",
+    "score_slow_ma20": "rank(ma20_slope_5,-)+rank(gpm_delta,+)+rank(log_amount_20d,-)+rank(bp,+)",
+    "score_slow_ao": "rank(ao_5_34,-)+rank(gpm_delta,+)+rank(log_amount_20d,-)+rank(bp,+)"
+  },
+  "component_ic": {
+    "score_v2": -0.0003548082932784009,
+    "score_v3": 0.008129782441990587,
+    "score_slow_ma20": 0.05050434596559653,
+    "score_slow_ao": 0.05057992083901901
+  },
+  "weights": {
+    "score_v2": 0.06478645449271814,
+    "score_v3": 0.06784125922367594,
+    "score_slow_ma20": 0.4322835325285046,
+    "score_slow_ao": 0.4350887537551013
+  },
+  "portfolio": {
+    "top_n": 20,
+    "rebalance_days": 10,
+    "cost_one_way_bps": 20
+  },
+  "reference_metrics_2023_2026": {
+    "net_excess_return": 0.1113113102811234,
+    "net_sharpe": 1.227985176024778,
+    "net_max_drawdown": 0.41722419756857954,
+    "avg_turnover": 0.3978494623655914,
+    "all_years_positive": false,
+    "year_min_excess": -0.013115496909353208,
+    "year_excess": {
+      "2023": 0.22597129734345112,
+      "2024": -0.013115496909353208,
+      "2025": 0.31319236355515234,
+      "2026": 0.07337398668501138
+    }
+  },
+  "validation_status": "production_cutover_rollback_monitoring",
+  "model_evidence_status": "not_all_years_positive",
+  "promotion": "owner_authorized_cutover_20261101",
+  "paper_window": {
+    "required_days": 20,
+    "status": "ACCUMULATING",
+    "note": "生产已切主，paper 窗口继续用于回滚监测，不代表尚未上线"
+  },
+  "legacy_column": "score_v3",
+  "legacy_alias_column": "score_v3_legacy"
+}

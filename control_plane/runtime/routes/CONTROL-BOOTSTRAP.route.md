@@ -1,0 +1,22 @@
+# Route Record
+
+- Task ID: CONTROL-BOOTSTRAP
+- Route status: READY
+- Selected executor: Hermes
+- Selected fact source: Repository disk state
+- Reason: Repository-local governance normalization with bounded file scope.
+- Controller expectation: Maintain all changes inside control_plane/ and standardize the bootstrap task.
+- Allowed file scope:
+  - control_plane/queue/
+  - control_plane/active/
+  - control_plane/runtime/
+- Forbidden scope:
+  - output/
+  - data/
+  - feedback/
+  - holdings/trades/scoring/scheduling/business files
+- Escalate if:
+  - a write outside control_plane/ is proposed
+  - a higher approval class becomes necessary
+  - disk state conflicts with the charter
+- Last updated: 2026-09-23T14:42:51+08:00

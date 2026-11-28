@@ -1,0 +1,259 @@
+{
+  "_meta": {
+    "purpose": "个股 → 板块大类映射（板块轮动引擎的分组依据）",
+    "created": "2026-09-03",
+    "why_externalized": "原映射硬编码在 pm_decision_engine.py 内，仅 12 个代码且全是 2026-08 前的老持仓。2026-09-03 核查发现当前 11 只持仓中 9 只缺失 → 被静默归入默认 EQUIP，导致「其他设备 64%」的假板块暴露，板块轮动建议建立在错误分组上。外部化后可由数据维护，不再改代码。",
+    "categories": {
+      "SEMI": "半导体（设备/材料/存储/芯片）",
+      "OPTICAL": "光通信/光模块/光学元件",
+      "AI_SERVER": "AI算力（PCB/CCL覆铜板/服务器/数据存储）",
+      "EQUIP": "其他设备/通用材料",
+      "DEFENSE": "防御（贵金属/稀土/医疗）"
+    },
+    "classification_basis": "以 westock data_profile 的 business（公司经营范围原文）为准，非 industry 字段。实测 industry 字段会误导：宏和科技 industry='建筑材料'，但 business='中高端电子级玻璃纤维布'（实为 PCB/CCL 上游，应归 AI_SERVER 而非建筑材料）。",
+    "maintenance": "新增持仓时必须补录。脚本遇到未收录代码会告警并归入 UNKNOWN，不再静默默认 EQUIP。",
+    "last_updated": "2026-09-15",
+    "update_20260914": "Kaka 9/14 回写新持仓后补录 7 只（甬矽电子/致尚科技/盛合晶微/大族激光/云南锗业/智立方/广立微）。依据：东财 F10 所属行业（f127）+ 系统内既有标签，非 industry 原始字段。301486 致尚科技为 medium（东财归消费电子，按光通信主线归 OPTICAL）。",
+    "update_20260915": "Kaka 9/15 换仓后补录 4 只（药明康德/彤程新材/欧莱新材/华兴源创）。依据：东财 F10 主营原文（RPT_F10_BASIC_ORGINFO.MAIN_BUSINESS）+ 所属行业，非 industry 原始字段照搬。300408 三环集团由进取仓转稳健仓（200 股@126.390），板块归属 SEMI 不变。⚠️ 待 Kaka 确认：603650 彤程新材（SEMI vs 传统化工）、603259 药明康德（DEFENSE vs 单列医药）。"
+  },
+  "688167.SH": {
+    "sector": "SEMI",
+    "name": "炬光科技",
+    "basis": "激光光学元器件、半导体激光；激光加工/泛半导体应用",
+    "confidence": "medium"
+  },
+  "600183.SH": {
+    "sector": "AI_SERVER",
+    "name": "生益科技",
+    "basis": "business原文:覆铜板和粘结片、印制线路板、封装材料、电子级玻璃布 → PCB/CCL 上游",
+    "confidence": "high"
+  },
+  "601869.SH": {
+    "sector": "OPTICAL",
+    "name": "长飞光纤",
+    "basis": "business:光纤光缆",
+    "confidence": "high"
+  },
+  "001309.SZ": {
+    "sector": "SEMI",
+    "name": "德明利",
+    "basis": "business原文:闪存主控芯片设计、存储模组产品",
+    "confidence": "high"
+  },
+  "300857.SZ": {
+    "sector": "AI_SERVER",
+    "name": "协创数据",
+    "basis": "business原文:物联网智能终端和数据存储设备 → 数据存储/算力硬件",
+    "confidence": "medium"
+  },
+  "601208.SH": {
+    "sector": "SEMI",
+    "name": "东材科技",
+    "basis": "business:化工新材料(绝缘材料/光学膜/电子材料) → 半导体及PCB用电子材料。注:industry='基础化工'，按业务实质归 SEMI",
+    "confidence": "medium"
+  },
+  "688700.SH": {
+    "sector": "EQUIP",
+    "name": "东威科技",
+    "basis": "business:电镀设备(PCB+半导体)",
+    "confidence": "high"
+  },
+  "688195.SH": {
+    "sector": "OPTICAL",
+    "name": "腾景科技",
+    "basis": "精密光学元件、光通信/激光光学元器件",
+    "confidence": "high"
+  },
+  "603256.SH": {
+    "sector": "AI_SERVER",
+    "name": "宏和科技",
+    "basis": "business原文:中高端电子级玻璃纤维布 → CCL/PCB 上游。注:industry='建筑材料'具有误导性",
+    "confidence": "high"
+  },
+  "600206.SH": {
+    "sector": "SEMI",
+    "name": "有研新材",
+    "basis": "business原文:半导体材料、稀土材料、光电材料、高纯金属材料",
+    "confidence": "high"
+  },
+  "600176.SH": {
+    "sector": "EQUIP",
+    "name": "中国巨石",
+    "basis": "business:玻璃纤维及制品(通用玻纤,风电/建材为主,非电子级) → 周期材料,归其他",
+    "confidence": "medium"
+  },
+  "688012.SH": {
+    "sector": "SEMI",
+    "name": "中微公司",
+    "basis": "刻蚀设备(历史持仓,已清仓 2026-09-01)",
+    "confidence": "high"
+  },
+  "688146.SH": {
+    "sector": "SEMI",
+    "name": "中船特气",
+    "basis": "电子特气(历史持仓)",
+    "confidence": "high"
+  },
+  "688025.SH": {
+    "sector": "SEMI",
+    "name": "杰普特",
+    "basis": "激光/半导体检测设备(历史持仓)",
+    "confidence": "high"
+  },
+  "300474.SZ": {
+    "sector": "AI_SERVER",
+    "name": "景嘉微",
+    "basis": "军工GPU(历史持仓)",
+    "confidence": "high"
+  },
+  "300657.SZ": {
+    "sector": "AI_SERVER",
+    "name": "弘信电子",
+    "basis": "FPC/AI服务器(历史持仓)",
+    "confidence": "high"
+  },
+  "300548.SZ": {
+    "sector": "OPTICAL",
+    "name": "长芯博创",
+    "basis": "光模块(历史持仓/观察池)",
+    "confidence": "high"
+  },
+  "300620.SZ": {
+    "sector": "OPTICAL",
+    "name": "光库科技",
+    "basis": "光器件(历史持仓)",
+    "confidence": "high"
+  },
+  "688531.SH": {
+    "sector": "EQUIP",
+    "name": "日联科技",
+    "basis": "X射线检测设备(历史持仓)",
+    "confidence": "high"
+  },
+  "300757.SZ": {
+    "sector": "EQUIP",
+    "name": "罗博特科",
+    "basis": "自动化设备(历史持仓)",
+    "confidence": "high"
+  },
+  "002957.SZ": {
+    "sector": "SEMI",
+    "name": "科瑞技术",
+    "basis": "半导体设备(历史持仓)",
+    "confidence": "medium"
+  },
+  "300408.SZ": {
+    "sector": "SEMI",
+    "name": "三环集团",
+    "basis": "电子陶瓷/MLCC(历史持仓)",
+    "confidence": "high"
+  },
+  "300346.SZ": {
+    "sector": "SEMI",
+    "name": "南大光电",
+    "basis": "电子特气/MO源(历史持仓)",
+    "confidence": "high"
+  },
+  "300054.SZ": {
+    "sector": "SEMI",
+    "name": "鼎龙股份",
+    "basis": "CMP抛光垫/半导体材料(历史持仓)",
+    "confidence": "high"
+  },
+  "300223.SZ": {
+    "sector": "SEMI",
+    "name": "北京君正",
+    "basis": "存储芯片/车规芯片(历史持仓)",
+    "confidence": "high"
+  },
+  "688807.SH": {
+    "sector": "OPTICAL",
+    "name": "优迅股份",
+    "basis": "光芯片/CPO（universe 标签）；现网持仓 2026-09-07",
+    "confidence": "medium"
+  },
+  "688183.SH": {
+    "sector": "AI_SERVER",
+    "name": "生益电子",
+    "basis": "算力PCB（universe 标签）；同集团生益科技走 PCB/CCL 链",
+    "confidence": "high"
+  },
+  "300760.SZ": {
+    "sector": "DEFENSE",
+    "name": "迈瑞医疗",
+    "basis": "医疗器械；分类表 DEFENSE=贵金属/稀土/医疗",
+    "confidence": "high"
+  },
+  "300776.SZ": {
+    "sector": "EQUIP",
+    "name": "帝尔激光",
+    "basis": "光伏激光设备（universe 标签：光伏设备/激光）",
+    "confidence": "medium"
+  },
+  "688362.SH": {
+    "sector": "SEMI",
+    "name": "甬矽电子",
+    "basis": "东财行业=半导体；主营集成电路封装测试（storage_universe 标 HBM_PACKAGING）",
+    "confidence": "high"
+  },
+  "301486.SZ": {
+    "sector": "OPTICAL",
+    "name": "致尚科技",
+    "basis": "主营光纤连接器/光模块结构件；东财行业口径为消费电子，按持仓光通信主线归类",
+    "confidence": "medium"
+  },
+  "688820.SH": {
+    "sector": "SEMI",
+    "name": "盛合晶微",
+    "basis": "东财行业=半导体；先进封装/晶圆级封装",
+    "confidence": "high"
+  },
+  "002008.SZ": {
+    "sector": "EQUIP",
+    "name": "大族激光",
+    "basis": "东财行业=自动化设备；激光加工设备",
+    "confidence": "high"
+  },
+  "002428.SZ": {
+    "sector": "DEFENSE",
+    "name": "云南锗业",
+    "basis": "东财行业=小金属；锗/稀有金属",
+    "confidence": "high"
+  },
+  "301312.SZ": {
+    "sector": "EQUIP",
+    "name": "智立方",
+    "basis": "东财行业=自动化设备；自动化测试/组装设备",
+    "confidence": "high"
+  },
+  "301095.SZ": {
+    "sector": "SEMI",
+    "name": "广立微",
+    "basis": "东财行业=软件开发；EDA/半导体良率测试芯片与软件",
+    "confidence": "high"
+  },
+  "603259.SH": {
+    "sector": "DEFENSE",
+    "name": "药明康德",
+    "basis": "主营原文:为全球医药及生命科学行业提供一体化、端到端的新药研发和生产服务(CRDMO)。注:东财行业=医疗服务;CXO 属订单驱动的医药外包,与「防御性医疗器械」性质不同,此处按分类表 DEFENSE(含医疗)归入。",
+    "confidence": "medium"
+  },
+  "603650.SH": {
+    "sector": "SEMI",
+    "name": "彤程新材",
+    "basis": "主营原文:新型化工材料的研发/生产/销售。注:东财行业='橡胶'具误导性(为传统橡胶助剂业务);公司电子材料板块含半导体光刻胶(北京科华微电子)与显示面板光刻胶 ⇒ 按业务实质归 SEMI。",
+    "confidence": "medium"
+  },
+  "688530.SH": {
+    "sector": "SEMI",
+    "name": "欧莱新材",
+    "basis": "主营原文:高性能靶材,覆盖半导体显示、集成电路、HJT太阳能电池;高纯金属/稀散金属。东财行业=半导体。",
+    "confidence": "high"
+  },
+  "688001.SH": {
+    "sector": "EQUIP",
+    "name": "华兴源创",
+    "basis": "主营原文:工业自动化测试设备与整线系统解决方案(芯片/SIP/模块/整机测试)。东财行业=通用设备。与智立方、大族激光同归 EQUIP。",
+    "confidence": "high"
+  }
+}

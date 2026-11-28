@@ -1,0 +1,99 @@
+{
+  "task_id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+  "title": "补完 runtime dashboard 的剩余只读数据面",
+  "objective": "将 future adapter、investment workspace、data freshness 等 placeholder 区域替换为真实只读摘要，使 Polaris dashboard 从可切换 pane 进一步升级为可读操作面。",
+  "status": "awaiting_approval",
+  "task_mode": "PROPOSAL_ONLY",
+  "execution_authorized": false,
+  "execution_agent": "Cursor",
+  "approval_class": "B",
+  "priority": "P1",
+  "sequence": 30,
+  "blocking": false,
+  "dependencies": [
+    "CONTROL-PLANE-P1-QUEUE-LIFECYCLE-GOVERNANCE",
+    "CONTROL-PLANE-P1-AGENT-SLOT-SCHEMA"
+  ],
+  "allowed_paths": [
+    "control_plane/runtime/",
+    "control_plane/tasks/pending/"
+  ],
+  "deliverables": [
+    "为 investment workspace linkage 增加只读摘要与 freshness 展示。",
+    "把 future adapter placeholder 替换为 schema-aware 的空态说明。",
+    "为 runtime dashboard 增加 data freshness / source coverage 视图，但不写回生产数据。"
+  ],
+  "required_deliverables": [
+    "investment workspace 只读摘要",
+    "data freshness 视图",
+    "future adapter 空态展示",
+    "source coverage / authority mapping 面板"
+  ],
+  "acceptance": [
+    "dashboard 不再只展示 placeholder 文案，而能展示真实派生摘要。",
+    "所有新增面板都以 local-static-first 方式渲染。",
+    "不引入 make、桌面 runtime 或外部服务启动依赖。"
+  ],
+  "notes": "保持只读、静态优先、低副作用。",
+  "status_authority": "dispatcher.validation",
+  "status_reason": "prohibited_domains must include all protected production domains",
+  "status_updated_at": "2026-09-27T11:43:45+08:00",
+  "status_history": [
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-26T19:43:36+08:00",
+      "reason": "task_mode must be READ_ONLY or PROPOSAL_ONLY"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_approval_migration",
+      "at": "2026-09-27T11:42:00+08:00",
+      "reason": "Approval granted; normalized to EXECUTION_AUTHORIZED and atomically moved to pending. No implementation started."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T11:42:45+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    },
+    {
+      "status": "pending",
+      "previous_status": "awaiting_approval",
+      "authority": "user_authorized_three_card_atomic_governance_repair",
+      "at": "2026-09-27T11:43:00+08:00",
+      "reason": "Atomic relocation to pending plus canonical status/bucket/authorization repair; no implementation started by this repair."
+    },
+    {
+      "status": "awaiting_approval",
+      "previous_status": "pending",
+      "authority": "dispatcher.validation",
+      "at": "2026-09-27T11:43:45+08:00",
+      "reason": "prohibited_domains must include all protected production domains"
+    }
+  ],
+  "id": "CONTROL-PLANE-P1-RUNTIME-DASHBOARD-DATA-SURFACES",
+  "bucket": "pending",
+  "metadata_backfill": {
+    "at": "2026-09-27T11:35:00+08:00",
+    "authority": "user_authorized_historical_metadata_backfill",
+    "reason": "Add missing structural identifiers only; lifecycle and authorization facts unchanged."
+  },
+  "updated_at": "2026-09-27T11:43:00+08:00",
+  "approval_evidence": "Explicit user authorization for three-card atomic governance repair on 2026-09-27; prior approvals retained in status_history.",
+  "role_realignment": {
+    "reference": "POLARIS-ROLE-REALIGN-V1",
+    "at": "2026-09-27T07:25:40+00:00",
+    "authorized_by": "kaka (owner, in-session approval 2026-09-27)",
+    "rule": "A planning-only controller does not hold execution grants; the Class-B envelope executor is Cursor. This note revokes a grant; it does not grant one.",
+    "prior": {
+      "execution_agent": "Perplexity",
+      "task_mode": "EXECUTION_AUTHORIZED",
+      "execution_authorized": true
+    },
+    "lane_status_field_changed": false
+  }
+}

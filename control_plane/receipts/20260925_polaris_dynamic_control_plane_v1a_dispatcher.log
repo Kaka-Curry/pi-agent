@@ -1,0 +1,19 @@
+Receipt written — one file, nothing else touched.
+
+File: /Users/kaka/stock 0518/adaptive_factor_search/control_plane/receipts/20260925_polaris_dynamic_control_plane_v1a_agent_receipt.md (23.9 KB)
+
+- 字段：task_id `20260925_polaris_dynamic_control_plane_v1a`；**唯一** status 声明在第 4 行 `status: awaiting_approval`（已用 dispatcher `parse_receipt_status()` 同款正则核验：全文件仅 1 处命中，无 `| status |` 表行；`status_authority`/`status_history`/`card_status` 等键名不会被计为声明）。
+- 状态判定依据：本卡 `required_deliverables` DRM-1~DRM-5 要求**实现**（改 polaris_dashboard.py / 重生成 static html / 新增并跑通 test_polaris_dynamic_read_model.py），而本次下发约束是「只读输入 + 仅写回执」，且本会话无 shell（工具仅 read_file/search_files/write_file/patch）→ acceptance 第 2 条不可达成。声明 completed 会让 dispatcher 把卡同步归档进 tasks/completed/，在文件权威层留下「v1-A 已实现」的假记录，故按 build_prompt 的冲突条款声明 awaiting_approval。
+
+实质发现（均有行号证据）：
+- `polaris_dashboard.py` 的聚合从不读 `control_plane/tasks/`（只读 queue/active/receipts），本卡自身的 5 态状态机在现有面板上完全不存在 → DRM-1 的必要性。
+- `polaris_dashboard.health.json` 的 `missing-meta` / `http_ok=false` 是 HTTP-first 假失败；静态渲染路径（`--render-static`, L668-676；`render_page(static_mode)` L590-613）本就不需要服务 → DRM-2 的替换对象与现成证据。
+- 现有代码硬编码 `POLARIS-NAMING-REGISTRY` + STAGES A–E（L20-26、L365、L481-490）；`ps`(L399) 与 `git status`(L135) 是外部命令依赖，需降级为 unknown 探针而非判失败。
+- 本卡磁盘真身已在 `tasks/running/`（status=running, dispatcher.dispatch, 07:37:52, 174 行），与会话收到的 pending 快照分叉；同 task_id 的既有 dispatcher receipt（07:29:51 validation 拒绝）将被覆写 → 读模型必须可重入、目录即权威。
+- spec 声明 bytes=14998 与实际一致；声明的 sha256 本次无法重算（无执行工具），标注 UNVERIFIED。另：`validate()` 只收 READ_ONLY/PROPOSAL_ONLY 且 execution_authorized 必须为 false → v1-A 在现有派发通道内无执行通道（列为 K-1 待裁定）。
+
+方案部分给出全 UNAPPLIED 的 v1-A 设计：模块清单（polaris_read_model.py / polaris_health.py / 四区域 UI / 测试矩阵）、读模型与 static-first health 的字段级契约（`core_state` 只由本地文件事实决定，live service 缺失不得判 BLOCKED）、6 条不变量与 6 组测试用例、拟用命令（标注 not_run）。
+
+未修改任何受保护域（holdings / trading / scoring_math / production_scheduling / publish_policy / business_state_execution / agent_native_chat_accounts 均 0 改动），未动 tasks/ 任何卡、未移动或删除任何 receipt、无 git 写、无联网、无端口绑定、未触碰 cron/launchd/scripts/hermes；回滚 = 删除该回执（需主人批准）。
+
+--- STDERR ---

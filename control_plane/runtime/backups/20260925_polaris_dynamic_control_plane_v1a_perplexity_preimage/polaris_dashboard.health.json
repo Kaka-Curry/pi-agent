@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-09-25T07:22:36+08:00",
+  "state": "missing-meta",
+  "meta_present": false,
+  "meta_error": null,
+  "pid": null,
+  "pid_alive": false,
+  "url": null,
+  "http_ok": false,
+  "http_code": null,
+  "http_error": "dashboard auto-start timed out waiting for metadata",
+  "dashboard_generated_at": null,
+  "live_state": null,
+  "progress_summary": null,
+  "anomaly_count": 0,
+  "severity_counts": {},
+  "metadata_started_at": null,
+  "metadata_host": null,
+  "metadata_port": null,
+  "auto_start": {
+    "enabled": true,
+    "error": "dashboard auto-start timed out waiting for metadata"
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "contract": "SCORE_VERSION_RECEIPT_V1",
+  "receipt_id": "632f8f327ff9679acf5a4665540371d3304de2071da247402cfb1d112bd0f834",
+  "emitted_at": "2026-11-08T07:03:25+00:00",
+  "emitted_on": "2026-11-08",
+  "version": "v4.0",
+  "pipeline_version": "v4.0",
+  "deployment_status": "PRODUCTION_PRIMARY",
+  "validation_status": "production_cutover_rollback_monitoring",
+  "deployment_since": "2026-11-01",
+  "valid_until": "2027-01-01",
+  "primary_score_col": "score_v4",
+  "value_source": "score_v4",
+  "legacy_score_col": "score_v3",
+  "legacy_alias_col": "score_v3_legacy",
+  "v38_column": "score_v3_8_contrarian",
+  "v38_status": "PAPER_ONLY",
+  "outer_weights": {
+    "V3_W_LAUNCH": 0.45,
+    "V3_W_REVERSAL": 0.15,
+    "V3_W_VOLUME_RHYTHM": 0.4,
+    "V3_W_FACTOR": 0.0
+  },
+  "v3_component_weights": {
+    "V3_W_LAUNCH": 0.45,
+    "V3_W_REVERSAL": 0.15,
+    "V3_W_VOLUME_RHYTHM": 0.4,
+    "V3_W_FACTOR": 0.0
+  },
+  "v4_component_weights": {
+    "score_v2": 0.06478645449271814,
+    "score_v3": 0.06784125922367594,
+    "score_slow_ma20": 0.4322835325285046,
+    "score_slow_ao": 0.4350887537551013
+  },
+  "v4_component_weight_score_v3": 0.06784125922367594,
+  "source": {
+    "branch": "codex/score-v4-canonicalization",
+    "commit": "0be3ff5e310d44616ca0b0c15a56fc1431ab6910",
+    "commit_available": true,
+    "state": "CLEAN",
+    "dirty_runtime_files": []
+  },
+  "generator": {
+    "path": "scripts/emit_score_v4_receipt.py",
+    "sha256": "ba81f63e50802f7c7ae5af54dd2045fe4c2c5b1a52b72d93d9f87cbd976f7ddf"
+  },
+  "file_sha256": {
+    "scoring_config.py": "49c624933e6444287a69738eee2890d5f276424831e69fdc775f7db6b7ec5066",
+    "scoring_v4.py": "71472791edd00112579b7942b2fd48db6218c07e6725b1ce3bf11885faa0e39b",
+    "scoring_v3.py": "78455ae01311690120490dea19de1bd19f5d2608a7b94f6675be95950b4688fc",
+    "scoring_common.py": "e27f16767b4d5c7e4fa4b448b4a1988a193192c15b580cdd046ce4fad682a268",
+    "scoring_v38.py": "5b14be39d495cd5c5ccdc31a08781abae664957809dcad3ac77dbe10259281a0",
+    "v3_stage.py": "cfff86a509a7ff1dd9cb07360d12969fc757524271560e56d885fbb9e2ba55e9",
+    "v3_lead_overlay.py": "a200c1e56ef8cc9ddd26d4ee50ebeb439308a8349cfd8861d01e4c7bb6c29843",
+    "rebound_priority_boost.py": "5d52b804f2bf0db3c0cbdbdf495e0ecf3d470a0efe44dcf9ccc6fbb800520004",
+    "live_primary_picks.py": "4a6b9dd6f32f22aabac6925807c6e591d38ebe59e62ce795ec74a2d60a8f4155",
+    "ranking_snapshot.py": "3c4b45d2588237943dd50ce70720784da26a6e13d5686b88f796a0c161a037ac",
+    "signal_demo.py": "efa8b4dc171d9f961650c3a1829ddcf7d83974124315b88e8aab449e0cbdd52e",
+    "output/v4_research/v4_active_weights.json": "14804ff2210894353436d5eb5521eb63eeceb9bb239801b7c87e1d49fa08cb88"
+  },
+  "runtime_evidence": {
+    "scores_path": "output/recap/scores_all_20261106.csv",
+    "score_snapshot_sha256": "c06da5ccc118d2370507c08ce43cfc3bcbd30d8ace6f79dcf9b1da047a0591cc",
+    "rows": 196,
+    "trade_dates": [
+      "2026-11-06"
+    ],
+    "pipeline_versions": {
+      "v4.0": 196
+    },
+    "all_pipeline_v4": true,
+    "score_v4_nonnull": 196,
+    "score_v3_differs_from_v4": 196,
+    "score_v3_legacy_equals_score_v3": 196,
+    "rank_today_v4_present": 196,
+    "rank_today_v4_matches_score_v4": 196
+  },
+  "rollback": {
+    "env": "POLARIS_PRIMARY_V4=0",
+    "behavior": "PRIMARY score_v4 is reverted to the v3.7 legacy value; score_v3 keeps the same legacy value"
+  },
+  "checks": [
+    {
+      "name": "pipeline_version_is_v4",
+      "ok": true,
+      "detail": "v4.0"
+    },
+    {
+      "name": "primary_column_is_score_v4",
+      "ok": true,
+      "detail": "score_v4"
+    },
+    {
+      "name": "v3_component_weights_unchanged",
+      "ok": true,
+      "detail": {
+        "V3_W_LAUNCH": 0.45,
+        "V3_W_REVERSAL": 0.15,
+        "V3_W_VOLUME_RHYTHM": 0.4,
+        "V3_W_FACTOR": 0.0
+      }
+    },
+    {
+      "name": "weights_are_production_primary",
+      "ok": true,
+      "detail": "PRODUCTION_PRIMARY"
+    },
+    {
+      "name": "weights_not_expired",
+      "ok": true,
+      "detail": "2027-01-01"
+    },
+    {
+      "name": "snapshot_all_pipeline_v4",
+      "ok": true,
+      "detail": {
+        "v4.0": 196
+      }
+    },
+    {
+      "name": "snapshot_v4_coverage_complete",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_primary_is_score_v4",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_legacy_is_distinct",
+      "ok": true,
+      "detail": "196/196"
+    },
+    {
+      "name": "snapshot_legacy_alias_matches",
+      "ok": true,
+      "detail": "196/196"
+    }
+  ],
+  "status": "VERIFIED",
+  "sync_status": "SYNCED"
+}
